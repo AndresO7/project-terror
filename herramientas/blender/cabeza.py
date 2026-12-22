@@ -3,6 +3,7 @@ pestañas, arrugas). Marco local: x derecha, y hacia la cara, z arriba, origen e
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from hornear import hornear, de_campo
 from sdf import Campo, v, unit, ruido3
 from comun import *
 
@@ -192,17 +193,16 @@ def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
     vv, ff = c.malla()
     ob = malla("cara_" + expr, vv, ff, mat)
     aplicar(ob, "SMOOTH", factor=0.4, iterations=1)
-    aplicar(ob, "DECIMATE", ratio=min(1, triangulos / len(ff)))
+    # más triángulos en la cara que en la nuca: se decima cada mitad por su lado
+    g_ = ob.vertex_groups.new(name="nuca")
     p, no = leer(ob)
-    col = c.colorear(p, no, 0.55)
+    for i in np.nonzero((p[:, 1] < 0.03) | (p[:, 2] < -0.125) | (p[:, 2] > 0.075))[0]:
+        g_.add([int(i)], 1.0, "REPLACE")
+    aplicar(ob, "DECIMATE", ratio=min(1, triangulos * 1.25 / len(ff)), vertex_group="nuca", vertex_group_factor=1.0)
+    if len(ob.data.polygons) > triangulos:
+        aplicar(ob, "DECIMATE", ratio=triangulos / len(ob.data.polygons))
+    p, no = leer(ob)
     me = ob.data
-    for at in list(me.color_attributes):
-        me.color_attributes.remove(at)
-    at = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-    cc = np.ones((len(p), 4), np.float32)
-    cc[:, :3] = col
-    at.data.foreach_set("color", cc.ravel())
-    me.color_attributes.active_color = at
     uv = me.uv_layers.new(name="UVMap")
     li = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", li)
@@ -211,6 +211,12 @@ def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
     uvs[salto, :, 0] = np.where(uvs[salto, :, 0] < 0.5, uvs[salto, :, 0] + 1, uvs[salto, :, 0])
     uv.data.foreach_set("uv", uvs.reshape(-1).astype(np.float32))
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    lam = np.array(Image.open(os.path.join(TEX, nombre + ".png")).convert("RGB"), float) / 255
+    lam = np.where(lam <= 0.04045, lam / 12.92, ((lam + 0.055) / 1.055) ** 2.4)
+    def piel(q, n_):
+        u = uv_cil(q)
+        return lam[np.clip(((1 - u[:, 1]) * AL).astype(int), 0, AL - 1), (u[:, 0] * AN).astype(int) % AN]
+    hornear(ob, c, 256, "cara-" + nombre, "piel", piel, 0.75, luz=0.7, gasto=0.02, colores=80, uv_listo=True)
     objs = [ob]
     if ap > 0:
         objs.append(ojos("ojos_" + expr, abajo=0.10 if expr != "susto" else 0.0))
@@ -224,9 +230,9 @@ def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
         L, U = unit(np.cross(g, v(0, 0, 1))), None
         U = np.cross(L, g)
         b0 = len(vs)
-        anillos = [0, 8, 13, 14, 29, 33, 48, 70, 100, 140, 180]
-        cols = ["#0d0a09", "#0d0a09", "#0d0a09", iris, iris, "#241812", "#b5a894", "#a8987f", "#8a7a66", "#6a5a4a", "#6a5a4a"]
-        N = 16
+        anillos = [0, 13, 14, 29, 33, 60, 100, 180]
+        cols = ["#0d0a09", "#0d0a09", iris, iris, "#241812", "#b5a894", "#8a7a66", "#6a5a4a"]
+        N = 8
         for a, cc in zip(anillos, cols):
             for i in range(N):
                 t = 2 * np.pi * i / N
@@ -272,7 +278,7 @@ def pelo(nombre, color="#5b4636", largo=0.10, volumen=1.0, flequillo=False, entr
     def pinta(p, n, col):
         s = np.sin(np.arctan2(p[:, 0], p[:, 1] + 0.02) * 46 + 3 * ruido3(p, 0.05, semilla))
         return col * (0.80 + 0.25 * s)[:, None]
-    return desde_campo(nombre, c, material("pelo", color, 0.9, vertice=True), triangulos, pinta)
+    return de_campo(nombre, c, "pelo", min(triangulos, 700), 128, pinta)
 
 
 def gorro(nombre="gorro", color="#b8812c", color2="#8a3b2a", pompon=True, triangulos=6000, hundido=0.0):
@@ -293,5 +299,9 @@ def gorro(nombre="gorro", color="#b8812c", color2="#8a3b2a", pompon=True, triang
         c.deformar(lambda p: np.where(p[:, 2] > 0.150 - hundido, 0.0048 * ruido3(p, 0.012, 3), 0.0012 * ruido3(p, 0.02, 5)))
 
     def franja(p):
-        return np.stack([p[:, 2] - 0.05 + hundido, p[:, 2] * 0, p[:, 2] * 0 + 1], 1)
-    return desde_campo(nombre, c, material("lana_gorro", color, 0.95, vertice=True), triangulos, franja=franja)
+        z = np.abs(((p[:, 0] + p[:, 1] * 0.7) / 0.024) % 1 - 0.5) * 0.014 - 0.0035
+        return np.abs(p[:, 2] - 0.05 + hundido - 0.060 + z) - 0.0085
+
+    def pinta(p, n, col):
+        return np.where((franja(p) < 0)[:, None], b, col)
+    return de_campo(nombre, c, "lana_gorro", 560, 128, pinta)

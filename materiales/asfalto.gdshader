@@ -42,7 +42,8 @@ void fragment() {
 	vec3 corrido = vec3(0.0);
 	float tiembla = (texture(grano, w.xz * 1.9).r - 0.5) * 0.03;
 	for (int i = 0; i < 5; i++) corrido += texture(reflejo, uv + vec2(tiembla * 0.4, (float(i) - 2.0) * 0.030 + tiembla)).rgb;
-	corrido *= 0.2;
+	corrido = min(corrido * 0.2, vec3(0.42, 0.39, 0.34));
+	limpio = min(limpio, vec3(0.50, 0.46, 0.38));
 	float lam = hum * mix(0.05, 0.62, f);
 	float cuanto = mix(lam, mix(0.40, 0.96, f), ch) * hay_reflejo;
 	ALBEDO = a * (1.0 - cuanto);

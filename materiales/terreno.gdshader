@@ -10,7 +10,7 @@ uniform sampler2D tierra : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grano : filter_linear_mipmap, repeat_enable;
 uniform sampler2D reflejo : source_color, hint_default_black, filter_linear, repeat_disable;
 uniform float hay_reflejo = 0.0;
-uniform float tam = 2.2;
+uniform float tam = 1.8;
 varying vec3 w;
 
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -37,7 +37,8 @@ void fragment() {
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec2 onda = (texture(grano, w.xz * 0.6 + TIME * 0.02).rg - 0.5) * 0.012;
 	vec3 r = texture(reflejo, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + onda).rgb;
-	float cuanto = ch * mix(0.35, 0.95, f) * hay_reflejo;
+	r = min(r * 0.85, vec3(0.36, 0.34, 0.31));      // un cielo claro en el charco no puede competir con los hongos
+	float cuanto = ch * mix(0.30, 0.90, f) * hay_reflejo;
 	ALBEDO = a * (1.0 - cuanto);
 	EMISSION = r * cuanto;
 	ROUGHNESS = mix(mix(1.0, 0.62, hum), 0.12, ch);

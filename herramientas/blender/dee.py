@@ -89,19 +89,29 @@ def franjas(J):
     return fn
 
 
+def pinta_franjas(fn):
+    """Las franjas de la chompa, tejidas en zigzag y pintadas en la textura."""
+    crema = srgb("#c2a372")
+    def pinta(p, n, c):
+        f = fn(p)
+        z = np.abs(((p[:, 0] + p[:, 2] * 0.7) / 0.026) % 1 - 0.5) * 0.014 - 0.0035
+        d = np.where(f[:, 2] > 0.5,
+                     np.min([np.abs(f[:, 0] - a + z) - w for a, w in ((-0.150, 0.022), (-0.205, 0.008), (-0.095, 0.008))], 0),
+                     np.min([np.abs(f[:, 1] - a + z) - w for a, w in ((0.12, 0.017), (0.16, 0.007))], 0))
+        return np.where((d < 0)[:, None], crema, c)
+    return pinta
+
+
 def construir(nombre):
     ropa, pose = POSES[nombre]
     J = esqueleto(pose, ALTO)
     pj = ropa is PIJAMA
-    m_ar = material("pijama_patitos" if pj else "lana_chompa", ropa["arriba"], 0.94, vertice=True)
-    m_ab = material("pijama_patitos" if pj else "mezclilla", ropa["abajo"], 0.94, vertice=True)
-    m_pi = material("medias" if pj else "cuero", "#6b5a44", 0.8, vertice=True)
-    m_ma = material("piel", CARA.piel, 0.8, vertice=True)
-    desde_campo("arriba", ropa_arriba(J, ANCHO, PANZA, 0.014 if not pj else 0.011, ropa["arriba"], ropa["puno"],
-                                      cuello="pijama" if pj else "alto", semilla=4, pecho=PECHO, paso=0.0065, faldon=0.045 if pj else 0.03),
-                m_ar, 13000, oclusion=0.8, franja=None if pj else franjas(J))
-    desde_campo("abajo", ropa_abajo(J, ANCHO, 0.011, ropa["abajo"], ropa["abajo"], semilla=6, paso=0.007), m_ab, 8000, oclusion=0.8)
-    desde_campo("pies", pies(J, ropa["pies"], "#4a3524" if not pj else "#8a5a3a"), m_pi, 3500)
+    fr = None if pj else pinta_franjas(franjas(J))
+    de_campo("arriba", ropa_arriba(J, ANCHO, PANZA, 0.014 if not pj else 0.011, ropa["arriba"], ropa["puno"],
+                                      cuello="pijama" if pj else "alto", semilla=4, pecho=PECHO, paso=0.0065, faldon=0.085 if pj else 0.05),
+             "pijama_patitos" if pj else "lana_chompa", 1100, 256, botonera(J, ropa["arriba"], 0.085) if pj else fr)
+    de_campo("abajo", ropa_abajo(J, ANCHO, 0.011, ropa["abajo"], ropa["abajo"], semilla=6, paso=0.007), "pijama_patitos" if pj else "mezclilla", 850, 256, costuras(J, ropa["abajo"], not pj))
+    de_campo("pies", pies(J, ropa["pies"], "#4a3524" if not pj else "#8a5a3a"), "medias" if pj else "cuero", 420, 128)
     piel = srgb(CARA.piel) * v(1.0, 0.94, 0.90)
     grande = 1.16 if nombre == "mejor_lugar" else 1.03
     for l in "id":
@@ -111,11 +121,11 @@ def construir(nombre):
         aparte = nombre == "taza" and l == "d"
         mano(c, J["muneca_" + l], D, N, l, dedos, s=grande, color=piel, grueso=1.12,
              menique_largo=1.35 if nombre == "mejor_lugar" and l == "i" else 1.0, unas=fino, sin=("menique",) if aparte else ())
-        desde_campo("mano_" + l, c, m_ma, 6000 if fino else 3000, oclusion=0.7)
+        de_campo("mano_" + l, c, "piel", 1000 if fino else 520, 128, relajar=0, gasto=0.03)
         if aparte:       # el meñique, con origen en su base
             c = Campo(0.0020, 0.008)
             mano(c, J["muneca_d"], D, N, l, dedos, s=grande, color=piel, grueso=1.12, solo="menique", unas=True, menique_largo=1.62)
-            m = desde_campo("menique", c, m_ma, 1800, oclusion=0.5)
+            m = de_campo("menique", c, "piel", 160, 64, relajar=0, gasto=0.03)
             Dn, Nn = unit(D), unit(np.asarray(N, float) - (np.asarray(N, float) @ unit(D)) * unit(D))
             T = np.cross(Dn, Nn)
             o = J["muneca_d"] + (Dn * DEDOS["menique"][1] + T * DEDOS["menique"][0]) * grande
@@ -151,7 +161,7 @@ def cabeza_completa(solo=None):
     cs = []
     for i, e in enumerate(("dormida", "neutra", "susto", "sonrisa")):
         if solo is None or e == solo:
-            cs += cara("dee_" + e, CARA, e, semilla=5, triangulos=10000)
+            cs += cara("dee_" + e, CARA, e, semilla=5, triangulos=1500)
     pelo("pelo", "#6a5442", 0.10)
     gorro("gorro")
     return cs

@@ -87,7 +87,7 @@ def gorra(color, color2):
     c.elipsoide(o + v(0, 0.105, -0.004), v(0.066, 0.075, 0.007), color=a * 0.8, k=0.010)
     c.elipsoide(o + v(0, 0.060, 0.052), v(0.040, 0.044, 0.034), color=b, k=0.006, modo="pinta")
     c.elipsoide(o + v(0, 0, 0.095), v(0.007, 0.007, 0.005), color=a, k=0.003)
-    return desde_campo("gorra", c, material("gorra", color, 0.9, vertice=True), 3500, oclusion=0.5)
+    return de_campo("gorra", c, "gorra", 420, 128, oclusion=0.5)
 
 
 def bigote(color):
@@ -95,18 +95,18 @@ def bigote(color):
     for sg in (-1, 1):
         c.cadena([v(sg * 0.004, 0.106, -0.044), v(sg * 0.020, 0.100, -0.049), v(sg * 0.036, 0.086, -0.062)], [0.0085, 0.0095, 0.004], color=srgb(color), k=0.006)
     c.deformar(lambda p: 0.0014 * np.sin(p[:, 0] * 900 + p[:, 2] * 300))
-    return desde_campo("bigote", c, material("pelo", color, 0.9, vertice=True), 1200)
+    return de_campo("bigote", c, "pelo", 200, 64)
 
 
 def cabeza_de(n):
     g = GENTE[n]
-    cara(n + "_seria", g["cara"], "seria", semilla=sum(map(ord, n)), triangulos=8000)
+    cara(n + "_seria", g["cara"], "seria", semilla=sum(map(ord, n)), triangulos=1300)
     if n == "lyle":
-        cara(n + "_dormida", g["cara"], "dormida", semilla=sum(map(ord, n)), triangulos=8000)
+        cara(n + "_dormida", g["cara"], "dormida", semilla=sum(map(ord, n)), triangulos=1300)
     if n == "muchacho":
-        cara(n + "_susto", g["cara"], "susto", semilla=sum(map(ord, n)), triangulos=8000)
+        cara(n + "_susto", g["cara"], "susto", semilla=sum(map(ord, n)), triangulos=1300)
     col, largo, vol = g["pelo"]
-    pelo("pelo", col, largo, vol, semilla=len(n) + 3, triangulos=4500, calva=g.get("calva", 0), ruleros=g.get("ruleros", False))
+    pelo("pelo", col, largo, vol, semilla=len(n) + 3, triangulos=600, calva=g.get("calva", 0), ruleros=g.get("ruleros", False))
     if g.get("gorra"):
         gorra(*g["gorra"])
     if g["cara"].bigote:
@@ -120,7 +120,7 @@ def cabeza_de(n):
             c.cadena([v(sg * 0.070 * A, 0.010, -0.020), v(sg * 0.062 * A, 0.030, -0.070), v(sg * 0.03, 0.055, -0.105)], [0.010, 0.020, 0.026], color=cb, k=0.016)
             c.cadena([v(sg * 0.004, 0.103, -0.045), v(sg * 0.024, 0.095, -0.052), v(sg * 0.036, 0.080, -0.075)], [0.007, 0.009, 0.010], color=cb, k=0.008)
         c.deformar(lambda p: 0.0026 * np.sin(np.arctan2(p[:, 0], p[:, 1] + .02) * 60 + p[:, 2] * 120 + 3 * ruido3(p, 0.04, 3)))
-        desde_campo("barba", c, material("pelo_barba", g["cara"].barba, 0.9, vertice=True), 3500)
+        de_campo("barba", c, "pelo_barba", 500, 128)
     exportar(n + "_cabeza")
 
 
@@ -133,19 +133,19 @@ def cuerpo_de(n, que):
         J = esqueleto(pose, g["alto"])
     (ma, ca), (mb, cb) = g["arriba"], g["abajo"]
     pij = n != "lyle"
-    desde_campo("arriba", ropa_arriba(J, g["ancho"], g["panza"], 0.012, ca, tuple(np.array([int(ca[i:i + 2], 16) for i in (1, 3, 5)]) / 255 * 0.8),
-                                      cuello="pijama", semilla=len(n), pecho=g.get("pecho", 0), paso=0.0075, faldon=0.05),
-                material(ma, ca, 0.94, vertice=True), 9000, oclusion=0.8)
-    desde_campo("abajo", ropa_abajo(J, g["ancho"], 0.012, cb, cb, semilla=len(n) + 2, paso=0.0078, corte=g.get("corte", 0)),
-                material(mb, cb, 0.94, vertice=True), 6500, oclusion=0.8)
+    de_campo("arriba", ropa_arriba(J, g["ancho"], g["panza"], 0.012, ca, tuple(np.array([int(ca[i:i + 2], 16) for i in (1, 3, 5)]) / 255 * 0.8),
+                                      cuello="pijama", semilla=len(n), pecho=g.get("pecho", 0), paso=0.0075, faldon=0.09),
+             ma, 1000, 256, botonera(J, ca, 0.09, boton="#c9bda2" if n != "flaco" else "#5a3a30", bolsillo=n not in ("flaco", "muchacho")))
+    de_campo("abajo", ropa_abajo(J, g["ancho"], 0.012, cb, cb, semilla=len(n) + 2, paso=0.0078, corte=g.get("corte", 0)),
+             mb, 780, 256, costuras(J, cb, n == "lyle"))
     tipo, cp = g["pies"]
-    desde_campo("pies", pies(J, tipo, cp, g["cara"].piel), material("piel" if tipo == "descalzo" else "cuero", cp, 0.8, vertice=True), 3000)
+    de_campo("pies", pies(J, tipo, cp, g["cara"].piel), "piel" if tipo == "descalzo" else "cuero", 400, 128)
     piel = srgb(g["cara"].piel) * v(1.0, 0.94, 0.90)
     for l in "id":
         D, N, dedos = pose["mano_" + l]
         c = Campo(0.0030 if n == "lyle" else 0.0038, 0.01)
         mano(c, J["muneca_" + l], D, N, l, dedos, s=1.05 * J["s"], color=piel, grueso=0.8 + 0.25 * g["ancho"], unas=n == "lyle")
-        desde_campo("mano_" + l, c, material("piel", g["cara"].piel, 0.8, vertice=True), 4500 if n == "lyle" else 2200, oclusion=0.7)
+        de_campo("mano_" + l, c, "piel", 700 if n == "lyle" else 380, 128 if n == "lyle" else 64, relajar=0, gasto=0.03)
         Dn, Nn = unit(D), unit(np.asarray(N, float) - (np.asarray(N, float) @ unit(D)) * unit(D))
         T = np.cross(Nn, Dn) if l == "i" else np.cross(Dn, Nn)
         M = np.eye(4)

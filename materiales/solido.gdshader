@@ -90,7 +90,7 @@ void fragment() {
 	}
 	if (patron_fuerza > 0.0) {
 		vec4 q = tri_color(patron, op, n, patron_tam);
-		c = mix(c, q.rgb / max(q.a, 0.02) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(COLOR.rgb, vec3(0.6)))), smoothstep(0.25, 0.75, q.a) * patron_fuerza);
+		c = mix(c, q.rgb / max(q.a, 0.02) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(COLOR.rgb * texture(textura, UV).rgb, vec3(0.6)))), smoothstep(0.25, 0.75, q.a) * patron_fuerza);
 	}
 	vec3 nm = NORMAL;      // el motor ya voltea la normal de las caras traseras
 	if (normal_fuerza > 0.0) {

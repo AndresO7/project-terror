@@ -13,15 +13,15 @@ const TABLA := {
 	"mezclilla": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.35, "grano_tam": 0.25},
 	"medias": {"tejido": "tejido", "tejido_tam": 0.05, "tejido_fuerza": 0.6},
 	"cuero": {"rugosidad": 0.6, "grano_fuerza": 0.3, "grano_tam": 0.15},
-	"pijama_patitos": {"tinte": Color(0.66, 0.86, 1.0), "patron": "patitos", "patron_tam": 0.33, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
-	"pijama_rayas": {"patron": "rayas", "patron_tam": 0.24, "patron_fuerza": 0.9, "grano_fuerza": 0.1},
-	"pijama_lunares": {"patron": "lunares", "patron_tam": 0.22, "patron_fuerza": 0.95, "grano_fuerza": 0.1},
-	"pijama_cuadros": {"patron": "cuadros", "patron_tam": 0.26, "patron_fuerza": 0.8, "grano_fuerza": 0.1},
-	"pijama_ovejas": {"patron": "ovejas", "patron_tam": 0.30, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
-	"pijama_cohetes": {"patron": "cohetes", "patron_tam": 0.32, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
+	"pijama_patitos": {"tinte": Color(0.66, 0.86, 1.0), "patron": "patitos", "patron_tam": 0.33, "patron_fuerza": 1.0, "grano_fuerza": 0.0},
+	"pijama_rayas": {"patron": "rayas", "patron_tam": 0.24, "patron_fuerza": 0.9, "grano_fuerza": 0.0},
+	"pijama_lunares": {"patron": "lunares", "patron_tam": 0.22, "patron_fuerza": 0.95, "grano_fuerza": 0.0},
+	"pijama_cuadros": {"patron": "cuadros", "patron_tam": 0.26, "patron_fuerza": 0.8, "grano_fuerza": 0.0},
+	"pijama_ovejas": {"patron": "ovejas", "patron_tam": 0.30, "patron_fuerza": 1.0, "grano_fuerza": 0.0},
+	"pijama_cohetes": {"patron": "cohetes", "patron_tam": 0.32, "patron_fuerza": 1.0, "grano_fuerza": 0.0},
 	"calzon_largo": {"tejido": "tejido", "tejido_tam": 0.05, "tejido_fuerza": 0.6},
 	"franela": {"tinte": "#6d7548", "patron": "cuadros", "patron_tam": 0.13, "patron_fuerza": 0.75, "tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.25},
-	"franela_roja": {"patron": "rayas", "patron_tam": 0.20, "patron_fuerza": 0.6, "grano_fuerza": 0.1},
+	"franela_roja": {"patron": "rayas", "patron_tam": 0.20, "patron_fuerza": 0.6, "grano_fuerza": 0.0},
 	"corteza": {"textura": "corteza", "rugosidad": 1.0, "especular": 0.0, "grano_fuerza": 0.15, "grano_tam": 3.0},
 	"corteza_pino": {"textura": "corteza_pino", "rugosidad": 1.0, "especular": 0.0, "grano_fuerza": 0.15, "grano_tam": 3.0},
 	"corteza_arce": {"textura": "corteza_arce", "rugosidad": 1.0, "especular": 0.0, "grano_fuerza": 0.1, "grano_tam": 2.0},
@@ -116,10 +116,18 @@ static func de(original: Material) -> Material:
 	if original == null:
 		return crear("piedra")
 	var n := original.resource_name
+	if n.length() > 4 and n.right(3).is_valid_int() and n[-4] in "._":      # Blender numera los repetidos: «h_piel.001»
+		n = n.left(-4)
 	if n == "hongo_piel":
 		return Contorno.material_comun()
 	if n.begins_with("hongo"):
 		return Contorno.material_hongo()
+	if n.begins_with("h_"):      # pocos triángulos y todo pintado en su propia textura (herramientas/blender/hornear.py)
+		var t := (original as BaseMaterial3D).albedo_texture
+		var k := "%s %d" % [n, t.get_rid().get_id()]
+		if not _cache.has(k):
+			_cache[k] = crear(n.substr(2), {"textura": t, "franja": 0.0, "grano_fuerza": 0.0})
+		return _cache[k]
 	if _cache.has(n):
 		return _cache[n]
 	var m: ShaderMaterial

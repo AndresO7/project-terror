@@ -4,6 +4,7 @@ huesos deformando una malla, cada pose se modela de nuevo y por eso no se rompe.
 import numpy as np
 from sdf import Campo, v, unit, ruido3
 from comun import *
+from hornear import hornear, de_campo
 
 # largo de cada tramo para una persona de 1,70 m
 MED = dict(torso=0.50, cuello=0.10, cabeza=0.105, hombro=0.175, brazo=0.275, antebrazo=0.245,
@@ -179,16 +180,20 @@ def ropa_arriba(J, ancho=1.0, panza=0.0, holgura=0.010, color=(1, 1, 1), color2=
     c.elipsoide(C - Bc[:, 2] * 0.135 * s, np.array([0.150 * ancho, 0.108 * ancho, 0.150]) * s + h, Bc, color)
     c.elipsoide(M + Bp[:, 1] * (0.012 + panza * 0.5) * s, np.array([0.140 * ancho, 0.108 * ancho + panza, 0.140]) * s + h, Bp, color)
     c.elipsoide(P + Bp[:, 2] * 0.03 * s, np.array([0.158 * ancho, 0.118 * ancho, 0.095]) * s + h, Bp, color)
+    # la tela cuelga recta del pecho a la cadera: sin esto se marca una cintura de avispa
+    c.capsula(C - Bc[:, 2] * 0.17 * s, P - Bp[:, 2] * max(0.02, faldon - 0.03) * s, 0.146 * s * ancho + h, 0.150 * s * ancho + h if faldon < 0.07 else max(0.158 * ancho, 0.182) * s + h + 0.006, color, k=0.04,
+              aplasta=(unit(Bc[:, 1] + Bp[:, 1]), min(1.0, 0.72 + 2.6 * panza)))
     if pecho:
         for sg in (-1, 1):
             c.elipsoide(C + (-Bc[:, 2] * 0.18 + Bc[:, 1] * 0.085 * ancho + sg * Bc[:, 0] * 0.062) * s,
                         np.array([0.058, 0.045, 0.058]) * s * (1 + pecho), Bc, color, k=0.05)
     for l, sg in (("i", -1), ("d", 1)):
         H, E, W = J["hombro_" + l], J["codo_" + l], J["muneca_" + l]
-        c.capsula(C - Bc[:, 2] * 0.02 * s + sg * Bc[:, 0] * 0.05 * s, H, 0.050 * s + h * 0.5, 0.056 * s * ancho + h, color)
+        # trapecio en pendiente y hombro redondo: el hombro cae por debajo del cuello
+        c.capsula(C + (Bc[:, 2] * 0.018 + sg * Bc[:, 0] * 0.035) * s, H - (Bc[:, 2] * 0.020 + sg * Bc[:, 0] * 0.010) * s, 0.040 * s + h * 0.4, 0.044 * s * (0.6 + 0.4 * ancho) + h, color, k=0.05)
         fin = E + (W - E) * min(manga, 0.97)
         g = (0.8 + 0.2 * ancho)
-        c.capsula(H, E, 0.053 * s * g + h, 0.044 * s * g + h, color)
+        c.capsula(H + unit(E - H) * 0.034 * s, E, 0.050 * s * g + h, 0.044 * s * g + h, color)
         c.capsula(E, fin, 0.043 * s * g + h, 0.032 * s * g + h, color)
         d = unit(W - E)
         c.toro(fin - d * 0.012, d, 0.029 * s * g + h * 0.6, 0.009, color2, k=0.008)
@@ -223,6 +228,61 @@ def ropa_abajo(J, ancho=1.0, holgura=0.010, color=(1, 1, 1), color2=None, semill
         c.capsula(fin + d * 0.018, fin + d * 0.08, 0.040 * s * g + h, 0.040 * s * g + h, None, k=0.004, modo="resta")
     c.deformar(pliegues(J, 1.15, semilla, 0.058))
     return c
+
+
+def botonera(J, color, faldon=0.09, cuello="#ffffff", boton="#c9bda2", bolsillo=True):
+    """Pinta la camisa: tapeta, botones, solapas, bolsillo y dobladillo. Todo sobre la textura."""
+    s, C, P, Bc, Bp = J["s"], J["cuello"], J["pelvis"], J["Bc"], J["Bp"]
+    orilla, claro, bot = srgb(color) * 0.50, srgb(color) * srgb(cuello) * 1.12, srgb(boton) * 0.8
+    def pinta(p, n, c):
+        q = (p - C) @ Bc / s
+        frente = (n @ Bc[:, 1] > 0.15) & (q[:, 1] > 0)
+        x, z = q[:, 0], q[:, 2]
+        bajo = -((p - P) @ Bp[:, 2]) / s
+        cuerpo = np.abs(x) < 0.17
+        solapa = frente & (z > -0.135) & (z < 0.05) & (np.abs(x) < 0.028 + 0.50 * (z + 0.135)) & (np.abs(x) > 0.42 * (z + 0.135))
+        c = np.where(solapa[:, None], claro, c)
+        filo = frente & (z > -0.145) & (z < 0.03) & (np.abs(np.abs(x) - (0.030 + 0.50 * (z + 0.137))) < 0.0045)
+        tapeta = frente & (z < -0.125) & (np.abs(np.abs(x - 0.004) - 0.019) < 0.0035)
+        dob = cuerpo & (np.abs(bajo - (faldon - 0.026)) < 0.004)
+        bol = np.zeros(len(p), bool)
+        if bolsillo:
+            u, w = np.abs(x + 0.082) - 0.040, np.abs(z + 0.195) - 0.045
+            bol = frente & (np.maximum(u, w) < 0.0) & (np.maximum(u, w) > -0.006)
+        c = np.where((filo | tapeta | dob | bol)[:, None], orilla, c)
+        dz = np.abs((-z - 0.165) % 0.078 - 0.039)
+        b = frente & (z < -0.13) & (bajo < faldon - 0.03) & (np.hypot(x - 0.004, dz) < 0.0115)
+        return np.where(b[:, None], bot, c)
+    return pinta
+
+
+def costuras(J, color, vaquero=True):
+    """Pantalón: costura de los lados, bolsillos y rodillas gastadas."""
+    s = J["s"]
+    hilo, gastado = srgb("#a8804a") * 0.55, srgb(color) * 1.5
+    def pinta(p, n, c):
+        q = (p - J["pelvis"]) @ J["Bp"] / s
+        for l, sg in (("i", -1), ("d", 1)):
+            for a, b in (("cadera_", "rodilla_"), ("rodilla_", "tobillo_")):
+                A, B = J[a + l], J[b + l]
+                e = unit(B - A); r = p - A; t = r @ e
+                d = r - t[:, None] * e
+                lado = unit(J["Bp"][:, 0] * sg - (J["Bp"][:, 0] * sg @ e) * e)
+                ang = np.arctan2(d @ np.cross(e, lado), d @ lado)
+                en = (t > -0.02) & (t < np.linalg.norm(B - A)) & (np.linalg.norm(d, axis=1) < 0.13)
+                c = np.where((en & (np.abs(ang) < 0.055))[:, None], c * 0.55, c)
+            if vaquero:
+                g = np.exp(-((p - J["rodilla_" + l]) ** 2).sum(1) / (0.075 * s) ** 2)[:, None]
+                c = c * (1 - 0.45 * g) + gastado * 0.45 * g
+                u = np.abs(q[:, 0] - sg * 0.085); w = q[:, 2] - 0.045
+                bol = (n @ J["Bp"][:, 1] > 0.2) & (np.abs(w - (u - 0.03) * 0.9) < 0.005) & (u < 0.05)
+                tras = (n @ J["Bp"][:, 1] < -0.2) & (np.abs(np.maximum(np.abs(q[:, 0] - sg * 0.075) - 0.045, np.abs(q[:, 2] - 0.01) - 0.05)) < 0.004)
+                c = np.where((bol | tras)[:, None], hilo, c)
+        if vaquero:
+            br = (n @ J["Bp"][:, 1] > 0.3) & (np.abs(q[:, 0] - 0.012) < 0.004) & (q[:, 2] > -0.05)
+            c = np.where(br[:, None], c * 0.5, c)
+        return c
+    return pinta
 
 
 def pies(J, tipo="botas", color="#4a3423", piel="#c99a78", paso=0.006):

@@ -126,11 +126,11 @@ def suelo():
             for oy in (-n, 0, n):
                 if -r < x + ox < n + r and -r < y + oy < n + r:
                     yield x + ox, y + oy
-    for i in range(3600):
-        x, y = rng.random(2) * n; a = rng.random() * np.pi; L = rng.uniform(16, 52); w = int(rng.integers(3, 7))
-        c = tonos[rng.integers(7)] * (0.55 + 0.6 * i / 3600) * rng.uniform(0.85, 1.1)
+    for i in range(6200):
+        x, y = rng.random(2) * n; a = rng.random() * np.pi; L = rng.uniform(12, 38); w = int(rng.integers(2, 5))
+        c = tonos[rng.integers(7)] * (0.55 + 0.6 * i / 6200) * rng.uniform(0.85, 1.1)
         for X, Y in copias(x, y, 60):
-            dr.line((X + 3, Y + 4, X + 3 + np.cos(a) * L, Y + 4 + np.sin(a) * L), fill=(28, 20, 15), width=w)
+            dr.line((X + 2, Y + 3, X + 2 + np.cos(a) * L, Y + 3 + np.sin(a) * L), fill=(28, 20, 15), width=w)
             dr.line((X, Y, X + np.cos(a) * L, Y + np.sin(a) * L), fill=tuple(c.clip(0, 255).astype(int)), width=w)
     for i in range(16):       # ramitas
         x, y = rng.random(2) * n; a = rng.random() * 6.28; L = rng.uniform(90, 200)

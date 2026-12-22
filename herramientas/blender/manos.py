@@ -39,7 +39,7 @@ def hacer(nombre):
         col = col * (1 - 0.30 * r[:, None]) + srgb("#a8553a") * 0.30 * r[:, None]
         sucio = np.clip(ruido3(p, 0.018, 9, 2) - 0.35, 0, 1) * (p[:, 1] > 0.02)
         return col * (1 - 0.6 * sucio[:, None]) + srgb("#4a3626") * 0.6 * sucio[:, None]
-    desde_campo("mano", c, material("piel", PIEL_J, 0.75, vertice=True), 11000, pinta, oclusion=0.75)
+    de_campo("mano", c, "piel", 1500, 256, pinta, relajar=0, gasto=0.03)
     # manga de franela
     y0 = -0.075 if nombre != "reloj" else -0.118
     c = Campo(0.0042, 0.012)
@@ -49,7 +49,7 @@ def hacer(nombre):
     c.semiespacio(v(0, y0, 0), v(0, 1, 0), k=0.004)
     c.capsula(v(0, y0 - 0.010, 0), v(0, y0 + 0.05, 0), 0.0345, 0.0360, None, k=0.004, modo="resta", aplasta=(N, 0.86))
     c.deformar(lambda p: 0.0018 * ruido3(p, 0.055, 4) + 0.0018 * np.sin(p[:, 1] * 125 + 3 * ruido3(p, 0.07, 2)) * np.exp(-((p[:, 1] - y0 + 0.07) / 0.09) ** 2))
-    desde_campo("manga", c, material("franela", "#4f5a3a", 0.95, vertice=True), 4200, oclusion=0.7)
+    de_campo("manga", c, "franela", 420, 128)
     if nombre in ("palma", "navaja"):
         M = np.eye(4)
         if nombre == "palma":        # el hongo acostado en la palma, el sombrero sobre los dedos

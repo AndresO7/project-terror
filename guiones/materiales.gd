@@ -90,6 +90,8 @@ static func de(original: Material) -> Material:
 	if original == null:
 		return crear("piedra")
 	var n := original.resource_name
+	if n == "hongo_piel":
+		return Contorno.material_comun()
 	if n.begins_with("hongo"):
 		return Contorno.material_hongo()
 	if _cache.has(n):

@@ -31,6 +31,8 @@ func _ready() -> void:
 	add_child(j)
 	if args.has("captura"):
 		_capturar.call_deferred()
+	elif args.has("pantalla"):
+		_pantalla.call_deferred()
 	elif args.has("autopiloto"):
 		piloto = (load("res://pruebas/autopiloto.gd") as GDScript).new()
 		piloto.dir = self
@@ -173,6 +175,48 @@ func jugar_desde(n: int) -> void:
 # ------------------------------------------------------------ capturas
 const PLANOS := {1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7, 12: 8}
 
+## Gira la cámara de a píxeles contados y guarda cada cuadro, con y sin trama: sirve para medir si la trama vibra.
+func _paneo(ruta: String) -> void:
+	j.set_process(false)
+	var alto := float(get_viewport().get_texture().get_size().y)
+	var paso := atan(2.0 * tan(deg_to_rad(j.cam.fov) * 0.5) / alto * float(args.paneo))
+	for modo in ["con", "sin"]:
+		j.tinta.set_shader_parameter("trama_fuerza", 1.0 if modo == "con" else 0.0)
+		for i in 5:
+			j.cam.basis = Basis.from_euler(Vector3(j.pitch, j.yaw, 0)) * Basis(Vector3.UP, paso * i)
+			for k in 2:
+				await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			im.save_png(ruta.replace(".png", "-%s%d.png" % [modo, i]))
+
+
+## --pantalla=menu|opciones|pausa|final : guarda esa pantalla en --salida
+func _pantalla() -> void:
+	get_window().mode = Window.MODE_WINDOWED
+	var res := String(args.get("res", "1920x1080")).split("x")
+	get_window().size = Vector2i(int(res[0]), int(res[1]))
+	var cual := String(args.pantalla)
+	if cual == "final":
+		await cargar(8, false)
+		ui.velo.color.a = 1.0
+		Reloj.poner(4, 0, 57.0)
+		Reloj.minuto_trabado = true
+		escena._final()
+		await get_tree().create_timer(9.0).timeout
+	else:
+		await _menu()
+		if cual == "opciones":
+			ui.menu_opciones(func(): pass)
+		elif cual == "pausa":
+			ui.menu_pausa(func(): pass, func(): pass)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(String(args.get("salida", "res://capturas/pantalla-%s.png" % cual)))
+	print("CAPTURA pantalla ", cual)
+	OS.kill(OS.get_process_id())
+
+
 func _capturar() -> void:
 	seed(4)
 	get_window().mode = Window.MODE_WINDOWED
@@ -196,5 +240,7 @@ func _capturar() -> void:
 		var ruta := String(args.get("salida", "res://capturas/plano-%02d.png")) % n
 		im.convert(Image.FORMAT_RGB8)
 		im.save_png(ruta)
+		if args.has("paneo"):
+			await _paneo(ruta)
 		print("CAPTURA ", ruta, " ", im.get_size())
 	OS.kill(OS.get_process_id())      # con lavapipe la salida normal a veces se cuelga

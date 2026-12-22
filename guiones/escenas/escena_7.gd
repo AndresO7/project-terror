@@ -39,13 +39,13 @@ func _armar() -> void:
 	tabla.material_override = Materiales.crear("madera", {"tinte": Color("#7a5c3a")})
 	poner(tabla, TAZAS.x, TAZAS.y, deg_to_rad(-27), 0.03)
 	for i in 2:
-		var t := Materiales.pieza("cocina", "taza")
+		var t := Materiales.pieza("cocina", "taza_clara")
 		tabla.add_child(t)
 		t.position = Vector3(0.30 + i * 0.115, 0.0125, 0.045 - i * 0.085)
 		t.rotation.y = 0.9 + i * 2.2
 		t.add_child(Materiales.pieza("cocina", "cafe"))
 		tazas.append(t)
-		vapor(t.global_position + Vector3(0, 0.10, 0), 0.045, 0.42, Color(0.66, 0.60, 0.50, 0.06), 36)
+		vapor(t.global_position + Vector3(0, 0.10, 0), 0.045, 0.42, Color(0.66, 0.60, 0.50, 0.13), 40)
 	# por tamaño, con el sombrero hacia el mismo lado
 	var x := -0.435
 	for i in 7:
@@ -217,7 +217,7 @@ func plano(n: int) -> void:
 	else:
 		mundo.fuego(0.0)
 		RenderingServer.global_shader_parameter_set("viento", 0.0)
-		j.colocar(c.x + 0.36, c.y + 0.74, suelo(c.x - 0.06, c.y - 0.22, 0.04))
+		j.colocar(c.x + 0.36, c.y + 0.74, suelo(c.x - 0.03, c.y - 0.31, 0.04))
 		j.fov = 58.0
 		j.cam.fov = 58.0
 		j.encender(true, false)

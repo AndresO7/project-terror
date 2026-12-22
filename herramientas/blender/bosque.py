@@ -99,7 +99,7 @@ def caido():
             uvs.append((i / (L - 1) * 4, x / 1.6))
     for j in range(N):
         for i in range(L - 1):
-            fs.append((j * L + i, (j + 1) * L + i, (j + 1) * L + i + 1, j * L + i + 1))
+            fs.append((j * L + i + 1, (j + 1) * L + i + 1, (j + 1) * L + i, j * L + i))
     malla("tronco", vs, fs, material("corteza_musgo", "#7a6a4a", 1.0), np.clip(cs, 0, 1), np.array([(b, a) for a, b in uvs]))
     p = Pieza()
     for x, s in ((-largo / 2 + 0.03, -1), (largo / 2 - 0.03, 1)):

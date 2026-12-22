@@ -323,7 +323,7 @@ func luz(nombre: String) -> void:
 	env.background_color = l.cielo
 	env.fog_light_color = l.niebla[0]
 	env.fog_density = l.niebla[1]
-	Contorno.material_hongo().set_shader_parameter("ganancia", l.hongo)
+	Contorno.ganancia(l.hongo)
 
 
 ## Pasa de una luz a otra. t de 0 a 1.
@@ -338,4 +338,4 @@ func mezclar_luz(a: String, b: String, t: float) -> void:
 	env.background_color = x.cielo.lerp(y.cielo, t)
 	env.fog_light_color = x.niebla[0].lerp(y.niebla[0], t)
 	env.fog_density = lerpf(x.niebla[1], y.niebla[1], t)
-	Contorno.material_hongo().set_shader_parameter("ganancia", lerpf(x.hongo, y.hongo, t))
+	Contorno.ganancia(lerpf(x.hongo, y.hongo, t))

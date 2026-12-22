@@ -184,7 +184,7 @@ func _process(dt: float) -> void:
 	_fuerza = move_toward(_fuerza, _meta_fuerza, dt * 0.35)
 	var t := Time.get_ticks_msec() * 0.001
 	var tiembla := 0.86 + 0.09 * sin(t * 9.1) + 0.05 * sin(t * 23.0 + 1.3) + 0.04 * sin(t * 4.3)
-	luz_fuego.light_energy = lerpf(1.5, 5.4, _fuerza) * tiembla
+	luz_fuego.light_energy = lerpf(2.2, 5.4, _fuerza) * tiembla
 	luz_fuego.light_color = Color(1.0, 0.36, 0.14).lerp(Color(1.0, 0.60, 0.28), _fuerza)
 	luz_fuego.position = Vector3(0.03 * sin(t * 7.0), lerpf(0.52, 0.90, _fuerza) + 0.02 * sin(t * 11.0), 0.03 * cos(t * 5.0))
 	llamas.visible = _fuerza > 0.04

@@ -155,7 +155,9 @@ def cuerpo_de(n, que):
         vacio("agarre_" + l, M)
     if que in ("parado", "camina_a", "camina_b"):
         M = np.eye(4)                # la almohada, apretada contra el costado
-        M[:3, 0], M[:3, 1], M[:3, 2] = v(0.05, 1, 0.08), v(0.18, -0.1, 0.98), v(-1, 0.04, 0.18)
+        M[:3, 2], M[:3, 0] = unit(v(-1, 0.04, 0.18)), unit(v(-0.05, -1, -0.08))
+        M[:3, 1] = unit(np.cross(M[:3, 2], M[:3, 0]))      # sin espejo: si no, la luz le da por dentro
+        M[:3, 0] = np.cross(M[:3, 1], M[:3, 2])
         M[:3, 3] = (J["hombro_i"] + J["codo_i"]) / 2 + v(0.055 - 0.03 * g["ancho"], 0.10, -0.115)
         vacio("almohada", M)
     if que == "volante":             # el cinturón, puesto

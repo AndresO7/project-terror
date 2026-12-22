@@ -103,7 +103,7 @@ func _ready() -> void:
 
 func parpado(v: float) -> void:
 	tinta.set_shader_parameter("parpado", v)
-	Contorno.material_hongo().set_shader_parameter("parpado", v)
+	Contorno.parpado(v)
 
 
 func parpadear(meta: float, dur: float) -> void:

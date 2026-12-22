@@ -35,6 +35,28 @@ static func material_hongo() -> ShaderMaterial:
 	return _material
 
 
+## Los hongos comunes: el mismo material, pero crema y teñido por la luz. El blanco es solo de los otros.
+static var _comun: ShaderMaterial
+static func material_comun() -> ShaderMaterial:
+	if _comun == null:
+		_comun = ShaderMaterial.new()
+		_comun.shader = load("res://materiales/hongo.gdshader")
+		_comun.set_shader_parameter("pureza", 1.0)
+		_comun.set_shader_parameter("tinte", Color(0.93, 0.87, 0.78))
+		_comun.set_shader_parameter("brillo_minimo", 0.0)
+	return _comun
+
+
+static func ganancia(v: float) -> void:
+	material_hongo().set_shader_parameter("ganancia", v)
+	material_comun().set_shader_parameter("ganancia", v)
+
+
+static func parpado(v: float) -> void:
+	material_hongo().set_shader_parameter("parpado", v)
+	material_comun().set_shader_parameter("parpado", v)
+
+
 static func mallas() -> Array[Mesh]:
 	if _mallas.is_empty():
 		var esc: Node = (load("res://modelos/hongo_blanco.glb") as PackedScene).instantiate()

@@ -88,7 +88,7 @@ def reloj(o):
     for i in range(n):
         for k in range(4):
             k2 = (k + 1) % 4
-            fs.append((i * 4 + k, i * 4 + k2, (i + 1) * 4 + k2, (i + 1) * 4 + k))
+            fs.append(((i + 1) * 4 + k, (i + 1) * 4 + k2, i * 4 + k2, i * 4 + k))
     p._suma(vs, fs, "#1d1e20")
     p.objeto("reloj", "plastico_reloj", 0.4, suave=True)
     q = Pieza()

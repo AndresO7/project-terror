@@ -3,6 +3,8 @@ extends Escena
 
 const TAZA := Vector2(-0.10, 1.04)
 const MANANAS := [[8, 20, "manana"], [9, 45, "manana"], [11, 10, "once_y_diez"]]
+const CERRO := Vector3(-235, 22, -58)      ## el cerro de enfrente
+const LADO := -1.0                         ## de qué lado de la camioneta se cierra el trato
 var dee: Actor
 var hilera: Contorno
 var gente: Array[Actor] = []
@@ -224,8 +226,10 @@ func _cosechar() -> void:
 	var pts: PackedVector2Array = mundo.hilera()
 	var piensa := 0.0
 	var va := 0.0          # por dónde camina el autopiloto
-	while cortados < META:
+	var tarde := 0.0       # la tarde también se va sola: nadie se queda atrapado en la ladera
+	while cortados < META and tarde < 250.0:
 		var dt := await cuadro()
+		tarde += dt
 		espera -= dt
 		if j.arrastrando and espera <= 0.0:
 			var q := _suelo_mirado(3.4)
@@ -239,7 +243,7 @@ func _cosechar() -> void:
 				if cortados == 8:
 					ui.avisar("")
 				_llenar(cortados)
-		var p := float(cortados) / META
+		var p := maxf(float(cortados) / META, tarde / 250.0)
 		# la tarde se va con la cosecha; los demás también cosechan alrededor
 		mundo.mezclar_luz("mediodia", "ocaso", smoothstep(0.15, 1.0, p))
 		Reloj.hora = lerpf(12 * 3600.0 + 300.0, 18 * 3600.0 + 50 * 60.0, p)
@@ -253,7 +257,7 @@ func _cosechar() -> void:
 		piensa -= dt
 		if dir.piloto and piensa <= 0.0:
 			piensa = 0.4
-			va = minf(va + 0.4 * 0.030, 1.0)
+			va += 0.4 * 0.030
 			var u: Vector2 = pts[int(fposmod(0.62 + va, 1.0) * (pts.size() - 1))] + mundo.UNA
 			for k in 40:          # el que quede más cerca
 				var w: Vector2 = pts[int(fposmod(0.62 + va + k * 0.012, 1.0) * (pts.size() - 1))] + mundo.UNA
@@ -347,19 +351,21 @@ func _armar_pago() -> void:
 	for c in cajas:
 		c.queue_free()
 	cajas.clear()
-	var k: Vector2 = mundo.CAMION
+	var c: Node3D = mundo.camioneta
+	var l := c.to_global(Vector3(LADO * 1.45, 0, 0.55))
+	lyle = actor("lyle", "de_pie", l.x, l.z, 0.0, "seria")
 	# mira al cerro, no a quien le vende
-	lyle = actor("lyle", "de_pie", k.x - 3.3, k.y - 0.35, deg_to_rad(74), "seria")
-	dee.position = suelo(k.x - 1.6, k.y - 1.75)
-	dee.rotation.y = deg_to_rad(110)
+	lyle.rotation.y = atan2(l.x - CERRO.x, l.z - CERRO.z)
+	var d := c.to_global(Vector3(LADO * 1.35, 0, 2.55))
+	dee.position = suelo(d.x, d.z)
+	dee.rotation.y = lyle.rotation.y - 0.7
 	dee.cara("dormida")
 
 
 func _pago() -> void:
 	_armar_pago()
 	Sonido.escenario({"viento": 0.30, "grillos": 0.16}, 1.5)
-	var k: Vector2 = mundo.CAMION
-	j.colocar(k.x - 4.6, k.y - 3.3, lyle.cabeza.global_position + Vector3(0, -0.1, 0))
+	_frente()
 	await esperar(0.8)
 	await ui.fundir(0.0, 1.4)
 	await esperar_uso(lyle.global_position + Vector3(0, 1.35, 0), Textos.ui("hablar"), 2.2, 28.0)
@@ -383,13 +389,23 @@ func _pago() -> void:
 	lyle.girar_cabeza(10, 6)
 	await ui.decir("e9_donde", 2.6)
 	# la mirada de quien juega va sola hacia donde mira Lyle
-	await j.mirar_a(Vector3(-235, 22, -58), 2.6)
-	await esperar(2.6)
+	j.fov = 40.0
+	await j.mirar_a(CERRO, 3.0)
+	await esperar(3.2)
 	await ui.fundir(1.0, 1.8)
 
 
+func _frente() -> void:
+	var o: Vector3 = mundo.camioneta.to_global(Vector3(LADO * 4.3, 0, 1.0))
+	j.colocar(o.x, o.z, mundo.camioneta.to_global(Vector3(LADO * 0.9, 1.35, 0.95)))
+
+
 func plano(n: int) -> void:
-	if n == 13:
+	if dir.args.has("pago"):
+		_armar_ladera()
+		_armar_pago()
+		_frente()
+	elif n == 13:
 		_armar_claro(2)
 		var cab := dee.cabeza.global_position
 		j.colocar(cab.x + 0.95, cab.z + 0.30, cab + Vector3(-0.06, -0.02, 0.16), 0.74)

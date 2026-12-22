@@ -8,6 +8,7 @@ const CAPA_FUERA := 1 << 9
 var cam: Camera3D
 var alto := 0.0                 ## altura del plano, en metros
 var materiales: Array[ShaderMaterial] = []
+static var pausa := false      ## las fotos del autopiloto: entre foto y foto no se dibuja nada
 
 
 func _init() -> void:
@@ -40,6 +41,10 @@ func encender(si: bool) -> void:
 
 
 func _process(_dt: float) -> void:
+	var toca := Opciones.reflejos and not pausa and (get_parent() as Node3D).is_visible_in_tree()
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS if toca else SubViewport.UPDATE_DISABLED
+	if not toca:
+		return
 	var c := get_parent().get_viewport().get_camera_3d()
 	if c == null or c == cam:
 		return

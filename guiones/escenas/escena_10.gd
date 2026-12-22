@@ -57,15 +57,19 @@ func preparar() -> void:
 	mundo.obstaculos.append_array(_estorbos)
 	# Lyle ya guardó la balanza
 	mundo.balanza.visible = false
+	_lampara_en = mundo.lampara.transform
 	lyle = actor("lyle", "mostrador", mundo.PUESTO.x + 0.08, mundo.PUESTO.y - 0.64, PI, "seria")
 
 
 var _estorbos: Array[Vector3] = []
+var _lampara_en: Transform3D
 
 
 func _exit_tree() -> void:
 	for e in _estorbos:
 		mundo.obstaculos.erase(e)
+	mundo.lampara.reparent(mundo.mesa)
+	mundo.lampara.transform = _lampara_en
 
 
 func _faros(cam: Node3D, fuerza: float, alcance: float) -> Array[SpotLight3D]:
@@ -184,11 +188,7 @@ func _se_va() -> void:
 	await esperar(0.9)
 	Sonido.efecto("caja", 0.5)
 	await esperar(1.2)
-	var k: Vector2 = mundo.CAMION
-	lyle.poner_pose("de_pie")
-	lyle.position = suelo(k.x - 1.3, k.y + 1.55)
-	lyle.rotation.y = deg_to_rad(110)
-	j.colocar(k.x - 2.85, k.y + 2.05, lyle.global_position + Vector3(0, 1.45, 0))
+	_despedida()
 	faros = _faros(mundo.camioneta, 6.0, 16.0)
 	await ui.fundir(0.0, 0.9)
 	j.congelar(false)
@@ -199,6 +199,9 @@ func _se_va() -> void:
 	# se abrocha el cinturón y se va sentado, muy recto, con las luces altas
 	await ui.fundir(1.0, 0.35)
 	mano.visible = false
+	techo.queue_free()
+	mundo.lampara.visible = false
+	mundo.luz_gas.visible = false
 	lyle.poner_pose("volante")
 	lyle.reparent(mundo.camioneta)
 	lyle.transform = Transform3D(Basis.IDENTITY, Vector3(-0.40, 0.955, 0.10))
@@ -217,18 +220,59 @@ func _se_va() -> void:
 	await _manejar()
 	lyle.reparent(self)
 	await esperar(1.4)
-	j.mirar_a(carton.global_position, 2.4)
-	await esperar(5.0)
+	# queda el cartón donde estaba el puesto
+	j.congelar(false)
+	j.puede_caminar = true
+	piloto_ruta.assign([suelo(4.4, 13.2), suelo(1.6, 12.4)])
+	var visto := 0.0
+	var t := 0.0
+	while visto < 3.0 and t < 40.0:
+		var dt := await cuadro()
+		t += dt
+		if piloto_ruta.is_empty():
+			piloto_mira = carton.global_position
+		var d := carton.global_position - j.cam.global_position
+		if d.length() < 3.6 and d.normalized().dot(-j.cam.global_basis.z) > 0.90:
+			visto += dt
+	piloto_mira = null
+	j.congelar()
+	await j.mirar_a(carton.global_position, 1.0)
 	await ui.fundir(1.0, 2.0)
 	for f in faros:
 		f.queue_free()
 
 
+var techo: OmniLight3D
+func _despedida() -> void:
+	var k: Vector2 = mundo.CAMION
+	lyle.poner_pose("de_pie")
+	lyle.position = suelo(k.x - 0.35, k.y + 1.62)
+	lyle.rotation.y = deg_to_rad(196)
+	techo = OmniLight3D.new()          # la luz de la cabina, con la puerta abierta
+	techo.light_color = Color(1.0, 0.80, 0.52)
+	techo.light_energy = 1.2
+	techo.omni_range = 4.2
+	mundo.camioneta.add_child(techo)
+	techo.position = Vector3(-0.75, 1.62, -0.75)
+	# la lámpara de gas en el suelo, entre los dos, mientras se despiden
+	mundo.lampara.reparent(mundo)
+	mundo.lampara.global_transform = Transform3D(Basis.IDENTITY, suelo(k.x - 0.75, k.y + 2.45))
+	mundo.lampara.visible = true
+	mundo.luz_gas.visible = true
+	j.colocar(k.x + 0.10, k.y + 3.25, lyle.global_position + Vector3(0, 1.45, 0))
+
+
 func poner_carton() -> void:
 	var p: Vector2 = mundo.PUESTO
-	carton.position = suelo(p.x + 0.9, p.y + 0.35, 0.21)
+	carton.position = suelo(p.x - 0.4, p.y - 0.1, 0.21)
 	carton.rotation = Vector3(deg_to_rad(16), deg_to_rad(200), deg_to_rad(3))
 	carton.scale = Vector3.ONE
+	var l := OmniLight3D.new()          # la claridad de los charcos, que van a otra hora
+	l.light_color = Color(0.90, 0.80, 0.66)
+	l.light_energy = 1.1
+	l.omni_range = 2.6
+	add_child(l)
+	l.global_position = carton.global_position + Vector3(0.5, 0.75, 1.3)
 
 
 func _darle_la_mano() -> void:
@@ -251,20 +295,22 @@ func _darle_la_mano() -> void:
 func _mano_propia() -> void:
 	mano = Materiales.modelo("mano_tendida")
 	j.cam.add_child(mano)
-	mano.position = Vector3(0.115, -0.165, -0.44)
-	mano.rotation = Vector3(0.10, 0.16, -1.25)
+	var r := str(dir.args.get("mano", "0.10,-0.15,-0.42,0.25,0.35,-0.55")).split_floats(",")
+	mano.position = Vector3(r[0], r[1], r[2])
+	mano.rotation = Vector3(r[3], r[4], r[5])
 	tree_exiting.connect(mano.queue_free)
 
 
 func _manejar() -> void:
 	var c: Node3D = mundo.camioneta
+	# hacia el oeste, por el otro carril: pasa junto a la que sigue con el motor prendido y la alumbra
 	var p := Curve3D.new()
-	var a := c.position
-	p.add_point(a, Vector3.ZERO, Vector3(5.0, 0, -0.3))
-	p.add_point(Vector3(15.5, 0, 14.2), Vector3(-4.0, 0, -1.2), Vector3(5.0, 0, 0.6))
-	p.add_point(Vector3(34, 0, 12.2), Vector3(-6, 0, 1.2), Vector3(8, 0, -1.8))
-	p.add_point(Vector3(62, 0, 2.6), Vector3(-9, 0, 3.4))
-	# el modelo mira a su -z; estaba estacionado mirando a +x o a -x, según se dejó
+	p.add_point(Vector3(c.position.x, 0, c.position.z), Vector3.ZERO, Vector3(-2.2, 0, 0.1))
+	p.add_point(Vector3(0.9, 0, 12.9), Vector3(2.0, 0, -1.7), Vector3(-1.8, 0, 1.4))
+	p.add_point(Vector3(-4.5, 0, 16.5), Vector3(2.5, 0, -0.6), Vector3(-4.0, 0, 0.3))
+	p.add_point(Vector3(-14, 0, 16.4), Vector3(4, 0, 0), Vector3(-6, 0, 0))
+	p.add_point(Vector3(-34, 0, 13.9), Vector3(6, 0, 1.0), Vector3(-9, 0, -1.6))
+	p.add_point(Vector3(-64, 0, 6.4), Vector3(9, 0, 2.4))
 	var largo := p.get_baked_length()
 	var d := 0.0
 	var v := 0.0
@@ -287,7 +333,10 @@ func _manejar() -> void:
 
 func plano(n: int) -> void:
 	var c: Vector2 = mundo.CLARO
-	if n == 15:
+	if dir.args.has("mano"):
+		_despedida()
+		_mano_propia()
+	elif n == 15:
 		j.colocar(c.x + 0.5, c.y + 3.7, suelo(c.x + 0.05, c.y - 3.4, 0.35), 1.62)
 		j.fov = 70.0
 		j.cam.fov = 70.0

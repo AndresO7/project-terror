@@ -61,6 +61,7 @@ func _ready() -> void:
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = Vector2i(800, 450)
 		get_viewport().disable_3d = true
+		Reflejo.pausa = true
 	if dir.args.has("torpe"):
 		_azar = RandomNumberGenerator.new()
 		_azar.seed = int(dir.args.torpe)
@@ -72,10 +73,13 @@ func _foto() -> void:
 	var nombre := "%s/e%d-%03d.jpg" % [dir.args.fotos, _escena, _fotos]
 	_fotos += 1
 	get_viewport().disable_3d = false
+	Reflejo.pausa = false
+	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(nombre, 0.88)
 	get_viewport().disable_3d = true
+	Reflejo.pausa = true
 
 
 ## La regla que no se negocia: nadie está acostado donde ya brotaron hongos, salvo Dee en la escena 7 (y lo que queda de ella en la 8).

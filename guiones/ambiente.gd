@@ -174,7 +174,7 @@ static func aire_adentro() -> float:
 
 
 func _process(_dt: float) -> void:
-	var a := RUMBO * (0.16 * tumba + 0.020 * respira * (aire_adentro() if respira > 0.0 else 0.0))
+	var a := RUMBO * (1.30 * tumba + 0.020 * respira * (aire_adentro() if respira > 0.0 else 0.0))
 	RenderingServer.global_shader_parameter_set("inclina", a)
 	_cielo.set_shader_parameter("giro", Reloj.hora / 86400.0 * TAU)
 	var c := get_viewport().get_camera_3d()

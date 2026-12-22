@@ -75,8 +75,12 @@ func _el_reloj() -> void:
 	ui.avisar(Textos.ui("reloj"))
 	piloto_reloj = true
 	var visto := 0.0
+	var t := 0.0
 	while visto < 6.5:
 		var dt := await cuadro()
+		t += dt
+		if t > 28.0 and not j.reloj_arriba:      # si no se le ocurre, el brazo sube solo
+			j.levantar_reloj(true)
 		if j.reloj_arriba:
 			if visto == 0.0:
 				Reloj.poner(4, 0, 55.4)
@@ -86,6 +90,7 @@ func _el_reloj() -> void:
 			ui.avisar(Textos.ui("reloj"))
 	assert(Reloj.texto().begins_with("4:00:"), "el minuto cambió en la cresta")
 	piloto_reloj = false
+	j.levantar_reloj(false)
 	ui.avisar("")
 
 

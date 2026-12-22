@@ -48,7 +48,12 @@ void vertex() {
 	}
 	if (se_inclina > 0.5) {
 		float y = max(VERTEX.y, 0.0);
-		VERTEX += (vec4(inclina.x, 0.0, inclina.y, 0.0) * MODEL_MATRIX).xyz / length(MODEL_MATRIX[1].xyz) * y * (1.0 + 0.02 * y);
+		float cuanto = length(inclina);
+		if (cuanto > 0.0001) {      // no se estira: gira desde la raíz, y arriba se dobla un poco más
+			float ang = min(cuanto * (1.0 + 0.02 * y), 1.45);
+			VERTEX += (vec4(inclina.x, 0.0, inclina.y, 0.0) * MODEL_MATRIX).xyz / (length(MODEL_MATRIX[1].xyz) * cuanto) * y * sin(ang);
+			VERTEX.y -= y * (1.0 - cos(ang));
+		}
 	}
 }
 

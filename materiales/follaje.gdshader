@@ -24,7 +24,12 @@ void vertex() {
 	float a = sin(TIME * 1.1 + w.x * 0.35 + w.z * 0.27) + 0.4 * sin(TIME * 2.9 + w.x * 1.3);
 	VERTEX.xz += vec2(a, 0.6 * a) * mece * h * viento;
 	float y = max(VERTEX.y, 0.0);
-	VERTEX += (vec4(inclina.x, 0.0, inclina.y, 0.0) * MODEL_MATRIX).xyz / length(MODEL_MATRIX[1].xyz) * y * (1.0 + 0.02 * y);
+	float cuanto = length(inclina);
+	if (cuanto > 0.0001) {      // no se estira: gira desde la raíz, y arriba se dobla un poco más
+		float ang = min(cuanto * (1.0 + 0.02 * y), 1.45);
+		VERTEX += (vec4(inclina.x, 0.0, inclina.y, 0.0) * MODEL_MATRIX).xyz / (length(MODEL_MATRIX[1].xyz) * cuanto) * y * sin(ang);
+		VERTEX.y -= y * (1.0 - cos(ang));
+	}
 }
 
 void fragment() {

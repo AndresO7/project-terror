@@ -1,7 +1,7 @@
 // Cielo pintado: degradado, dos capas de nubes, halo del sol, estrellas y la línea del bosque a lo lejos.
 // Es una esfera pegada a la cámara y al fondo de la profundidad, así también sale en los reflejos.
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_never, shadows_disabled, fog_disabled, ambient_light_disabled;
+render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, fog_disabled, ambient_light_disabled;
 
 uniform vec3 alto : source_color = vec3(0.2, 0.25, 0.35);
 uniform vec3 bajo : source_color = vec3(0.6, 0.5, 0.4);
@@ -57,5 +57,14 @@ void fragment() {
 		c = mix(c, mix(alto * 0.10 + niebla * 0.05, niebla, clamp(l, 0.0, 1.0)), step(0.5, t.a) * step(e, alt - 0.055));
 	}
 	c = mix(c, niebla, smoothstep(0.03, -0.02, v.y));
-	ALBEDO = c;
+	// el filtro de consola (pantalla.gdshader) tiñe y aplasta: aquí se le devuelve casi todo lo que va a quitar
+	const vec3 G = vec3(0.30, 0.56, 0.14);
+	vec3 q = c;
+	for (int i = 0; i < 3; i++) {
+		vec3 tinte = mix(vec3(0.253, 0.325, 0.431), vec3(1.0, 0.872, 0.620), smoothstep(0.02, 0.45, dot(q, G)));
+		q = mix(q, c / tinte, 0.7);
+	}
+	q = mix(c, q, 0.80);
+	q = max(mix(vec3(dot(q, G)), q, 1.18), vec3(0.0));
+	ALBEDO = -log(1.0 - min(q, vec3(0.92))) / 1.35;
 }

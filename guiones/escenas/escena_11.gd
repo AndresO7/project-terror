@@ -161,7 +161,7 @@ func _buscar() -> void:
 
 
 func _por_el_sendero() -> PackedVector2Array:
-	var l := Mundo.curva(PackedVector2Array([Vector2(0.6, -2.4), Vector2(-1.9, -3.2), Vector2(-3.7, -8), Vector2(-3.6, -13), Vector2(-3.9, -17)]), 0.045)
+	var l := Mundo.curva(PackedVector2Array([Vector2(-0.9, -2.7), Vector2(-2.6, -4.9), Vector2(-3.7, -8.6), Vector2(-3.6, -13), Vector2(-3.9, -17)]), 0.045)
 	return l
 
 

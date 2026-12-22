@@ -92,9 +92,10 @@ func _se_acuesta() -> void:
 	Sonido.efecto("se_acuesta", 0.85, null, 0.0)
 	j.fov = 72.0
 	j.mirar_a(j.cam.global_position + Vector3(-0.5, 0.42, -1.0), 2.2)
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(func(v: float): mundo.aire.tumba = v, 0.0, 1.0, 4.6)
-	await esperar(3.7)
+	# despacio primero, y después con todo su peso
+	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_method(func(v: float): mundo.aire.tumba = v, 0.0, 1.0, 5.4)
+	await esperar(4.6)
 	var tw2 := create_tween()
 	tw2.tween_method(func(v: float):
 		j.apagar_color(v)

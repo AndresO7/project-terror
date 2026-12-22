@@ -14,5 +14,5 @@ void fragment() {
 	float o = abs(UV.x - 0.5) * 2.0;
 	if (o > 0.55 + g * 0.75) discard;
 	ALBEDO = vec3(1.0, 0.995, 0.98) * mix(0.80, 1.0, smoothstep(0.35, 0.6, g)) * luz;
-	ALPHA = 1.0;
+	ALPHA = luz;
 }

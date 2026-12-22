@@ -14,11 +14,11 @@ POSTURAS = {
         cabeza=((0.16, 1, -0.04), (1, -0.16, -0.16)), cabeza_mueve=(0.0, 0.035, 0.035),
         hombro_i=(0.05, 0.05, 0.0), hombro_d=(-0.01, 0.0, 0.0),
         brazo_i=((0.93, -0.36, 0.02), (-0.36, 0.93, -0.02)),
-        brazo_d=((-0.16, -0.98, -0.06), (0.16, -0.98, -0.06)),
+        brazo_d=((-0.12, -0.98, 0.14), (0.16, -0.98, 0.10)),      # encima de la cadera, no dentro
         pierna_i=((0.02, -1, -0.10), (-0.26, -0.96, -0.02), (0.55, -0.80, 0.0)),
         pierna_d=((0.93, -0.34, -0.12), (-0.34, -0.93, -0.12), (0.45, -0.88, 0.0)),
         mano_i=((-0.20, 1, 0.0), (0, 0, 1), MANO_MEJILLA),
-        mano_d=((0.10, -0.98, -0.12), (0.1, 0, -1), MANO_SUELTA)),
+        mano_d=((0.14, -0.97, -0.20), (0.1, 0, -1), MANO_SUELTA)),
     # Dee en la tercera noche: boca arriba, tiesa, brazos cruzados. Una tabla.
     "dee_tabla": dict(
         pelvis=(0, 0, 0.12), tronco=(0, 1, 0), frente=(0, 0, 1), cabeza=((0, 1, 0.10), (0, -0.06, 1)),

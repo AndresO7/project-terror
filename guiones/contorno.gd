@@ -21,6 +21,10 @@ var _dur := 1.0
 var _sonido_en := 0
 
 
+func _init() -> void:
+	add_to_group("contorno")
+
+
 static func forma(postura: String) -> Dictionary:
 	if not _formas.has(postura):
 		var txt := FileAccess.get_file_as_string("res://datos/posturas/%s.json" % postura)

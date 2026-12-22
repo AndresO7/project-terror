@@ -25,6 +25,13 @@ var _ini := 0.0
 var duraciones := {}
 var _foto_t := 0.0
 var _fotos := 0
+var _regla_t := 0.0
+var _vistos := {}              ## escena -> contornos crecidos que se llegaron a ver
+var _rotas: Array[String] = [] ## reglas del juego que no se cumplieron
+var _mudo := {}                ## escena -> segundos seguidos sin ningún ambiente (el tramo más largo)
+var _corte := {}               ## escena -> cuánto tardó en callarse la última vez
+var _mudo_t := 0.0
+var _bajando := 0.0
 
 
 func _ready() -> void:
@@ -52,7 +59,57 @@ func _foto() -> void:
 	get_viewport().disable_3d = true
 
 
+## La regla que no se negocia: nadie está acostado donde ya brotaron hongos, salvo Dee en la escena 7 (y lo que queda de ella en la 8).
+func _mirar_reglas(dt: float) -> void:
+	_regla_t -= dt
+	if _regla_t <= 0.0:
+		_regla_t = 0.1
+		for c: Contorno in get_tree().get_nodes_in_group("contorno"):
+			if not c.is_visible_in_tree() or not c.puntos.any(func(p): return p.crece > 0.0):
+				continue
+			_vistos.get_or_add(_escena, {})[c] = true
+			if _escena >= 7:
+				continue
+			for a: Actor in get_tree().get_nodes_in_group("actor"):
+				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
+					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
+			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
+				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)
+	# los silencios
+	var suena := 0.0
+	var pedido := 0.0
+	for n in Sonido._amb:
+		suena += Sonido.volumen_de(n)
+		pedido += Sonido._meta[n]
+	if pedido <= 0.0 and suena > 0.002:
+		_bajando += dt
+		_corte[_escena] = _bajando
+	else:
+		_bajando = 0.0
+	_mudo_t = _mudo_t + dt if suena <= 0.002 else 0.0
+	_mudo[_escena] = maxf(_mudo.get(_escena, 0.0), _mudo_t)
+
+
+func _romper(que: String) -> void:
+	if not que in _rotas:
+		_rotas.append(que)
+
+
+func _revisar_reglas() -> void:
+	for n in [3, 5, 7]:
+		if n in completas and not _vistos.has(n):
+			_romper("escena %d: nunca se vio un contorno" % n)
+	for n in [6, 7]:
+		if n in completas:
+			print("AUTOPILOTO silencio en la escena %d: se corta en %.2f s y dura %.1f s" % [n, _corte.get(n, 0.0), _mudo.get(n, 0.0)])
+			if _mudo.get(n, 0.0) < 3.0:
+				_romper("escena %d: falta el silencio" % n)
+	for r in _rotas:
+		print("AUTOPILOTO regla rota: ", r)
+
+
 func empieza(n: int) -> void:
+	_mudo_t = 0.0
 	_escena = n
 	_t = 0.0
 	dir.ui.piloto_elige = 0
@@ -65,15 +122,16 @@ func termina(n: int) -> void:
 
 
 func fin() -> void:
+	_revisar_reglas()
 	var desde := int(dir.args.get("escena", "1"))
-	var bien := completas.size() == int(dir.args.get("hasta", "8")) + 1 - desde and reg.errores.is_empty()
+	var bien := completas.size() == int(dir.args.get("hasta", "8")) + 1 - desde and reg.errores.is_empty() and _rotas.is_empty()
 	var tot := 0.0
 	for k in duraciones:
 		tot += duraciones[k]
 	print("AUTOPILOTO total %.1f min de juego, %.1f s reales" % [tot / 60.0, (Time.get_ticks_msec() - _real) / 1000.0])
 	for e in reg.errores:
 		print("AUTOPILOTO error: ", e)
-	print("AUTOPILOTO RESULTADO: ", "BIEN" if bien else "MAL", " escenas=", completas, " errores=", reg.errores.size())
+	print("AUTOPILOTO RESULTADO: ", "BIEN" if bien else "MAL", " escenas=", completas, " errores=", reg.errores.size(), " reglas rotas=", _rotas.size())
 	if dir.args.has("fotos"):
 		OS.kill(OS.get_process_id())      # con lavapipe la salida normal a veces se cuelga
 	get_tree().quit(0 if bien else 1)
@@ -90,6 +148,7 @@ func _process(dt: float) -> void:
 	if dir.escena == null or not dir.jugando:
 		return
 	_t += dt
+	_mirar_reglas(dt)
 	if dir.args.has("fotos"):        # una imagen cada tanto, para mirar lo que vería quien juega
 		_foto_t -= dt
 		if _foto_t <= 0.0 and _t >= float(dir.args.get("desde", "0")):

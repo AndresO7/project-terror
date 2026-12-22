@@ -109,12 +109,12 @@ func _acostarse() -> void:
 		if e != elegida:
 			elegida = e
 			Sonido.efecto("tela", 0.35)
-		ui.linea.text = Textos.ui(CLAVES[elegida])
-		ui.quien.text = ""
+		ui.quien.visible = false
+		ui.poner_linea("", Textos.ui(CLAVES[elegida]))
 		ui.avisar(Textos.ui("postura"))
 		_mirar_tumbado(dt)
 	ui.ocultar_opciones()
-	ui.linea.text = ""
+	ui.poner_linea("", "")
 	ui.avisar("")
 	dir.datos.postura = POSES[elegida]
 	await j.parpadear(1.0, 2.4)
@@ -224,6 +224,7 @@ func _cosecha() -> void:
 						en_cesta += 1
 	piloto_mira = null
 	piloto_arrastra = Vector2.ZERO
+	j.puede_usar = true
 	cont.cortar_todo()
 	Sonido.efecto("corte", 0.35)
 	ui.avisar("")
@@ -246,7 +247,7 @@ func _venta() -> void:
 	var u: Vector2 = mundo.PUESTO
 	var c := Materiales.pieza("cocina", "canasta")
 	mundo.mesa.add_child(c)
-	c.position = Vector3(-0.28, 0.816, -0.10)
+	c.position = Vector3(-0.27, 0.816, 0.12)
 	for i in 24:
 		echar(c, "blanco")
 	Sonido.escenario({"lampara": 0.4, "grillos": 0.35, "viento": 0.2}, 1.2)
@@ -303,10 +304,17 @@ func _desde_arriba() -> void:
 	piloto_ruta = [suelo(cama.x + 1.6, cama.y + 1.6), suelo(t2.x + 2.35, t2.y + 1.5), suelo(t2.x + 2.05, t2.y + 0.55), suelo(t2.x + 1.4, t2.y), suelo(t2.x + 0.2, t2.y)]
 	var arriba := 0.0
 	var visto := false
+	# se sube caminando por el tocón; quien no lo encuentre puede pedirlo desde la cama
+	var sube := Interactivo.crear(self, suelo(t2.x + 0.5, t2.y + 0.45, 0.85), Textos.ui("subir"), 2.0, 24.0)
+	sube.usado.connect(_subir.bind(t2))
+	if dir.args.has("subir"):
+		piloto_ruta = [suelo(cama.x + 1.6, cama.y + 0.3)]
 	while true:
 		var dt := await cuadro()
 		var alto := j.position.y > mundo.altura(j.position.x, j.position.z) + 0.8
-		if piloto_ruta.is_empty():
+		sube.activo = not alto and j.puede_caminar
+		piloto_meta = sube if dir.args.has("subir") and piloto_ruta.is_empty() and not alto else null
+		if piloto_ruta.is_empty() and piloto_meta == null:
 			piloto_mira = suelo(cama.x, cama.y)
 		j.fov = 66.0
 		if alto:
@@ -323,6 +331,16 @@ func _desde_arriba() -> void:
 	piloto_mira = null
 	await esperar(0.8)
 	await ui.fundir(1.0, 2.0)
+
+
+func _subir(t2: Vector2) -> void:
+	j.congelar()
+	Sonido.efecto("tela", 0.4)
+	await j.deslizar(t2.x + 2.05, t2.y + 0.62, 1.3)
+	await j.deslizar(t2.x + 1.3, t2.y, 0.8)
+	await j.deslizar(t2.x + 0.3, t2.y, 0.9)
+	await j.mirar_a(suelo(cama.x, cama.y), 0.9)
+	j.congelar(false)
 
 
 func _noche_tronco() -> void:

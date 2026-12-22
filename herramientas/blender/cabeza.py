@@ -224,7 +224,7 @@ def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
         L, U = unit(np.cross(g, v(0, 0, 1))), None
         U = np.cross(L, g)
         b0 = len(vs)
-        anillos = [0, 7, 12, 13, 24, 27, 45, 70, 100, 140, 180]
+        anillos = [0, 8, 13, 14, 29, 33, 48, 70, 100, 140, 180]
         cols = ["#0d0a09", "#0d0a09", "#0d0a09", iris, iris, "#241812", "#b5a894", "#a8987f", "#8a7a66", "#6a5a4a", "#6a5a4a"]
         N = 16
         for a, cc in zip(anillos, cols):
@@ -236,7 +236,7 @@ def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
         for j in range(len(anillos) - 1):
             for i in range(N):
                 k = (i + 1) % N
-                fs.append((b0 + j * N + i, b0 + (j + 1) * N + i, b0 + (j + 1) * N + k, b0 + j * N + k))
+                fs.append((b0 + j * N + k, b0 + (j + 1) * N + k, b0 + (j + 1) * N + i, b0 + j * N + i))
     return malla(nombre, vs, fs, material("ojo", "#ffffff", 0.25, vertice=True), np.array(cs))
 
 
@@ -292,8 +292,6 @@ def gorro(nombre="gorro", color="#b8812c", color2="#8a3b2a", pompon=True, triang
         c.elipsoide(o + v(0, -0.016, 0.134), v(0.032, 0.032, 0.030), color=b, k=0.004)
         c.deformar(lambda p: np.where(p[:, 2] > 0.150 - hundido, 0.0048 * ruido3(p, 0.012, 3), 0.0012 * ruido3(p, 0.02, 5)))
 
-    def pinta(p, n, col):
-        z = p[:, 2] - 0.05 + hundido
-        t = np.where((z > 0.052) & (z < 0.068), 1.0, 0.0)[:, None]
-        return col * (1 - t) + b * t * 0.9
-    return desde_campo(nombre, c, material("lana_gorro", color, 0.95, vertice=True), triangulos, pinta)
+    def franja(p):
+        return np.stack([p[:, 2] - 0.05 + hundido, p[:, 2] * 0, p[:, 2] * 0 + 1], 1)
+    return desde_campo(nombre, c, material("lana_gorro", color, 0.95, vertice=True), triangulos, franja=franja)

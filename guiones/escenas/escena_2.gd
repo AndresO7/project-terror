@@ -17,7 +17,7 @@ func preparar() -> void:
 	p = Puesto.crear(self)
 	cesta = Materiales.pieza("cocina", "canasta")
 	mundo.mesa.add_child(cesta)
-	cesta.position = Vector3(-0.28, 0.816, -0.10)
+	cesta.position = Vector3(-0.27, 0.816, 0.12)
 	cesta.scale = Vector3.ONE * 0.85
 	for t in dir.datos.canasta:
 		echar(cesta, t)
@@ -75,7 +75,8 @@ func jugar() -> void:
 	if p.precio < 400:
 		p._i = 2
 		await p.cambiar_precio()
-	dee = actor("dee", "billetes", 2.75, 12.1, deg_to_rad(140))
+	dee = actor("dee", "billetes", 2.75, 12.1)
+	dee.rotation.y = atan2(dee.position.x - j.position.x, dee.position.z - j.position.z) - deg_to_rad(22)
 	dee.colgar("agarre_i", Materiales.pieza("cocina", "billetes"), Transform3D(Basis.from_euler(Vector3(0, 0, PI / 2)), Vector3(0.02, 0, 0)))
 	Sonido.efecto("paso_1", 0.4, dee.position)
 	for i in 4:
@@ -84,7 +85,7 @@ func jugar() -> void:
 	piloto_mira = dee.position + Vector3(0, 1.4, 0)
 	j.puede_caminar = false
 	await j.mirar_a(dee.position + Vector3(0, 1.38, 0), 0.9)
-	dee.girar_cabeza(12, 16)
+	dee.girar_cabeza(22, 16)
 	await ui.decir("e2_duerme")
 	await esperar(0.7)
 	await ui.fundir(1.0, 1.4)
@@ -110,7 +111,7 @@ func _amanita(t: String) -> void:
 	h.reparent(mundo.mesa)
 	p.tree_exiting.connect(h.queue_free)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(h, "position", Vector3(0.62, 0.835, -0.26), 0.8)
+	tw.tween_property(h, "position", Vector3(0.22, 0.835, -0.27), 0.8)
 	await tw.finished
 	await ui.decir("e2_amanita")
 	p.lyle.soltar("agarre_d")
@@ -122,5 +123,8 @@ func plano(_n: int) -> void:
 		p.poner_hongo(t)
 	p._aguja = p.peso
 	p.cambia = false
-	j.colocar(0.62, 12.25, Vector3(0.50, 1.06, 10.2), 1.48)
+	cesta.visible = false
+	j.colocar(0.52, 11.72, Vector3(0.40, 1.07, 10.3), 1.50)
+	j.fov = 60.0
+	j.cam.fov = 60.0
 	p.lyle.girar_cabeza(-4, -8)

@@ -23,6 +23,8 @@ var _lado := 1.0
 var _real := 0
 var _ini := 0.0
 var duraciones := {}
+var _foto_t := 0.0
+var _fotos := 0
 
 
 func _ready() -> void:
@@ -32,7 +34,22 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	Engine.time_scale = float(dir.args.get("rapidez", "12"))
 	_real = Time.get_ticks_msec()
+	if dir.args.has("fotos"):
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(800, 450)
+		get_viewport().disable_3d = true
 	print("AUTOPILOTO empieza, rapidez x%s" % Engine.time_scale)
+
+
+## Solo se dibujan los cuadros que se guardan: así la demo entera se mira en un par de minutos.
+func _foto() -> void:
+	var nombre := "%s/e%d-%03d.jpg" % [dir.args.fotos, _escena, _fotos]
+	_fotos += 1
+	get_viewport().disable_3d = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(nombre, 0.88)
+	get_viewport().disable_3d = true
 
 
 func empieza(n: int) -> void:
@@ -49,7 +66,7 @@ func termina(n: int) -> void:
 
 func fin() -> void:
 	var desde := int(dir.args.get("escena", "1"))
-	var bien := completas.size() == 9 - desde and reg.errores.is_empty()
+	var bien := completas.size() == int(dir.args.get("hasta", "8")) + 1 - desde and reg.errores.is_empty()
 	var tot := 0.0
 	for k in duraciones:
 		tot += duraciones[k]
@@ -57,6 +74,8 @@ func fin() -> void:
 	for e in reg.errores:
 		print("AUTOPILOTO error: ", e)
 	print("AUTOPILOTO RESULTADO: ", "BIEN" if bien else "MAL", " escenas=", completas, " errores=", reg.errores.size())
+	if dir.args.has("fotos"):
+		OS.kill(OS.get_process_id())      # con lavapipe la salida normal a veces se cuelga
 	get_tree().quit(0 if bien else 1)
 
 
@@ -71,10 +90,19 @@ func _process(dt: float) -> void:
 	if dir.escena == null or not dir.jugando:
 		return
 	_t += dt
+	if dir.args.has("fotos"):        # una imagen cada tanto, para mirar lo que vería quien juega
+		_foto_t -= dt
+		if _foto_t <= 0.0:
+			_foto_t = float(dir.args.get("cada", "5"))
+			_foto()
 	if _t > limite:
 		print("AUTOPILOTO: la escena %d no terminó en %.0f s. RESULTADO: MAL" % [_escena, limite])
 		for e in reg.errores:
 			print("AUTOPILOTO error: ", e)
+		var x := dir.escena
+		var m: Interactivo = x.piloto_meta if is_instance_valid(x.piloto_meta) else null
+		print("AUTOPILOTO trabado en ", dir.j.position, " ruta=", x.piloto_ruta, " meta=", m.global_position if m else null, " activo=", m.activo if m else null,
+			" objetivo=", dir.j.objetivo == m, " camina=", dir.j.puede_caminar, " usa=", dir.j.puede_usar, " habla=", dir.ui.hablando, " hora=", Reloj.texto())
 		get_tree().quit(1)
 		return
 	var e := dir.escena
@@ -108,7 +136,7 @@ func _process(dt: float) -> void:
 	var o: Interactivo = e.piloto_meta if is_instance_valid(e.piloto_meta) else null
 	if not e.piloto_ruta.is_empty():
 		meta = e.piloto_ruta[0]
-		if Vector2(meta.x - j.position.x, meta.z - j.position.z).length() < 0.45:
+		if Vector2(meta.x - j.position.x, meta.z - j.position.z).length() < 0.22:
 			e.piloto_ruta.pop_front()
 			return
 	elif o:

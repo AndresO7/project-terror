@@ -121,7 +121,11 @@ func cargar(n: int, con_velo := true) -> void:
 		escena.queue_free()
 		escena = null
 		await get_tree().process_frame
-	var e: Escena = (load("res://escenas/escena_%d.tscn" % n) as PackedScene).instantiate()
+	var e := (load("res://escenas/escena_%d.tscn" % n) as PackedScene).instantiate() as Escena
+	if e == null:
+		printerr("La escena %d no carga" % n)
+		get_tree().quit(1)
+		await get_tree().create_timer(5.0).timeout
 	e.dir = self
 	e.ui = ui
 	e.j = j
@@ -133,6 +137,7 @@ func cargar(n: int, con_velo := true) -> void:
 	j.captura_arrastre = false
 	j.reloj_arriba = false
 	j.puede_reloj = true
+	j.puede_usar = true
 	j.puede_linterna = true
 	j.encender(false, false)
 	j.congelar(false)
@@ -153,7 +158,7 @@ func jugar_desde(n: int) -> void:
 	jugando = true
 	if piloto == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for i in range(clampi(n, 1, 8), 9):
+	for i in range(clampi(n, 1, 8), int(args.get("hasta", "8")) + 1):
 		await cargar(i)
 		if piloto:
 			piloto.empieza(i)
@@ -183,6 +188,8 @@ func _capturar() -> void:
 		await escena.plano(n)
 		ui.avisar("")
 		ui.velo.color.a = 0.0
+		for p in escena.find_children("*", "GPUParticles3D", true, false):
+			(p as GPUParticles3D).request_particles_process(3.0)
 		for i in int(args.get("cuadros", "5")):
 			await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()

@@ -26,9 +26,9 @@ func armar() -> void:
 	caminos = [
 		[PackedVector2Array([Vector2(-50, 12.0), Vector2(-14, 13.4), Vector2(0, 13.2), Vector2(16, 13.8), Vector2(50, 12.4)]), 3.0],
 		[PackedVector2Array([Vector2(1.6, 12.0), Vector2(1.8, 6), Vector2(1.2, 2.2)]), 0.9],
-		[PackedVector2Array([Vector2(-1.5, -2.8), Vector2(-3.2, -8), Vector2(-3.0, -13), CLARO + Vector2(0.4, 4.0)]), 0.6]]
-	hondos = [{"c": CLARO, "r": 3.6, "h": 0.95}, {"c": Vector2(-6, -46), "r": 17.0, "h": 4.6}]
-	musgos = [{"c": CLARO, "r": 4.8, "f": 1.35}, {"c": Vector2(-7, 4), "r": 2.0, "f": 0.7}]
+		[PackedVector2Array([Vector2(-1.5, -2.8), Vector2(-3.2, -8), Vector2(-3.0, -13), CLARO + Vector2(0.6, 6.2)]), 0.6]]
+	hondos = [{"c": CLARO, "r": 3.5, "h": 1.25, "plano": true}, {"c": Vector2(-5, -44), "r": 19.0, "h": 6.4}]
+	musgos = [{"c": CLARO, "r": 3.7, "f": 1.35}, {"c": Vector2(-7, 4), "r": 2.0, "f": 0.7}]
 	planos = [{"c": FUEGO, "r": 3.6, "y": 0.0}, {"c": PUESTO, "r": 2.6, "y": 0.0}, {"c": CAMION, "r": 3.4, "y": 0.0}, {"c": Vector2(-6.2, 3.6), "r": 2.0, "y": 0.05}, {"c": Vector2(5.4, 2.2), "r": 1.8, "y": 0.02}]
 	terreno(104, 0.5, Vector2(0, -12))
 	# agua del lago
@@ -36,7 +36,7 @@ func armar() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(90, 44)
 	agua.mesh = pm
-	agua.position = Vector3(-6, -1.75, -47)
+	agua.position = Vector3(-6, -1.45, -50)
 	agua.material_override = Materiales.crear("agua", {"tinte": Color(0.44, 0.50, 0.50), "rugosidad": 0.12, "especular": 0.7, "grano_fuerza": 0.25, "grano_tam": 9.0})
 	add_child(agua)
 	# fogata
@@ -50,10 +50,12 @@ func armar() -> void:
 	lena.position = Vector3(1.5, 0.0, 1.25)
 	luz_fuego = OmniLight3D.new()
 	luz_fuego.light_color = Color(1.0, 0.56, 0.24)
-	luz_fuego.omni_range = 9.5
+	luz_fuego.omni_range = 11.0
 	luz_fuego.omni_attenuation = 1.25
 	luz_fuego.shadow_enabled = true
 	luz_fuego.light_size = 0.12
+	luz_fuego.shadow_normal_bias = 3.0
+	luz_fuego.shadow_bias = 0.08
 	add_child(luz_fuego)
 	luz_fuego.position = Vector3(0, 0.52, 0)
 	llamas = MeshInstance3D.new()
@@ -74,14 +76,14 @@ func armar() -> void:
 	mesa.add_child(Materiales.modelo("puesto"))
 	balanza = Materiales.modelo("balanza")
 	mesa.add_child(balanza)
-	balanza.position = Vector3(0.16, 0.816, 0.02)
-	balanza.rotation.y = 0.0
+	balanza.position = Vector3(-0.02, 0.816, 0.02)
+	balanza.rotation.y = deg_to_rad(12)
 	lampara = Materiales.modelo("lampara_gas")
 	mesa.add_child(lampara)
-	lampara.position = Vector3(-0.66, 0.816, 0.10)
+	lampara.position = Vector3(-0.50, 0.816, -0.24)
 	luz_gas = OmniLight3D.new()
 	luz_gas.light_color = Color(1.0, 0.74, 0.42)
-	luz_gas.light_energy = 2.4
+	luz_gas.light_energy = 3.4
 	luz_gas.omni_range = 7.0
 	luz_gas.omni_attenuation = 1.1
 	luz_gas.shadow_enabled = true
@@ -91,8 +93,8 @@ func armar() -> void:
 	luz_gas.position = Vector3(0, 0.42, 0.0)
 	carton = Materiales.modelo("carton")
 	mesa.add_child(carton)
-	carton.position = Vector3(0.66, 1.035, 0.02)
-	carton.rotation = Vector3(deg_to_rad(12), deg_to_rad(-12), deg_to_rad(2))
+	carton.position = Vector3(0.52, 1.03, -0.06)
+	carton.rotation = Vector3(deg_to_rad(12), deg_to_rad(22), deg_to_rad(2))
 	letras = Label3D.new()
 	letras.font = load("res://fuentes/CaveatBrush_400Regular.ttf")
 	letras.font_size = 260
@@ -182,11 +184,11 @@ func _process(dt: float) -> void:
 	_fuerza = move_toward(_fuerza, _meta_fuerza, dt * 0.35)
 	var t := Time.get_ticks_msec() * 0.001
 	var tiembla := 0.86 + 0.09 * sin(t * 9.1) + 0.05 * sin(t * 23.0 + 1.3) + 0.04 * sin(t * 4.3)
-	luz_fuego.light_energy = lerpf(0.30, 2.5, _fuerza) * tiembla
+	luz_fuego.light_energy = lerpf(1.5, 5.4, _fuerza) * tiembla
 	luz_fuego.light_color = Color(1.0, 0.36, 0.14).lerp(Color(1.0, 0.60, 0.28), _fuerza)
-	luz_fuego.position = Vector3(0.03 * sin(t * 7.0), lerpf(0.34, 0.60, _fuerza) + 0.02 * sin(t * 11.0), 0.03 * cos(t * 5.0))
+	luz_fuego.position = Vector3(0.03 * sin(t * 7.0), lerpf(0.52, 0.90, _fuerza) + 0.02 * sin(t * 11.0), 0.03 * cos(t * 5.0))
 	llamas.visible = _fuerza > 0.04
 	llamas.scale = Vector3.ONE * lerpf(0.35, 1.0, _fuerza)
 	llamas.position.y = 0.10 + 0.40 * llamas.scale.y
 	(llamas.material_override as ShaderMaterial).set_shader_parameter("fuerza", _fuerza)
-	luz_gas.light_energy = 2.4 * (0.97 + 0.03 * sin(t * 17.0))
+	luz_gas.light_energy = 3.4 * (0.97 + 0.03 * sin(t * 17.0))

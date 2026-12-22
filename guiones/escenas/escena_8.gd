@@ -14,9 +14,9 @@ func preparar() -> void:
 	mundo.luz_gas.visible = false
 	RenderingServer.global_shader_parameter_set("viento", 0.0)
 	var c: Vector2 = mundo.CLARO
-	dee = actor("dee", "mejor_lugar", c.x - 0.10, c.y - 0.45, deg_to_rad(-42), "dormida")
+	dee = actor("dee", "mejor_lugar", c.x - 0.10, c.y - 0.45, deg_to_rad(5), "dormida")
 	dee.respirar(0.006)
-	contorno(c.x - 0.10, c.y - 0.45, deg_to_rad(-42)).mostrar("mejor_lugar", 1.0, 11)
+	contorno(c.x - 0.10, c.y - 0.45, deg_to_rad(5)).mostrar("mejor_lugar", 1.0, 11)
 	_colocar()
 
 
@@ -57,8 +57,8 @@ func jugar() -> void:
 
 
 func _final() -> void:
-	await ui.titulo(Textos.d.titulo, 0.1, 1.2, 0.0)
 	ui.centro.add_theme_font_size_override("font_size", 78)
+	await ui.titulo(Textos.d.titulo, 0.1, 1.2, 0.0)
 	await esperar(3.0)
 	ui.sub_centro.text = Textos.d.fin
 	# el reloj sigue contando segundos y el minuto sigue sin cambiar

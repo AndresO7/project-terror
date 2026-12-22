@@ -11,7 +11,7 @@ CARA = Cara(piel="#c08a68", ancho=1.12, papada=0.6, edad=0.75, ceja="#5a4636", r
 CALLE = dict(arriba="#8a3426", puno="#5c2219", abajo="#3f4a5c", pies="botas")
 PIJAMA = dict(arriba="#8fa3a6", puno="#6d8388", abajo="#8fa3a6", pies="medias")
 
-TAZA = dict(indice=(52, 78, 40, 2), medio=(56, 82, 42, 0), anular=(58, 84, 42, -2), menique=(-6, 6, 4, -34), pulgar=(30, 30, 20))
+TAZA = dict(indice=(52, 78, 40, 2), medio=(56, 82, 42, 0), anular=(58, 84, 42, -2), menique=(-6, 3, 2, -40), pulgar=(30, 30, 20))
 AGARRE = dict(indice=(48, 60, 30, 2), medio=(52, 62, 30, 0), anular=(54, 64, 30, -2), menique=(56, 66, 30, -4), pulgar=(30, 34, 22))
 
 z0 = 0.885            # altura de la pelvis de pie
@@ -71,27 +71,21 @@ POSES = {
 }
 
 
-def franjas(J, color, z=((-0.150, 0.022), (-0.205, 0.009), (-0.095, 0.009))):
-    """Franjas tejidas en el pecho y en los antebrazos."""
-    col = srgb(color)
-
-    def fn(p, n, c):
+def franjas(J):
+    """Coordenadas para las franjas tejidas: altura en el pecho, avance en el antebrazo."""
+    def fn(p):
         q = (p - J["cuello"]) @ J["Bc"]
-        t = np.zeros(len(p))
-        lejos = np.min([np.abs((p - J["codo_" + l]) @ unit(J["muneca_" + l] - J["codo_" + l])) + 0 * p[:, 0] for l in "id"], 0)
-        torso = np.abs(q[:, 0]) < 0.215
-        for zc, w in z:
-            zz = q[:, 2] - zc + 0.004 * np.sin(q[:, 0] * 260)
-            t = np.maximum(t, (np.abs(zz) < w) * torso)
+        s = {}
         for l in "id":
             a = p - J["codo_" + l]
             e = unit(J["muneca_" + l] - J["codo_" + l])
             h = a @ e
-            r = np.linalg.norm(a - h[:, None] * e, axis=1)
-            t = np.maximum(t, ((np.abs(h - 0.12) < 0.018) | (np.abs(h - 0.16) < 0.007)) * (r < 0.085))
-        t = t[:, None] * 0.92
-        lum = c.sum(1, keepdims=True) / max(c.sum(1).max(), 1e-6)
-        return c * (1 - t) + col * t * np.clip(lum + 0.25, 0, 1)
+            s[l] = (h, np.linalg.norm(a - np.clip(h, 0, None)[:, None] * e, axis=1))
+        cual = s["i"][1] < s["d"][1]
+        h = np.where(cual, s["i"][0], s["d"][0])
+        r = np.where(cual, s["i"][1], s["d"][1])
+        torso = (np.abs(q[:, 0]) < 0.215) & ~((h > 0.05) & (r < 0.085))
+        return np.stack([q[:, 2], h, torso * 1.0], 1)
     return fn
 
 
@@ -105,7 +99,7 @@ def construir(nombre):
     m_ma = material("piel", CARA.piel, 0.8, vertice=True)
     desde_campo("arriba", ropa_arriba(J, ANCHO, PANZA, 0.014 if not pj else 0.011, ropa["arriba"], ropa["puno"],
                                       cuello="pijama" if pj else "alto", semilla=4, pecho=PECHO, paso=0.0065, faldon=0.045 if pj else 0.03),
-                m_ar, 13000, None if pj else franjas(J, "#b99a6a"), oclusion=0.8)
+                m_ar, 13000, oclusion=0.8, franja=None if pj else franjas(J))
     desde_campo("abajo", ropa_abajo(J, ANCHO, 0.011, ropa["abajo"], ropa["abajo"], semilla=6, paso=0.007), m_ab, 8000, oclusion=0.8)
     desde_campo("pies", pies(J, ropa["pies"], "#4a3524" if not pj else "#8a5a3a"), m_pi, 3500)
     piel = srgb(CARA.piel) * v(1.0, 0.94, 0.90)
@@ -120,7 +114,7 @@ def construir(nombre):
         desde_campo("mano_" + l, c, m_ma, 6000 if fino else 3000, oclusion=0.7)
         if aparte:       # el meñique, con origen en su base
             c = Campo(0.0020, 0.008)
-            mano(c, J["muneca_d"], D, N, l, dedos, s=grande, color=piel, grueso=1.12, solo="menique", unas=True, menique_largo=1.08)
+            mano(c, J["muneca_d"], D, N, l, dedos, s=grande, color=piel, grueso=1.12, solo="menique", unas=True, menique_largo=1.62)
             m = desde_campo("menique", c, m_ma, 1800, oclusion=0.5)
             Dn, Nn = unit(D), unit(np.asarray(N, float) - (np.asarray(N, float) @ unit(D)) * unit(D))
             T = np.cross(Dn, Nn)

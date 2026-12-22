@@ -67,8 +67,8 @@ func _ready() -> void:
 	rebote = OmniLight3D.new()          # la luz que devuelve el suelo
 	rebote.light_color = Color(0.85, 0.80, 0.62)
 	rebote.light_energy = 0.0
-	rebote.omni_range = 2.2
-	rebote.position = Vector3(0, -0.6, -0.8)
+	rebote.omni_range = 1.6
+	rebote.position = Vector3(0.05, -0.16, 0.02)
 	cam.add_child(rebote)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -90,10 +90,10 @@ func _ready() -> void:
 	var cara: Node3D = m.find_child("cara_reloj", true, false)
 	var lcd := MeshInstance3D.new()
 	var lq := QuadMesh.new()
-	lq.size = Vector2(0.0272, 0.0177)
+	lq.size = Vector2(0.0330, 0.0202)
 	lcd.mesh = lq
 	lcd.rotation.x = -PI / 2
-	lcd.material_override = Materiales.crear("lcd", {"textura": Reloj.textura, "grano_fuerza": 0.0, "rugosidad": 0.98, "emision": Color(0.42, 0.5, 0.3), "emision_fuerza": 0.05})
+	lcd.material_override = Materiales.crear("lcd", {"textura": Reloj.textura, "grano_fuerza": 0.0, "rugosidad": 0.98, "emision": Color(1, 1, 1), "emision_fuerza": 0.0})
 	cara.add_child(lcd)
 	brazo.visible = false
 	_poner_brazo(0.0)
@@ -222,7 +222,7 @@ func levantar_reloj(si: bool) -> void:
 
 func _poner_brazo(t: float) -> void:
 	var s := t * t * (3.0 - 2.0 * t)
-	brazo.position = Vector3(-0.17, -0.40, -0.26).lerp(Vector3(0.050, -0.030, -0.205), s)
+	brazo.position = Vector3(-0.17, -0.40, -0.26).lerp(Vector3(0.056, -0.022, -0.150), s)
 	brazo.rotation = Vector3(-0.9, 0.5, 0.9).lerp(Vector3(-0.10, 0.10, 0.16), s)
 
 
@@ -256,6 +256,14 @@ func _process(dt: float) -> void:
 		falta -= h
 		var m := Vector3(_vel.x, 0, _vel.y).rotated(Vector3.UP, yaw) * h
 		var p := mundo.empujar(position + m)
+		for a: Actor in get_tree().get_nodes_in_group("actor"):      # nadie se atraviesa
+			if not a.is_visible_in_tree() or a.acostado():
+				continue
+			var q := Vector2(p.x - a.global_position.x, p.z - a.global_position.z)
+			if q.length() < 0.55 and q.length() > 0.001:
+				q = q.normalized() * 0.55
+				p.x = a.global_position.x + q.x
+				p.z = a.global_position.z + q.y
 		p.y = position.y
 		var y := mundo.pisar(p.x, p.z, position.y)
 		position.x = p.x
@@ -277,7 +285,7 @@ func _process(dt: float) -> void:
 	brazo.visible = _brazo_t > 0.0
 	_poner_brazo(_brazo_t)
 	brazo.position.y += sin(Time.get_ticks_msec() * 0.0013) * 0.0016
-	rebote.light_energy = lerpf(rebote.light_energy, (0.55 if linterna.visible else 0.0) + _brazo_t * (0.35 if linterna.visible else 0.12), 1.0 - exp(-dt * 6.0))
+	rebote.light_energy = lerpf(rebote.light_energy, _brazo_t * (0.30 if linterna.visible else 0.10), 1.0 - exp(-dt * 6.0))
 	linterna.light_energy = 9.5 * (1.0 + 0.015 * sin(Time.get_ticks_msec() * 0.021))
 	_buscar_objetivo()
 
@@ -291,8 +299,8 @@ func _aplicar() -> void:
 func _buscar_objetivo() -> void:
 	objetivo = null
 	if not puede_usar or ui == null or not ui.opciones_activas.is_empty():
-		if ui and puede_usar:
-			ui.avisar("")
+		if ui:
+			ui.usar_texto("")
 		return
 	var o := cam.global_position
 	var f := -cam.global_basis.z
@@ -311,7 +319,7 @@ func _buscar_objetivo() -> void:
 		if nota < mejor:
 			mejor = nota
 			objetivo = i
-	ui.avisar("E · " + objetivo.texto if objetivo and objetivo.texto != "" and not ui.hablando else "")
+	ui.usar_texto("E · " + objetivo.texto if objetivo and objetivo.texto != "" and not ui.hablando else "")
 
 
 func punto_mirado(y := 0.0) -> Vector3:

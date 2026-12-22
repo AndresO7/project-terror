@@ -17,6 +17,7 @@ var ocupado := false
 var salir := false
 var _dijo := false
 var _silba := 4.0
+var _giro := Vector2.ZERO
 var _mpos := Vector2.ZERO     ## la mano sobre el suelo, relativa al bulto
 
 
@@ -41,7 +42,7 @@ func preparar() -> void:
 	en_mano = Node3D.new()
 	j.cam.add_child(en_mano)
 	en_mano.visible = false
-	var m := Materiales.modelo("mano_pinza")
+	var m := Materiales.modelo("mano_palma")
 	m.name = "mano"
 	en_mano.add_child(m)
 	navaja = Node3D.new()
@@ -87,8 +88,9 @@ func jugar() -> void:
 	await _recoger(bultos[0], puntos[0], true)
 	ui.avisar(Textos.ui("caminar"))
 	j.puede_usar = false
-	get_tree().create_timer(4.0, false).timeout.connect(func():
+	get_tree().create_timer(5.0, false).timeout.connect(func():
 		if not ocupado:
+			ui.avisar("")
 			j.puede_usar = true)
 	var s: Vector2 = mundo.SALIDA
 	var it := Interactivo.crear(self, suelo(s.x, s.y, 0.7), Textos.ui("carretera"), 2.6, 40.0)
@@ -295,10 +297,9 @@ func _revisar(b: Bulto) -> bool:
 			piloto_arrastra = Vector2(14, 5)
 			var a := j.arrastre
 			j.arrastre = Vector2.ZERO
-			var p: Node3D = en_mano
-			p.rotate(Vector3.UP, a.x * 0.0065)
-			p.rotate(Vector3.RIGHT, a.y * 0.0065)
-			p.orthonormalize()
+			# gira la muñeca, no la cámara: hasta donde da una muñeca
+			_giro = Vector2(clampf(_giro.x + a.x * 0.0055, -1.25, 1.25), clampf(_giro.y + a.y * 0.0055, -0.75, 0.95))
+			en_mano.basis = Basis(Vector3.RIGHT, _giro.y) * Basis(Vector3.UP, _giro.x) * _de_frente()
 			if a.length() > 20.0 and randf() < 0.06:
 				Sonido.efecto("roce", 0.12)
 		piloto_arrastra = Vector2.ZERO
@@ -349,20 +350,25 @@ func _revisar(b: Bulto) -> bool:
 
 
 func _tomar_hongo(tipo: String) -> void:
-	en_mano.rotation = Vector3.ZERO
+	en_mano.basis = _de_frente()
+	_giro = Vector2.ZERO
 	var m: Node3D = en_mano.get_node("mano")
-	# el pulgar hacia arriba: el hongo queda derecho entre los dedos
-	m.rotation = Vector3(0, 0.55, deg_to_rad(-90))
+	# la palma hacia arriba, el hongo acostado encima con las láminas hacia quien mira
+	m.rotation = Vector3(0, 0, PI)
 	m.position = Vector3.ZERO
 	var ag: Node3D = m.find_child("agarre", true, false)
 	for h in ag.get_children():
 		h.queue_free()
 	var h := Materiales.pieza("hongos", tipo)
 	ag.add_child(h)
-	h.position = Vector3(0, -0.030, 0)
+	h.rotation.y = 0.6
 	# el pivote queda en el hongo
 	var c := m.transform * _hasta(m, ag)
-	m.position = -c.origin
+	m.position = -(c * Vector3(0, 0.055, 0))
+
+
+func _de_frente() -> Basis:
+	return Basis(Vector3.RIGHT, 0.62) * Basis(Vector3.UP, 0.22)
 
 
 func _hasta(raiz: Node3D, n: Node3D) -> Transform3D:
@@ -383,9 +389,8 @@ func plano(n: int) -> void:
 		cesta.visible = false
 	else:
 		mundo.luz("tarde")
-		j.colocar(0.0, 1.4, Vector3(-3.5, 1.2, -8.0), 1.3)
+		j.colocar(0.0, 1.4, Vector3(5.2, 1.0, -5.6), 1.3)
 		_tomar_hongo("matsutake_a")
 		en_mano.visible = true
-		en_mano.position = Vector3(0.0, 0.0, -0.20)
-		en_mano.rotation = Vector3(-0.85, 0.35, 0.18)
+		en_mano.position = Vector3(-0.005, 0.006, -0.235)
 		cesta.visible = false

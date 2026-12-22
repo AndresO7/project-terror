@@ -8,12 +8,12 @@ const TABLA := {
 	"pelo": {"rugosidad": 0.92, "grano_fuerza": 0.2, "grano_tam": 0.08},
 	"pelo_barba": {"rugosidad": 0.92, "grano_fuerza": 0.2, "grano_tam": 0.08},
 	"gorra": {"tejido": "tejido", "tejido_tam": 0.04, "tejido_fuerza": 0.3},
-	"lana_gorro": {"tejido": "tejido", "tejido_tam": 0.10, "tejido_fuerza": 0.85, "rugosidad": 0.93},
-	"lana_chompa": {"tejido": "tejido", "tejido_tam": 0.13, "tejido_fuerza": 0.85, "rugosidad": 0.93},
+	"lana_gorro": {"franja": 1.0, "franja_color": "#8a3b2a", "franja_luz": 2.1, "franja_a": Vector3(0.060, 9, 9), "franja_aw": Vector3(0.0075, -1, -1), "tejido": "tejido", "tejido_tam": 0.10, "tejido_fuerza": 0.85, "rugosidad": 0.93},
+	"lana_chompa": {"franja": 1.0, "franja_color": "#c2a372", "franja_luz": 4.0, "franja_a": Vector3(-0.150, -0.205, -0.095), "franja_aw": Vector3(0.022, 0.008, 0.008), "franja_b": Vector2(0.12, 0.16), "franja_bw": Vector2(0.017, 0.006), "tejido": "tejido", "tejido_tam": 0.13, "tejido_fuerza": 0.85, "rugosidad": 0.93},
 	"mezclilla": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.35, "grano_tam": 0.25},
 	"medias": {"tejido": "tejido", "tejido_tam": 0.05, "tejido_fuerza": 0.6},
 	"cuero": {"rugosidad": 0.6, "grano_fuerza": 0.3, "grano_tam": 0.15},
-	"pijama_patitos": {"patron": "patitos", "patron_tam": 0.25, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
+	"pijama_patitos": {"tinte": Color(0.66, 0.86, 1.0), "patron": "patitos", "patron_tam": 0.33, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
 	"pijama_rayas": {"patron": "rayas", "patron_tam": 0.24, "patron_fuerza": 0.9, "grano_fuerza": 0.1},
 	"pijama_lunares": {"patron": "lunares", "patron_tam": 0.22, "patron_fuerza": 0.95, "grano_fuerza": 0.1},
 	"pijama_cuadros": {"patron": "cuadros", "patron_tam": 0.26, "patron_fuerza": 0.8, "grano_fuerza": 0.1},
@@ -33,7 +33,7 @@ const TABLA := {
 	"metal": {"rugosidad": 0.35, "especular": 0.6, "grano_fuerza": 0.12, "grano_tam": 0.1},
 	"luz_gas": {"emision": "#ffc870", "emision_fuerza": 5.0, "rugosidad": 0.98, "grano_fuerza": 0.0},
 	"vidrio": {"emision": "#ffb65a", "emision_fuerza": 1.1, "rugosidad": 0.98, "grano_fuerza": 0.0},
-	"brasa": {"emision": "#ff5a1c", "emision_fuerza": 2.6, "rugosidad": 1.0},
+	"brasa": {"emision": "#ff4a14", "emision_fuerza": 2.4, "emision_grano": 1.0, "rugosidad": 1.0},
 	"faro": {"rugosidad": 0.2, "especular": 0.6},
 	"lona": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.3, "grano_fuerza": 0.3, "grano_tam": 1.2},
 	"tela_hamaca": {"tejido": "tejido", "tejido_tam": 0.06, "tejido_fuerza": 0.6},
@@ -80,7 +80,7 @@ static func crear(nombre: String, extra := {}) -> ShaderMaterial:
 static func _poner(m: ShaderMaterial, k: String, val: Variant) -> void:
 	if k in ["textura", "normal_uv", "patron", "tejido"] and val is String:
 		m.set_shader_parameter(k, tex(val))
-	elif k in ["tinte", "emision"] and val is String:
+	elif k in ["tinte", "emision", "franja_color"] and val is String:
 		m.set_shader_parameter(k, Color(val))
 	else:
 		m.set_shader_parameter(k, val)

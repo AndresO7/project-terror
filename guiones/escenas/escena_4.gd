@@ -223,15 +223,19 @@ func plano(_n: int) -> void:
 	# plano general: seis personas con almohada, muy serias
 	for a in gente:
 		a.camino.clear()
-	var pos := {"enorme": [2.35, 1.2, 165.0], "senora": [-0.55, 3.0, 205.0], "barbudo": [1.05, 2.1, 150.0], "flaco": [-1.75, 1.3, 215.0], "muchacho": [2.6, 3.5, 140.0], "hamaca": [-5.35, 5.55, 188.0]}
+	var pos := {"enorme": [0.95, 2.1, 172.0], "senora": [-0.55, 3.1, 196.0], "barbudo": [2.15, 2.6, 158.0], "flaco": [-1.75, 2.0, 208.0], "muchacho": [2.75, 3.7, 150.0], "hamaca": [-2.45, 3.5, 200.0]}
 	for a in gente:
 		var q: Array = pos[a.quien]
 		a.position = suelo(q[0], q[1])
 		a.rotation.y = deg_to_rad(q[2])
+	gente[0].poner_pose("parado")
+	gente[1].poner_pose("parado")
+	for a in [gente[0], gente[1]]:
+		_con_almohada(a)
 	gente[2].poner_pose("camina_a")
 	gente[3].poner_pose("camina_b")
 	gente[4].poner_pose("camina_a")
-	j.colocar(0.35, 8.2, suelo(0.2, 0.0, 0.95))
+	j.colocar(0.35, 7.3, suelo(0.15, 0.0, 0.98))
 	j.fov = 58.0
 	j.cam.fov = 58.0
 

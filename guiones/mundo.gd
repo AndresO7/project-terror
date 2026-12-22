@@ -46,6 +46,8 @@ func _ready() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sol.shadow_blur = 1.2
 	sol.light_angular_distance = 0.6
+	sol.shadow_normal_bias = 3.0
+	sol.shadow_bias = 0.05
 	add_child(sol)
 
 
@@ -62,7 +64,10 @@ func altura(x: float, z: float) -> float:
 		y = lerpf(p.y, y, suave(p.r * 0.7, p.r * 1.35, d))
 	for h in hondos:
 		var d := Vector2(x, z).distance_to(h.c) / float(h.r)
-		if d < 1.6:
+		if d < 1.6 and h.get("plano", false):      # fondo plano (cabe un cuerpo) y paredes que se ven
+			y -= float(h.h) * (1.0 - suave(0.34, 1.02, d))
+			y += float(h.h) * 0.10 * exp(-pow((d - 1.10) / 0.16, 2.0))
+		elif d < 1.6:
 			y -= float(h.h) * exp(-d * d * 2.2)
 			y += float(h.h) * 0.16 * exp(-pow((d - 1.05) / 0.28, 2.0))
 	for c in caminos:
@@ -189,7 +194,11 @@ func _color_suelo(x: float, z: float) -> Color:
 	var k := 0.0
 	for c in caminos:
 		k = maxf(k, 1.0 - suave(c[1] * 0.45, c[1] * 0.95, _dist_linea(c[0], Vector2(x, z))))
-	return Color(clampf(m, 0, 1), k, 0.0)
+	var b := 0.0
+	for h in hondos:
+		var d := Vector2(x, z).distance_to(h.c) / float(h.r)
+		b = maxf(b, (1.0 - suave(0.45, 0.95, d)) if h.get("plano", false) else 0.95 * exp(-d * d * 3.4))
+	return Color(clampf(m, 0, 1), k, b)
 
 
 func poner(nodo: Node3D, x: float, z: float, giro := 0.0, escala := 1.0, hundir := 0.0) -> Node3D:
@@ -292,15 +301,15 @@ func sotobosque(centro: Vector2, radio: float, libre: Callable, densidad := 1.0)
 # ------------------------------------------------------------ luz
 const LUCES := {
 	# sol(color, energía, altura, rumbo), ambiente(color, energía), cielo, niebla(color, densidad)
-	"tarde": {"sol": [Color(1.0, 0.72, 0.42), 5.2, 17.0, -128.0], "amb": [Color(0.62, 0.60, 0.54), 1.25], "cielo": Color(1.0, 0.78, 0.48), "niebla": [Color(0.86, 0.62, 0.36), 0.013]},
-	"anochecer": {"sol": [Color(0.55, 0.50, 0.62), 0.45, 9.0, 80.0], "amb": [Color(0.34, 0.40, 0.56), 0.42], "cielo": Color(0.20, 0.22, 0.32), "niebla": [Color(0.13, 0.14, 0.21), 0.022]},
-	"lluvia": {"sol": [Color(0.45, 0.55, 0.75), 0.22, 55.0, 30.0], "amb": [Color(0.28, 0.36, 0.50), 0.26], "cielo": Color(0.035, 0.045, 0.07), "niebla": [Color(0.03, 0.04, 0.06), 0.035]},
-	"amanecer": {"sol": [Color(0.80, 0.82, 0.90), 1.9, 16.0, -50.0], "amb": [Color(0.52, 0.60, 0.70), 1.30], "cielo": Color(0.66, 0.72, 0.76), "niebla": [Color(0.46, 0.52, 0.57), 0.026]},
-	"tarde_gris": {"sol": [Color(1.0, 0.88, 0.68), 2.6, 34.0, 40.0], "amb": [Color(0.62, 0.63, 0.58), 1.40], "cielo": Color(0.78, 0.74, 0.62), "niebla": [Color(0.58, 0.56, 0.47), 0.016]},
-	"noche": {"sol": [Color(0.50, 0.62, 0.86), 0.34, 48.0, -35.0], "amb": [Color(0.24, 0.32, 0.48), 0.20], "cielo": Color(0.018, 0.024, 0.045), "niebla": [Color(0.014, 0.018, 0.032), 0.030]},
-	"atardecer": {"sol": [Color(1.0, 0.50, 0.22), 5.0, 12.0, 118.0], "amb": [Color(0.66, 0.52, 0.50), 1.20], "cielo": Color(1.0, 0.58, 0.28), "niebla": [Color(0.78, 0.42, 0.22), 0.013]},
-	"claro": {"sol": [Color(0.86, 0.88, 0.82), 0.9, 62.0, 20.0], "amb": [Color(0.74, 0.77, 0.70), 2.1], "cielo": Color(0.78, 0.79, 0.72), "niebla": [Color(0.64, 0.66, 0.60), 0.020]},
-	"manana": {"sol": [Color(1.0, 0.86, 0.62), 4.2, 26.0, -60.0], "amb": [Color(0.58, 0.64, 0.66), 1.30], "cielo": Color(0.84, 0.82, 0.68), "niebla": [Color(0.62, 0.59, 0.48), 0.015]},
+	"tarde": {"sol": [Color(1.0, 0.72, 0.42), 5.2, 17.0, -128.0], "amb": [Color(0.62, 0.60, 0.54), 1.25], "cielo": Color(1.0, 0.78, 0.48), "niebla": [Color(0.86, 0.62, 0.36), 0.013], "hongo": 0.24},
+	"anochecer": {"sol": [Color(0.55, 0.50, 0.62), 0.45, 9.0, 80.0], "amb": [Color(0.34, 0.40, 0.56), 0.42], "cielo": Color(0.20, 0.22, 0.32), "niebla": [Color(0.13, 0.14, 0.21), 0.022], "hongo": 0.80},
+	"lluvia": {"sol": [Color(0.45, 0.55, 0.75), 0.22, 55.0, 30.0], "amb": [Color(0.28, 0.36, 0.50), 0.26], "cielo": Color(0.035, 0.045, 0.07), "niebla": [Color(0.03, 0.04, 0.06), 0.035], "hongo": 1.00},
+	"amanecer": {"sol": [Color(0.80, 0.82, 0.90), 1.9, 16.0, -50.0], "amb": [Color(0.52, 0.60, 0.70), 1.30], "cielo": Color(0.66, 0.72, 0.76), "niebla": [Color(0.46, 0.52, 0.57), 0.026], "hongo": 0.45},
+	"tarde_gris": {"sol": [Color(1.0, 0.88, 0.68), 2.6, 34.0, 40.0], "amb": [Color(0.62, 0.63, 0.58), 1.40], "cielo": Color(0.78, 0.74, 0.62), "niebla": [Color(0.58, 0.56, 0.47), 0.016], "hongo": 0.36},
+	"noche": {"sol": [Color(0.50, 0.62, 0.86), 0.62, 48.0, -35.0], "amb": [Color(0.24, 0.32, 0.48), 0.30], "cielo": Color(0.018, 0.024, 0.045), "niebla": [Color(0.014, 0.018, 0.032), 0.030], "hongo": 1.00},
+	"atardecer": {"sol": [Color(1.0, 0.60, 0.33), 4.3, 15.0, 28.0], "amb": [Color(0.70, 0.56, 0.52), 1.35], "cielo": Color(1.0, 0.58, 0.28), "niebla": [Color(0.78, 0.42, 0.22), 0.013], "hongo": 0.26},
+	"claro": {"sol": [Color(0.86, 0.88, 0.82), 0.9, 62.0, 20.0], "amb": [Color(0.74, 0.77, 0.70), 2.1], "cielo": Color(0.78, 0.79, 0.72), "niebla": [Color(0.64, 0.66, 0.60), 0.020], "hongo": 0.40},
+	"manana": {"sol": [Color(1.0, 0.86, 0.62), 4.2, 26.0, -60.0], "amb": [Color(0.58, 0.64, 0.66), 1.30], "cielo": Color(0.84, 0.82, 0.68), "niebla": [Color(0.62, 0.59, 0.48), 0.015], "hongo": 0.28},
 }
 
 
@@ -314,6 +323,7 @@ func luz(nombre: String) -> void:
 	env.background_color = l.cielo
 	env.fog_light_color = l.niebla[0]
 	env.fog_density = l.niebla[1]
+	Contorno.material_hongo().set_shader_parameter("ganancia", l.hongo)
 
 
 ## Pasa de una luz a otra. t de 0 a 1.
@@ -328,3 +338,4 @@ func mezclar_luz(a: String, b: String, t: float) -> void:
 	env.background_color = x.cielo.lerp(y.cielo, t)
 	env.fog_light_color = x.niebla[0].lerp(y.niebla[0], t)
 	env.fog_density = lerpf(x.niebla[1], y.niebla[1], t)
+	Contorno.material_hongo().set_shader_parameter("ganancia", lerpf(x.hongo, y.hongo, t))

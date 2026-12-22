@@ -75,7 +75,7 @@ func contorno(x: float, z: float, giro := 0.0) -> Contorno:
 
 
 ## Vapor o humo: láminas suaves que suben. Nunca blanco puro.
-func vapor(pos: Vector3, tam := 0.05, alto := 0.28, color := Color(0.62, 0.58, 0.50, 0.16), n := 14) -> GPUParticles3D:
+func vapor(pos: Vector3, tam := 0.05, alto := 0.28, color := Color(0.62, 0.58, 0.50, 0.16), n := 26) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = n
 	p.lifetime = 2.4
@@ -91,8 +91,8 @@ func vapor(pos: Vector3, tam := 0.05, alto := 0.28, color := Color(0.62, 0.58, 0
 	m.scale_min = 0.7
 	m.scale_max = 1.5
 	m.turbulence_enabled = true
-	m.turbulence_noise_strength = 0.06
-	m.turbulence_noise_scale = 3.0
+	m.turbulence_noise_strength = 0.03
+	m.turbulence_noise_scale = 1.4
 	var cs := CurveTexture.new()
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.4)); c.add_point(Vector2(1, 1.6))

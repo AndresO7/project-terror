@@ -170,12 +170,12 @@ def planta():
         desde_campo(f"piedra_{i}", c, material("piedra", "#77736a", 0.95, vertice=True), 420, oclusion=0.3)
     # agujas y ramitas para apartar con la mano
     p = Pieza()
-    for i in range(16):
+    for i in range(22):
         a, x, y = rng.random() * 6.28, *(rng.normal(size=2) * 0.03)
-        l = rng.uniform(0.02, 0.05)
+        l = rng.uniform(0.018, 0.038)
         d = v(np.cos(a), np.sin(a), rng.uniform(-0.1, 0.25)) * l
         o = v(x, y, 0.006 + rng.random() * 0.012)
-        p.tubo([o - d, o + d], 0.0011, ["#8a6234", "#a57a42", "#6d4a28", "#59401f"][i % 4], 4)
+        p.tubo([o - d, o + d], 0.0006, ["#8a6234", "#a57a42", "#6d4a28", "#59401f"][i % 4], 4)
     p.objeto("agujas", "agujas", 1.0)
     # tocón
     p = Pieza()

@@ -81,6 +81,8 @@ void fragment() {
 	c = mix(vec3(L), c, saturacion);
 	c *= mix(tinte_sombra * 1.9, tinte_luz, smoothstep(0.02, 0.45, L));
 
+	c *= 0.93;      // el blanco puro queda reservado a los hongos, que se dibujan después
+
 	// --- trama
 	float oscuro = 1.0 - smoothstep(0.012, 0.30, sqrt(max(L, 0.0)) * 0.66);
 	float tinta = 0.0;

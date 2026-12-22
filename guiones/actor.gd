@@ -20,6 +20,7 @@ var _giro_cabeza := Vector2.ZERO
 var _meta_cabeza := Vector2.ZERO
 var _base_cabeza := Basis.IDENTITY
 var accesorios := {}
+var _espera := 0.0
 
 
 static func crear(padre: Node, nombre: String, pose_ini: String, cara := "") -> Actor:
@@ -27,6 +28,7 @@ static func crear(padre: Node, nombre: String, pose_ini: String, cara := "") -> 
 	a.quien = nombre
 	a.name = nombre
 	padre.add_child(a)
+	a.add_to_group("actor")
 	a.cabeza = Materiales.modelo(nombre + "_cabeza")
 	a.poner_pose(pose_ini)
 	a.cara(cara if cara != "" else ("neutra" if nombre == "dee" else "seria"))
@@ -114,6 +116,10 @@ func pasear(puntos: Array[Vector3], cuadros := ["camina_a", "camina_b"], v := 0.
 		poner_pose(c)
 
 
+func acostado() -> bool:
+	return pose in ["tabla", "media", "sentada", "mejor_lugar", "volante"]
+
+
 func _process(dt: float) -> void:
 	_giro_cabeza = _giro_cabeza.lerp(_meta_cabeza, 1.0 - exp(-dt * 5.0))
 	cabeza.basis = Basis.from_euler(Vector3(_giro_cabeza.y, _giro_cabeza.x, 0))
@@ -129,6 +135,17 @@ func _process(dt: float) -> void:
 		paso = (paso + 1) % camino.size()
 		_pausa = randf_range(0.6, 2.4) if randf() < 0.45 else 0.0
 		return
+	# si alguien está en medio espera, muy serio, a que se quite; un rato después lo rodea
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var c := cam.global_position - global_position
+		c.y = 0
+		if c.length() < 1.15 and c.normalized().dot(d.normalized()) > 0.2:
+			_espera += dt
+			if _espera > 3.5:
+				_espera = 0.0
+				paso = (paso + 1) % camino.size()
+			return
 	_t += dt
 	var i := int(_t / 0.42) % _cuadros.size()
 	poner_pose(_cuadros[i])

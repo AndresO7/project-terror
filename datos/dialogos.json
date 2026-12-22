@@ -11,7 +11,8 @@
     "pararse": "Ponerse de pie", "carretera": "Ir a la carretera", "poner": "Poner un hongo en la balanza", "vender": "Vender", "esperar": "Esperar otro precio",
     "acostarse": "Acostarse", "postura": "Mueve el ratón para acomodarte", "dormir": "Dormir", "de_lado": "De lado", "boca_arriba": "Boca arriba", "brazo": "Con el brazo por encima de la cabeza",
     "plastico": "Levantar el plástico", "cortar_blancos": "Cortar", "puesto": "Ir al puesto", "mirar": "Mirar", "hablar": "Hablar", "sentarse": "Sentarse junto al fuego",
-    "lena": "Echar leña", "alumbrar": "F para la linterna", "reloj": "Q para mirar el reloj", "tocar_hombro": "Tocarle el hombro", "poner_mano": "Poner la mano en el musgo",
+    "lena": "Echar leña", "subir": "Subir al tronco",
+    "alumbrar": "F para la linterna", "reloj": "Q para mirar el reloj", "tocar_hombro": "Tocarle el hombro", "poner_mano": "Poner la mano en el musgo",
     "taza": "Tomar la taza", "gracias": "", "girar_vista": "", "caminar": "WASD para caminar, ratón para mirar"
   },
   "olor": {

@@ -95,8 +95,9 @@ def leer(ob):
     return p.reshape(-1, 3).astype(float), no.reshape(-1, 3).astype(float)
 
 
-def desde_campo(nombre, campo, mat, triangulos=None, pintar=None, oclusion=0.65, relajar=0):
-    """SDF -> malla decimada con color por vértice. pintar(p, n, c) -> c."""
+def desde_campo(nombre, campo, mat, triangulos=None, pintar=None, oclusion=0.65, relajar=0, franja=None):
+    """SDF -> malla decimada con color por vértice. pintar(p, n, c) -> c.
+    franja(p) -> (n,3): dos coordenadas (van en la UV) y cuál de las dos manda (alfa); las franjas las dibuja el shader."""
     vv, ff = campo.malla()
     ob = malla(nombre, vv, ff, mat)
     if relajar:
@@ -111,6 +112,12 @@ def desde_campo(nombre, campo, mat, triangulos=None, pintar=None, oclusion=0.65,
     at = me.color_attributes.get("Color") or me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     cc = np.ones((len(p), 4), np.float32)
     cc[:, :3] = np.clip(c, 0, 1)
+    if franja:
+        f = franja(p)
+        cc[:, 3] = f[:, 2]
+        li = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", li)
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", f[li, :2].astype(np.float32).ravel())
     at.data.foreach_set("color", cc.ravel())
     me.color_attributes.active_color = at
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))

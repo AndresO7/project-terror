@@ -18,6 +18,7 @@ var centro: Label
 var sub_centro: Label
 var quien: Label
 var linea: Label
+var _franja: PanelContainer
 var caja_op: VBoxContainer
 var aviso: Label
 var punto: Control
@@ -56,21 +57,35 @@ func _ready() -> void:
 	abajo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	abajo.add_theme_constant_override("separation", 2)
 	add_child(abajo)
-	quien = _etiqueta(abajo, letra_n, 25, OCRE)
-	linea = _etiqueta(abajo, letra, 38, CREMA)
-	linea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	linea.custom_minimum_size.x = 1100
-	linea.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_franja = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(TINTA, 0.62)
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 8
+	_franja.add_theme_stylebox_override("panel", sb)
+	_franja.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_franja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_franja.visible = false
+	abajo.add_child(_franja)
+	var pila := VBoxContainer.new()
+	pila.add_theme_constant_override("separation", -4)
+	pila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_franja.add_child(pila)
+	quien = _etiqueta(pila, letra_n, 25, OCRE)
+	linea = _etiqueta(pila, letra, 38, CREMA)
 	caja_op = VBoxContainer.new()
 	caja_op.add_theme_constant_override("separation", 0)
 	caja_op.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	abajo.add_child(caja_op)
 	aviso = _etiqueta(abajo, letra_i, 29, CREMA.darkened(0.12))
 	centro = _etiqueta(self, letra, 46, CREMA)
-	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sub_centro = _etiqueta(self, letra_i, 32, CREMA.darkened(0.15))
-	sub_centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sub_centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub_centro.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sub_centro.offset_top = 170
 	Opciones.cambio.connect(_tamanos)
@@ -110,8 +125,8 @@ func decir(clave: String, minimo := 0.0) -> void:
 
 func decir_texto(nombre: String, texto: String, minimo := 0.0) -> void:
 	hablando = true
-	quien.text = nombre
-	linea.text = texto
+	poner_linea(nombre, texto)
+	quien.visible = nombre != ""
 	var dur := maxf(minimo, 1.5 + texto.length() * 0.058)
 	var t := 0.0
 	_pide_avanzar = false
@@ -121,8 +136,7 @@ func decir_texto(nombre: String, texto: String, minimo := 0.0) -> void:
 			t += get_process_delta_time()
 		if _pide_avanzar and t > 0.45:
 			break
-	quien.text = ""
-	linea.text = ""
+	poner_linea("", "")
 	hablando = false
 
 
@@ -198,8 +212,38 @@ func _unhandled_input(e: InputEvent) -> void:
 		avanzar.emit()
 
 
+var _pista := ""
+var _uso := ""
+
+## Pista de la escena (qué se puede hacer con las manos).
 func avisar(t: String) -> void:
-	aviso.text = t
+	_pista = t
+	_poner_aviso()
+
+
+## Lo que se puede usar ahora mismo con E. Tapa a la pista mientras dura.
+func usar_texto(t: String) -> void:
+	_uso = t
+	_poner_aviso()
+
+
+func _poner_aviso() -> void:
+	var t := _uso if _uso != "" else _pista
+	if aviso.text != t:
+		aviso.text = t
+
+
+## Subtítulo sobre una franja oscura del ancho del texto.
+func poner_linea(nombre: String, texto: String) -> void:
+	quien.text = nombre
+	linea.text = texto
+	var tam: int = linea.get_theme_font_size("font_size")
+	var ancho := letra.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var largo := ancho > 1180.0
+	linea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if largo else TextServer.AUTOWRAP_OFF
+	linea.custom_minimum_size.x = 1180.0 if largo else 0.0
+	linea.reset_size()
+	_franja.visible = texto != ""
 
 
 func mirilla(visible_: bool) -> void:

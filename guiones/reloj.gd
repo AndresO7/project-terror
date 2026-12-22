@@ -86,26 +86,26 @@ func _dibujar() -> void:
 	_rect(14, 40, 432, 5, FONDO.lerp(TINTA, 0.55))
 	_rect(14, 262, 432, 5, FONDO.lerp(TINTA, 0.55))
 	var p := t.split(":")
-	var x := 22.0
+	var x := 12.0
 	var hh := p[0].lpad(2, " ")
 	for c in hh:
 		if c != " ":
-			_digito(c, x, 80, 72, 150)
-		x += 84
-	_rect(x + 2, 118, 13, 15)
-	_rect(x + 2, 176, 13, 15)
-	x += 27
+			_digito(c, x, 74, 64, 164)
+		x += 76
+	_rect(x + 1, 118, 13, 16)
+	_rect(x + 1, 180, 13, 16)
+	x += 25
 	for c in p[1]:
-		_digito(c, x, 80, 72, 150)
-		x += 84
-	x += 4
+		_digito(c, x, 74, 64, 164)
+		x += 76
+	x += 3
 	for c in p[2]:
-		_digito(c, x, 142, 42, 88)
-		x += 50
+		_digito(c, x, 128, 46, 110)
+		x += 54
 	# A o P: antes o después del mediodía
-	_rect(394, 84, 8, 28)
-	_rect(413, 84, 8, 28 if hora < 43200.0 else 15)
-	_rect(394, 84, 27, 6)
-	_rect(394, 96, 27, 6)
+	_rect(400, 76, 8, 30)
+	_rect(419, 76, 8, 30 if hora < 43200.0 else 16)
+	_rect(400, 76, 27, 6)
+	_rect(400, 89, 27, 6)
 	_img.generate_mipmaps()
 	textura.update(_img)

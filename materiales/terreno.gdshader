@@ -22,7 +22,7 @@ void fragment() {
 	vec3 a = texture(suelo, uv).rgb * mix(0.72, 1.25, g2.r);
 	a = mix(a, texture(musgo, uv * 1.9).rgb * mix(0.75, 1.2, g.b), m);
 	a = mix(a, camino * mix(0.7, 1.15, g.r) * mix(0.85, 1.1, texture(grano, w.xz * 1.7).g), k);
-	a *= mix(1.0, 0.62, COLOR.b);
+	a *= mix(1.0, 0.50, COLOR.b);      // al fondo de una hondonada le llega menos cielo
 	ALBEDO = a;
 	NORMAL_MAP = mix(mix(texture(suelo_n, uv).rgb, texture(musgo_n, uv * 1.9).rgb, m), vec3(0.5, 0.5, 1.0), k * 0.75);
 	NORMAL_MAP_DEPTH = 1.1;

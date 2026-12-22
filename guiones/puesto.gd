@@ -138,7 +138,7 @@ func dejar_billetes(n: int) -> void:
 	lyle.poner_pose("mostrador")
 	billetes = Node3D.new()
 	mundo.mesa.add_child(billetes)
-	billetes.position = Vector3(0.40, 0.818, 0.20)
+	billetes.position = Vector3(0.18, 0.818, -0.24)
 	for i in n:
 		var b := Materiales.pieza("cocina", "billetes")
 		billetes.add_child(b)

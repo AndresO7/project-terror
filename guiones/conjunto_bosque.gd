@@ -24,7 +24,7 @@ func armar() -> void:
 	# el paso natural para subir: un tocón y una piedra
 	var s := Materiales.pieza("plantas", "tocon")
 	poner(s, TRONCO.x + 2.05, TRONCO.y + 0.62, 0.4, 1.15)
-	plataformas.append({"tipo": "disco", "c": Vector2(TRONCO.x + 2.05, TRONCO.y + 0.62), "r": 0.36, "y": s.position.y + 0.50})
+	plataformas.append({"tipo": "disco", "c": Vector2(TRONCO.x + 2.05, TRONCO.y + 0.62), "r": 0.50, "y": s.position.y + 0.50})
 	var libre := func(x: float, z: float, r: float) -> bool:
 		var p := Vector2(x, z)
 		if p.distance_to(CAMA) < 3.0 + r or p.distance_to(Vector2.ZERO) < 2.2 + r:

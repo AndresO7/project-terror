@@ -45,6 +45,7 @@ func jugar() -> void:
 	piloto_meta = null
 	it.quitar()
 	await _tocar_musgo()
+	await j.mirar_a(dee.global_position + Vector3(0, 1.45, 0), 1.1)
 	await ui.decir("e6_mejor")
 	# se acuesta con las botas puestas
 	await j.mirar_a(dee.global_position + Vector3(0, 0.6, 0), 0.8)
@@ -74,9 +75,9 @@ func _tocar_musgo() -> void:
 	var c: Vector2 = mundo.CLARO
 	j.congelar()
 	var q := suelo(c.x + 0.25, c.y + 0.1)
-	var d := Vector2(j.position.x - q.x, j.position.z - q.z).normalized() * 0.62
+	var d := Vector2(j.position.x - q.x, j.position.z - q.z).normalized() * 0.46
 	j.deslizar(q.x + d.x, q.z + d.y, 1.3)
-	j.bajar_ojos(0.58, 1.3)
+	j.bajar_ojos(0.50, 1.3)
 	await j.mirar_a(q, 1.3)
 	_mano.visible = true
 	var f := Vector3(-sin(j.yaw), 0, -cos(j.yaw))
@@ -126,6 +127,8 @@ func _desayuno() -> void:
 	await ui.fundir(0.0, 1.4)
 	await esperar(0.7)
 	Sonido.efecto("sorbo", 0.55, dee.cabeza.global_position)
+	j.fov = 44.0
+	j.mirar_a(dee.hueso("taza").global_position + Vector3(0.0, 0.07, 0), 1.6)
 	await esperar(1.5)
 	await ui.elegir("e6_elegancia")
 	dee.girar_cabeza(-16, -22)
@@ -164,14 +167,16 @@ func plano(n: int) -> void:
 	if n == 8:
 		dee.visible = false
 		RenderingServer.global_shader_parameter_set("viento", 0.0)
-		j.colocar(c.x + 0.5, c.y + 6.3, suelo(c.x - 0.1, c.y - 1.6, 0.35))
+		j.colocar(c.x + 0.7, c.y + 6.4, suelo(c.x - 0.1, c.y - 2.2, 0.25))
+		j.fov = 60.0
+		j.cam.fov = 60.0
 	else:
 		_armar_desayuno()
 		dee.cara("sonrisa")
 		var tz: Vector3 = dee.hueso("taza").global_position
-		j.colocar(-0.30, -0.42, tz + Vector3(0, 0.05, 0), 1.10)
-		j.fov = 52.0
-		j.cam.fov = 52.0
+		j.colocar(-0.52, -0.30, tz + Vector3(-0.04, 0.055, 0), 1.06)
+		j.fov = 40.0
+		j.cam.fov = 40.0
 
 
 func _exit_tree() -> void:

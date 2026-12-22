@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://6ptk46ivc1gs"
-path="res://.godot/imported/mano_pinza.glb-60d308ad8fe89428b06a3f088c352492.scn"
+uid="uid://daugeegtuw0uw"
+path="res://.godot/imported/mano_palma.glb-585506e5250b5f9668ffb2ddc76b0d99.scn"
 
 [deps]
 
-source_file="res://modelos/mano_pinza.glb"
-dest_files=["res://.godot/imported/mano_pinza.glb-60d308ad8fe89428b06a3f088c352492.scn"]
+source_file="res://modelos/mano_palma.glb"
+dest_files=["res://.godot/imported/mano_palma.glb-585506e5250b5f9668ffb2ddc76b0d99.scn"]
 
 [params]
 

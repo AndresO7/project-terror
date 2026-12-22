@@ -1,12 +1,12 @@
 extends Escena
 ## Cinco minutos más. Negro, sonido y una opción; después, el clip.
 
-const TAZAS := Vector2(0.98, 0.42)
+const TAZAS := Vector2(-0.10, 1.04)
 var dee: Actor
 var cont: Contorno
 var tazas: Array[Node3D] = []
 const DORMIDA := Vector2(-0.10, -0.45)      ## respecto al centro del claro
-const GIRO := deg_to_rad(-42.0)             ## la cara queda hacia quien llega
+const GIRO := deg_to_rad(5.0)             ## la cara queda hacia quien llega
 
 
 func _init() -> void:
@@ -15,7 +15,7 @@ func _init() -> void:
 
 func preparar() -> void:
 	mundo.luz("noche")
-	mundo.fuego(0.06)
+	mundo.fuego(0.0)
 	mundo.luz_gas.visible = false
 	Reloj.poner(3, 47)
 	_armar()
@@ -25,27 +25,29 @@ func _armar() -> void:
 	var c: Vector2 = mundo.CLARO
 	# Dee, adentro del contorno, dormida. Los hongos ya brotaron.
 	dee = actor("dee", "mejor_lugar", c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO, "dormida")
-	dee.position.y -= 0.02
+	dee.position += Vector3(0.03, -0.02, 0.035)
 	dee.respirar(0.006)
 	_inclinar(dee)
 	cont = contorno(c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO)
+	cont.holgura = 0.05
 	cont.mostrar("mejor_lugar", 1.0, 11)
 	# dos tazas servidas y los hongos limpios, en una tabla
 	var tabla := MeshInstance3D.new()
 	var b := BoxMesh.new()
-	b.size = Vector3(0.80, 0.025, 0.30)
+	b.size = Vector3(0.96, 0.025, 0.30)
 	tabla.mesh = b
 	tabla.material_override = Materiales.crear("madera", {"tinte": Color("#7a5c3a")})
-	poner(tabla, TAZAS.x, TAZAS.y, deg_to_rad(38), 0.03)
+	poner(tabla, TAZAS.x, TAZAS.y, deg_to_rad(-27), 0.03)
 	for i in 2:
 		var t := Materiales.pieza("cocina", "taza")
 		tabla.add_child(t)
-		t.position = Vector3(-0.31 + i * 0.13, 0.0125, 0.03 - i * 0.05)
+		t.position = Vector3(0.30 + i * 0.115, 0.0125, 0.045 - i * 0.085)
 		t.rotation.y = 0.9 + i * 2.2
 		t.add_child(Materiales.pieza("cocina", "cafe"))
 		tazas.append(t)
-		vapor(t.global_position + Vector3(0, 0.10, 0), 0.055, 0.42, Color(0.66, 0.60, 0.50, 0.24), 20)
+		vapor(t.global_position + Vector3(0, 0.10, 0), 0.045, 0.42, Color(0.66, 0.60, 0.50, 0.06), 36)
 	# por tamaño, con el sombrero hacia el mismo lado
+	var x := -0.435
 	for i in 7:
 		var h := MeshInstance3D.new()
 		h.mesh = Contorno.mallas()[0]
@@ -53,13 +55,14 @@ func _armar() -> void:
 		tabla.add_child(h)
 		var s := 0.62 + 0.13 * i
 		h.scale = Vector3.ONE * s
-		h.position = Vector3(-0.045 + i * 0.058 + 0.0032 * i * i, 0.0125 + 0.027 * s, 0.045)
-		h.rotation = Vector3(-PI / 2 - 0.18, 0, 0)
+		h.rotation = Vector3(0, 0.12, PI / 2 - 0.30)       # acostados, sombrero a la izquierda
+		h.position = Vector3(x + 0.050 * s, 0.0125 + 0.020 * s, 0.05)
+		x += 0.076 * s + 0.012
 	var caf := Materiales.pieza("cocina", "cafetera")
-	poner(caf, 0.56, 0.30, 2.2)
+	poner(caf, 0.62, 1.30, 0.6)
 	var nav := Materiales.pieza("cocina", "navaja")
 	tabla.add_child(nav)
-	nav.position = Vector3(0.16, 0.022, -0.10)
+	nav.position = Vector3(-0.12, 0.022, -0.09)
 	nav.rotation = Vector3(0, PI / 2 + 0.1, PI / 2)
 
 
@@ -129,7 +132,7 @@ func _solo(clave: String) -> void:
 
 func _levantarse() -> void:
 	Sonido.escenario({"viento": 0.42, "grillos": 0.12, "fogata": 0.16}, 2.0)
-	j.colocar(1.9, 1.35, suelo(TAZAS.x, TAZAS.y, 0.05), 0.35)
+	j.colocar(0.95, -0.62, suelo(TAZAS.x, TAZAS.y, 0.05), 0.35)
 	j.parpado(1.0)
 	ui.velo.color.a = 0.0
 	Sonido.efecto("tela", 0.4)
@@ -156,14 +159,13 @@ func _buscar() -> void:
 	while not usado[0]:
 		t += await cuadro()
 		if t > 5.0 and t < 5.3 or j.linterna.visible:
-			if ui.aviso.text == Textos.ui("alumbrar"):
-				ui.avisar("")
+			ui.avisar("")
 		elif not j.linterna.visible and j.objetivo == null:
 			ui.avisar(Textos.ui("alumbrar"))
 		piloto_meta = it if piloto_ruta.is_empty() else null
 		var d := Vector2(j.position.x, j.position.z).distance_to(c)
 		# lo único que cambia: se corta el viento
-		j.fov = 52.0 if d < 3.6 and j.linterna.visible else 66.0
+		j.fov = 46.0 if d < 3.6 and j.linterna.visible else 66.0
 		if not cortado and d < 5.4:
 			cortado = true
 			Sonido.callar_ambientes(0.6)
@@ -173,6 +175,7 @@ func _buscar() -> void:
 			Sonido.escenario({"viento": 0.35, "fogata": 0.12}, 1.5)
 			RenderingServer.global_shader_parameter_set("viento", 1.0)
 	piloto_meta = null
+	ui.avisar("")
 	it.quitar()
 	await _despertarla()
 
@@ -210,12 +213,18 @@ func _despertarla() -> void:
 func plano(n: int) -> void:
 	var c: Vector2 = mundo.CLARO
 	if n == 10:
-		mundo.fuego(0.10)
-		j.colocar(1.62, 1.18, suelo(TAZAS.x - 0.06, TAZAS.y - 0.02, 0.05), 0.72)
+		mundo.fuego(0.0)
+		j.colocar(0.98, -0.02, suelo(TAZAS.x + 0.22, TAZAS.y - 0.26, 0.10), 0.66)
+		j.fov = 42.0
+		j.cam.fov = 42.0
 	else:
-		mundo.fuego(0.10)
+		mundo.fuego(0.0)
 		RenderingServer.global_shader_parameter_set("viento", 0.0)
-		j.colocar(c.x + 0.45, c.y + 1.75, suelo(c.x - 0.02, c.y - 0.42, 0.06))
-		j.fov = 52.0
-		j.cam.fov = 52.0
+		j.colocar(c.x + 0.36, c.y + 0.74, suelo(c.x - 0.06, c.y - 0.22, 0.04))
+		j.fov = 58.0
+		j.cam.fov = 58.0
 		j.encender(true, false)
+
+
+func _exit_tree() -> void:
+	j.fov = 66.0

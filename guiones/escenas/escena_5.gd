@@ -1,8 +1,8 @@
 extends Escena
 ## Todavía son las cuatro. La guardia, la hora exacta y los hongos brotando a la vista.
 
-const CAMA := Vector2(-0.35, -1.95)
-const GIRO := -PI / 2                 ## cabeza hacia +x, cerca de quien cuida
+const CAMA := Vector2(-0.10, -1.95)
+const GIRO := deg_to_rad(-52.0)       ## acostada de través: quien cuida la ve de costado
 const ASIENTO := Vector2(1.72, -0.55)
 var dee: Actor
 var ladron: Actor
@@ -24,19 +24,9 @@ func preparar() -> void:
 	dee.position.y += 0.02
 	dee.respirar(0.007)
 	var al := Materiales.pieza("cocina", "almohada")
-	poner(al, CAMA.x + 0.78, CAMA.y, PI / 2, -0.05)
+	poner(al, CAMA.x + 0.79 * sin(-GIRO), CAMA.y - 0.79 * cos(GIRO), GIRO, -0.055)
 	al.scale = Vector3(0.85, 0.7, 0.85)
-	_manta()
 	contorno(5.6, -6.6, deg_to_rad(120)).mostrar("jugador_boca_arriba", 1.0, 21)
-
-
-func _manta() -> void:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(1.95, 0.022, 0.72)
-	m.mesh = b
-	m.material_override = Materiales.crear("lona", {"tinte": Color("#6d5038"), "patron": Materiales.tex("cuadros"), "patron_tam": 0.4, "patron_fuerza": 0.5})
-	poner(m, CAMA.x + 0.02, CAMA.y, 0.0, 0.006)
 
 
 func jugar() -> void:
@@ -76,7 +66,7 @@ func _sentarse() -> void:
 	j.deslizar(ASIENTO.x, ASIENTO.y, 0.8)
 	j.bajar_ojos(0.98, 0.8)
 	Sonido.efecto("tela", 0.4)
-	await j.mirar_a(suelo(CAMA.x + 0.55, CAMA.y, 0.25), 0.9)
+	await j.mirar_a(suelo(CAMA.x + 0.35, CAMA.y - 0.3, 0.25), 0.9)
 	j.congelar(false)
 	j.puede_caminar = false
 
@@ -156,7 +146,7 @@ func _las_cuatro() -> void:
 	j.encender(false)
 	j.congelar()
 	j.puede_reloj = false
-	j.deslizar(1.12, -1.18, 0.9)
+	j.deslizar(1.42, -1.42, 0.9)
 	j.bajar_ojos(0.62, 0.9)
 	await j.mirar_a(cabeza + Vector3(-0.04, 0.02, 0), 0.9)
 	Sonido.efecto("tela", 0.35)
@@ -164,7 +154,7 @@ func _las_cuatro() -> void:
 	# abre los ojos con la cara de los once años
 	dee.cara("susto")
 	Sonido.efecto("respiro", 0.5, cabeza)
-	dee.girar_cabeza(-34, 0)
+	dee.girar_cabeza(38, 0)
 	await esperar(0.7)
 	await ui.decir("e5_quehora")
 	await ui.elegir("e5_cuatro")
@@ -180,7 +170,7 @@ func _las_cuatro() -> void:
 	await esperar(0.8)
 	await ui.decir("e5_panaderia")
 	dee.cara("neutra")
-	dee.girar_cabeza(-8, 0)
+	dee.girar_cabeza(10, 0)
 	await ui.decir("e5_peor")
 	await esperar(0.5)
 	dee.girar_cabeza(0, 0)
@@ -196,7 +186,7 @@ func _preparar_amanecer() -> void:
 	mundo.fuego(0.12)
 	Reloj.poner(6, 24)
 	j.congelar()
-	j.colocar(1.75, -0.45, suelo(CAMA.x + 0.25, CAMA.y, 0.25))
+	j.colocar(1.75, -0.45, suelo(CAMA.x + 0.10, CAMA.y - 0.1, 0.25))
 
 
 func _amanece() -> void:
@@ -210,7 +200,7 @@ func _amanece() -> void:
 	await esperar(0.8)
 	await _se_incorpora()
 	await esperar(1.6)
-	dee.girar_cabeza(-30, -6)
+	dee.girar_cabeza(34, -6)
 	await esperar(0.5)
 	dee.cara("sonrisa")
 	await ui.decir("e5_tabla")
@@ -234,10 +224,14 @@ func plano(n: int) -> void:
 	if n == 6:
 		Reloj.poner(3, 59, 20)
 		mundo.fuego(1.0)
-		j.colocar(1.02, -0.72, dee.cabeza.global_position + Vector3(-0.42, 0.02, 0), 0.60)
+		j.colocar(1.05, -1.02, suelo(CAMA.x + 0.12, CAMA.y - 0.12, 0.20), 0.80)
+		j.fov = 50.0
+		j.cam.fov = 50.0
 	else:
 		_preparar_amanecer()
-		j.colocar(1.75, -0.45, suelo(CAMA.x + 0.10, CAMA.y, 0.30))
+		j.colocar(1.55, -0.55, suelo(CAMA.x + 0.06, CAMA.y - 0.12, 0.16))
+		j.fov = 44.0
+		j.cam.fov = 44.0
 		dee.poner_pose("media")
 		dee.cara("neutra")
 		cont = contorno(CAMA.x, CAMA.y, GIRO)
@@ -248,5 +242,6 @@ func plano(n: int) -> void:
 
 
 func _exit_tree() -> void:
+	j.fov = 66.0
 	Reloj.velocidad = 1.0
 	Reloj.andando = true

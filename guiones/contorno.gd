@@ -62,6 +62,10 @@ func brotar(postura: String, escala := 1.0, duracion := 4.0, semilla := 7) -> vo
 	_actualizar()
 
 
+## Cuánto se aparta el contorno del cuerpo, en metros. Con alguien adentro hace falta un poco.
+var holgura := 0.0
+
+
 func _plantar(postura: String, escala: float, semilla: int) -> void:
 	var f := forma(postura)
 	var pts: Array = f.puntos
@@ -72,9 +76,9 @@ func _plantar(postura: String, escala: float, semilla: int) -> void:
 	largo = 0.0
 	var falta := 0.0
 	var n := pts.size()
-	var centro := Vector2.ZERO
-	for q in pts:
-		centro += Vector2(q[0], q[1]) / n
+	var area := 0.0      # el signo dice en qué sentido va el polígono: de ahí sale hacia dónde es «afuera»
+	for i in n:
+		area += float(pts[i][0]) * float(pts[(i + 1) % n][1]) - float(pts[(i + 1) % n][0]) * float(pts[i][1])
 	for i in n:
 		var a := Vector2(pts[i][0], pts[i][1]) * escala
 		var b := Vector2(pts[(i + 1) % n][0], pts[(i + 1) % n][1]) * escala
@@ -85,10 +89,12 @@ func _plantar(postura: String, escala: float, semilla: int) -> void:
 			continue
 		var t := float(tam[i])
 		falta = rng.randf_range(0.056, 0.078) * t
-		var normal := (b - a).orthogonal().normalized()
-		if normal.dot(a - centro * escala) < 0.0:
-			normal = -normal
+		var c0 := Vector2(pts[(i - 3 + n) % n][0], pts[(i - 3 + n) % n][1]) * escala
+		var c1 := Vector2(pts[(i + 3) % n][0], pts[(i + 3) % n][1]) * escala
+		var tan_ := (c1 - c0).normalized()
+		var normal := Vector2(tan_.y, -tan_.x) * signf(area)
 		var p := a + normal * rng.randf_range(0.0, 0.012) * t
+		p += normal * holgura * smoothstep(0.55, 0.95, t)      # las manos no se despegan: ahí está el dibujo
 		puntos.append({
 			"pos": Vector3(p.x, 0.0, p.y), "giro": rng.randf_range(0.0, TAU),
 			"inclina": Vector2(rng.randf_range(-0.16, 0.16), rng.randf_range(-0.16, 0.16)),

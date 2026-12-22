@@ -29,12 +29,23 @@ func plano(_n: int) -> void:
 	pass
 
 
+signal nunca
+
+## Al volver al menú la escena sale del árbol con sus esperas a medias. Si una siguiera, su bucle
+## giraría sin soltar el cuadro y el juego se colgaría: aquí se queda dormida hasta que la borren.
+func _sigue() -> void:
+	if not is_inside_tree():
+		await nunca
+
+
 func esperar(s: float) -> void:
-	await get_tree().create_timer(s, false).timeout
+	await (Engine.get_main_loop() as SceneTree).create_timer(s, false).timeout
+	await _sigue()
 
 
 func cuadro() -> float:
-	await get_tree().process_frame
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	await _sigue()
 	return get_process_delta_time()
 
 
@@ -163,6 +174,19 @@ func telefono(trabada := false) -> Interactivo:
 	var it := Interactivo.crear(self, t.find_child("boca", true, false).global_position, Textos.ui("telefono"), 1.9, 30.0)
 	it.usado.connect(_llamar.bind(it, t, trabada))
 	return it
+
+
+## Solo con --telefono: el autopiloto cruza a llamar, para probar las llamadas que son opcionales.
+func probar_telefono(tel: Interactivo) -> void:
+	if not (dir.piloto and dir.args.has("telefono")):
+		return
+	piloto_ruta.assign([suelo(1.9, 4.0), suelo(1.7, 8.0), suelo(-1.6, 11.8), suelo(-4.6, 14.5), suelo(tel.global_position.x + 0.1, tel.global_position.z - 1.3)])
+	while not piloto_ruta.is_empty():
+		await cuadro()
+	piloto_meta = tel
+	await colgo
+	piloto_meta = null
+	print("AUTOPILOTO llamó: %s" % Textos.hora(Reloj.hora))
 
 
 func _llamar(it: Interactivo, t: Node3D, trabada: bool) -> void:

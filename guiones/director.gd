@@ -34,7 +34,7 @@ func _ready() -> void:
 	j.ui = ui
 	j.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(j)
-	Partida.activa = not (args.has("captura") or args.has("pantalla") or args.has("autopiloto"))
+	Partida.activa = not (args.has("captura") or args.has("pantalla") or (args.has("autopiloto") and not args.has("guardar")))
 	Opciones.cambio.connect(_resolucion)
 	if args.has("captura"):
 		_capturar.call_deferred()

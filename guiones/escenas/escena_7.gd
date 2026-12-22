@@ -14,6 +14,7 @@ func _init() -> void:
 
 
 func preparar() -> void:
+	mundo.aire.respira = 0.45      # apenas: los árboles se mecen todos a la vez
 	mundo.luz("noche")
 	mundo.fuego(0.0)
 	mundo.luz_gas.visible = false

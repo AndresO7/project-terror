@@ -212,7 +212,7 @@ func _seguir() -> void:
 		_sube.global_position = suelo(p.x - 0.6, p.y - 0.1, 0.8)
 		_luz.global_position = suelo(p.x + 0.4, p.y + 0.6, 3.4)
 		_sube.activo = vueltas >= 2
-		var fuerza := 0.0 if vueltas < 2 else 1.6 + 0.9 * minf(vueltas - 2, 4)
+		var fuerza := 0.0 if vueltas < 2 else 2.8 + 1.4 * minf(vueltas - 2, 4)
 		_luz.light_energy = move_toward(_luz.light_energy, fuerza, dt * 0.9)
 		quieto = quieto + dt if vueltas >= 2 else 0.0
 		if vueltas >= 2 and piloto_ruta.is_empty():

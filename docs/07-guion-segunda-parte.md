@@ -19,7 +19,7 @@ Es horror cósmico, pero dicho con las cosas de esta casa: **escala, tiempo y cu
 | --- | --- | --- |
 | **El bosque respira.** Todos los árboles se mecen a la vez, muy despacio, con un soplo grave de once segundos. | Apenas en la 7; se nota en la 10 y la 11 | En la cresta (12) **no se oye**. Vuelve en la 13, cuando ella cierra los ojos |
 | **El lago refleja otra hora.** Es de noche y en el agua ya amaneció. | 10, los charcos y el lago | 12, el mismo cielo, ahora de verdad |
-| **El teléfono de la hora.** Una voz que dice la hora exacta, en la tienda cerrada. | 2 y 4, y dice bien la hora | 11: dice siempre la misma |
+| **El teléfono de la hora.** Una voz que dice la hora exacta, en la tienda cerrada. | 4 y 10, y dice bien la hora | 11: dice siempre la misma |
 | **El café servido.** Nadie lo sirve. | 7 y 9 | 10 en todas las fogatas; 11, una taza más en cada vuelta; 13, la última |
 | **Las estrellas giran** con el reloj. | 5, mientras corre el tiempo | Desde las cuatro no se mueven |
 | **El meñique.** | 6 | 10, en el volante; 12, la ladera; 13, la mano propia |

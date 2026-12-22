@@ -80,6 +80,7 @@ func jugar() -> void:
 		it.usado.connect(_ver.bind(d[0], it))
 		puntos.append(it)
 	var tel := telefono()          # enfrente, en la tienda: por ahora dice bien la hora
+	await probar_telefono(tel)
 	var t := 0.0
 	while ((vistos.size() < 3 or ocupado) and t < 110.0) or al_telefono:
 		t += await cuadro()

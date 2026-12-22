@@ -112,6 +112,10 @@ func jugar() -> void:
 	# el autopiloto: llama a dos, sube, mira al conductor y va con Lyle
 	var plan := [puntos[2], null, puntos[5], null, v, null, h]
 	var rutas := {1: [suelo(c.x + 0.8, c.y + 5.6), suelo(-3.0, -13.0), suelo(-3.1, -8.0), suelo(-1.2, -2.6), suelo(1.6, -1.2), suelo(2.0, 0.6)], 3: [suelo(1.9, 4.0), suelo(1.7, 8.0), suelo(-1.8, 11.2), suelo(-3.6, 12.4)], 5: [suelo(-2.0, 12.6), suelo(-0.4, 11.8)]}
+	if dir.args.has("telefono"):
+		plan = [puntos[2], null, puntos[5], null, v, null, tel, null, h]
+		rutas[5] = [suelo(-2.0, 12.6), suelo(-1.0, 17.4), suelo(tel.global_position.x + 0.1, tel.global_position.z - 1.3)]
+		rutas[7] = [suelo(-1.0, 17.4), suelo(-0.6, 12.4)]
 	var paso := 0
 	var t := 0.0
 	while not hablo[0] or al_telefono:

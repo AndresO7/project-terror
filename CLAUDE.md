@@ -1,11 +1,11 @@
 # Todavía son las cuatro
 
-Juego de terror en primera persona (Godot 4.8 + Blender por script). Ahora se construye la demo de 12 a 15 minutos.
+Juego de terror en primera persona (Godot 4.8 + Blender por script). La demo (escenas 1 a 8, 12 a 15 minutos) y la segunda parte (escenas 9 a 13) están construidas.
 
 ## Al empezar cada sesión
 1. Lee `docs/ESTADO.md`: dice en qué hito va y qué falta.
 2. Si `godot` o `/opt/blender-py/bin/python` no existen, corre `bash herramientas/instalar-nube.sh`.
-3. Antes de tocar una escena, lee su parte en `docs/02-guion-demo.md`. El relato completo (`docs/01-relato.md`) da el tono.
+3. Antes de tocar una escena, lee su parte en `docs/02-guion-demo.md` (1 a 8) o `docs/07-guion-segunda-parte.md` (9 a 13). El relato completo (`docs/01-relato.md`) da el tono.
 
 ## Quién manda si dos documentos se contradicen
 Guion → diseño técnico → arte → plan. Si el guion pide algo que no se puede hacer, propón el cambio en `ESTADO.md` y sigue con lo demás.
@@ -33,14 +33,15 @@ Guion → diseño técnico → arte → plan. Si el guion pide algo que no se pu
 - Modelo: `/opt/blender-py/bin/python herramientas/blender/<modelo>.py [pieza]` (con `--sin-vista` se salta la vista previa)
 - Sonidos: `/opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres]`
 - Importar: `godot --headless --path . --import` (después de cambiar un `.glb`, un sonido o una textura)
-- Demo completa sin manos: `godot --headless --path . -- --autopiloto`
+- Todo sin manos: `godot --headless --path . -- --autopiloto`; solo la demo: `--hasta=8`
 - Lo mismo en 10 s y más fiel: `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`
 - Una escena: `--escena=5 --hasta=5`; todas por separado y a la vez: `herramientas/autopiloto.sh`
 - Las otras respuestas de los diálogos: `--elige=1`, `--elige=2`
-- Diez personas torpes que se distraen y se pierden: `herramientas/torpes.sh 1 10`; una sola, `--torpe=9`. Distancia y ángulo de cada objetivo: `--metas`
+- Diez personas torpes que se distraen y se pierden: `herramientas/torpes.sh 1 10`; solo la segunda parte: `herramientas/torpes.sh 1 10 9 13`; una sola, `--torpe=9`. Distancia y ángulo de cada objetivo: `--metas`
 - Captura: `xvfb-run -a godot --path . -- --captura=11`; varias: `herramientas/capturar.sh 04 11` (borrador rápido: `RES=960x540`)
 - Mirar el escenario desde donde sea: `--captura=3 --ojo=x,alto,z,miraX,miraY,miraZ --luz=noche --salida=ruta.png`; tamaño del píxel: `--pixel=N`
 - Texturas del mundo: `/opt/blender-py/bin/python herramientas/blender/texturas_ps2.py [nombres]`
-- Menú, opciones, pausa o final: `--pantalla=menu --salida=ruta.png`
+- Menú, seguir, noches, opciones, pausa, tarjeta o final: `--pantalla=menu --salida=ruta.png`
 - Fotos de lo que ve quien juega: `herramientas/fotos.sh carpeta escena cada_cuantos_segundos`
+- Con teclado y ratón del sistema, sin autopiloto: `herramientas/teclado.sh carpeta pasos.sh`
 - Textos contra el guion: `python3 pruebas/verificar_textos.py`

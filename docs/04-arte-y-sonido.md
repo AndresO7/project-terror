@@ -7,7 +7,7 @@
 - **Pocos polígonos y texturas chicas.** El detalle no se modela, se pinta: pliegues, costuras, corteza, óxido y sombra de los huecos van dentro de una textura de 64 a 256 píxeles con paleta corta.
 - **La imagen 3D se dibuja a unas 480 líneas** y se agranda sin suavizar, con 15 bits de color y tramado de 4 × 4. Los textos y menús van encima, nítidos.
 - El color es el de una película Kodak vencida: ocres, verde oliva, azul de anochecer, poca saturación.
-- **Sombras duras y niebla que se nota.** El bosque del fondo son siluetas pintadas en el cielo.
+- **Sombras duras y niebla que se nota.** El bosque del fondo son siluetas pintadas en el cielo. El cielo pasa por el mismo filtro que el suelo: si no tiene tramado, parece pegado.
 - **El agua refleja de verdad**, con el truco de la época: el mundo se dibuja otra vez, en chico, desde una cámara espejada bajo el suelo. Carretera, charcos y lago.
 - **El único blanco puro del juego son los hongos.** Nada más puede ser blanco: ni la luna, ni la ropa, ni el texto, ni un cartel encendido.
 
@@ -38,6 +38,8 @@ Unidades en metros, origen en la base, nombres en español sin tildes, `.glb` co
 | Matsutakes, amanita, piña | 2 500 | — | `hongos.py` |
 | Árboles, 13 modelos | 200 a 1 100 | 128 × 256 la corteza, 256 las ramas | `arboles.py` |
 | Helechos, pasto, arbustos, piedras, ramas | 6 a 180 | 64 a 128 | `arboles.py` |
+| Árboles quemados, 3 modelos | 144 a 224 | 128 × 256 | `arboles.py` |
+| Teléfono, reloj de pared, cajas, riscos, pinitos del valle | 5 a 402 | 128 | `noches.py` |
 | Tienda, cabaña, casa rodante, cobertizo | 130 a 1 000 | 128 por material | `carretera.py` |
 | Letreros, postes, surtidor, buzón | 20 a 210 | 128 | `carretera.py` |
 | Carpas, fogata, puesto, camioneta, cocina | 760 a 3 800 | 128 o color por vértice | `objetos.py` |
@@ -55,6 +57,9 @@ Todo sale de síntesis en `herramientas/sonido/` (Python). Si se usa algo extern
 - **La melodía de Dee:** cuatro notas originales que nunca resuelven. En la escena 1 las silba; en la 7 las tararea.
 - **Brotar:** cinta que se despega, muy suave, muchas veces.
 - **El silencio es el susto.** En el claro y en el plano 11 el ambiente se corta en menos de un segundo. No hay golpes, violines ni graves de tráiler.
+- **El soplo:** un grave de once segundos que entra y sale, a la vez que todos los árboles. Cuando se corta, en la cresta, se nota más que cuando sonaba.
+- **El bosque que se acuesta** (escena 13): crujidos bajos y largos, sin golpe final.
+- **Pisadas por suelo:** hojarasca, asfalto, musgo, ceniza, roca y tablas.
 - No hay música, salvo la radio de Lyle, muy baja, con algo original que suene a *country* de madrugada.
 
 ## Letra

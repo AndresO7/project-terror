@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Subtítulos, opciones, avisos de interacción, fundidos, títulos y menús.
 ## Nada es blanco puro: el papel es crema. La caja vive abajo y no tapa lo que hay que mirar.
 
+signal nunca
 signal elegido(i: int)
 signal avanzar
 
@@ -186,7 +187,9 @@ func decir_texto(nombre: String, texto: String, minimo := 0.0) -> void:
 	var t := 0.0
 	_pide_avanzar = false
 	while t < dur:
-		await get_tree().process_frame
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if not is_inside_tree():
+			await nunca       # se volvió al menú: esta línea ya no la espera nadie
 		if not get_tree().paused:
 			t += get_process_delta_time()
 		if _pide_avanzar and t > 0.45:

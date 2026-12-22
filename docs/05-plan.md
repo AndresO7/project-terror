@@ -32,6 +32,14 @@ Es el riesgo más grande, así que va primero.
 - [x] `README.md` explica cómo jugarla en tres pasos.
 - [x] `ESTADO.md` lista con franqueza lo que quedó flojo.
 
+## Hito 5. La segunda parte (pedida después de la demo)
+Guion en `07-guion-segunda-parte.md`: noches séptima, octava y última.
+- [x] Escenas 9 a 13 jugables de principio a fin, con guardado y selección de noche.
+- [x] Tres lugares nuevos: la ladera quemada, el sendero que no termina y la cresta con el valle.
+- [x] Las señales de horror cósmico sembradas y cobradas (tabla en el guion).
+- [x] Planos 13 a 20 capturados y revisados.
+- [ ] Alguien que no jugó mira el plano 18 y dice «ahí hay alguien acostado» en menos de cinco segundos.
+
 ## Si el tiempo no alcanza, se recorta en este orden
 1. Los seis recolectores bajan a tres.
 2. El ladrón de la escena 5.

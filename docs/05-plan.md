@@ -3,34 +3,34 @@
 Los hitos van en orden. Cada uno termina con un commit, la rama subida y una entrada en `docs/ESTADO.md`. Si la sesión se corta por el límite de uso, la siguiente lee `ESTADO.md` y sigue desde ahí.
 
 ## Hito 0. Las herramientas funcionan
-- [ ] `instalar-nube.sh` corre completo, y correrlo dos veces no rompe nada.
-- [ ] Un script de Blender genera `hongo_blanco.glb` y su vista previa.
-- [ ] Godot lo importa y guarda una captura con luz y sombra.
-- [ ] `ESTADO.md` anota las versiones reales y cuánto tardó la instalación.
+- [x] `instalar-nube.sh` corre completo, y correrlo dos veces no rompe nada.
+- [x] Un script de Blender genera `hongo_blanco.glb` y su vista previa.
+- [x] Godot lo importa y guarda una captura con luz y sombra.
+- [x] `ESTADO.md` anota las versiones reales y cuánto tardó la instalación.
 
 ## Hito 1. El contorno se lee
 Es el riesgo más grande, así que va primero.
-- [ ] `cuerpo_base` en la postura `mejor_lugar` y su silueta en JSON.
-- [ ] Contorno de hongos generado desde ese JSON.
-- [ ] Capturas de los planos 04 y 11 con el efecto de tinta.
-- [ ] Se distinguen rodilla, mano y meñique. Si no, se corrige aquí, antes de seguir.
+- [x] `cuerpo_base` en la postura `mejor_lugar` y su silueta en JSON.
+- [x] Contorno de hongos generado desde ese JSON.
+- [x] Capturas de los planos 04 y 11 con el efecto de tinta.
+- [x] Se distinguen rodilla, mano y meñique. Si no, se corrige aquí, antes de seguir.
 
 ## Hito 2. La demo entera, en cajas grises
-- [ ] Las ocho escenas se juegan de principio a fin con todos los textos.
-- [ ] El autopiloto la completa sin errores.
+- [x] Las ocho escenas se juegan de principio a fin con todos los textos.
+- [x] El autopiloto la completa sin errores.
 - [ ] La recolección ya da gusto con formas simples: arrastrar, levantar, girar, cortar.
 
 ## Hito 3. Modelos, luz y sonido
-- [ ] Todos los modelos de prioridad 1 y 2 puestos; los de prioridad 3, después.
-- [ ] Los doce planos capturados y revisados uno por uno.
-- [ ] Sonido completo, con los dos silencios en su lugar.
+- [x] Todos los modelos de prioridad 1 y 2 puestos; los de prioridad 3, después.
+- [x] Los doce planos capturados y revisados uno por uno.
+- [x] Sonido completo, con los dos silencios en su lugar.
 
 ## Hito 4. Se puede entregar
-- [ ] Menú, opciones y pantalla final.
-- [ ] Exportación para Windows sin errores.
-- [ ] El flujo de GitHub Actions deja el `.zip` descargable.
-- [ ] `README.md` explica cómo jugarla en tres pasos.
-- [ ] `ESTADO.md` lista con franqueza lo que quedó flojo.
+- [x] Menú, opciones y pantalla final.
+- [x] Exportación para Windows sin errores.
+- [x] El flujo de GitHub Actions deja el `.zip` descargable.
+- [x] `README.md` explica cómo jugarla en tres pasos.
+- [x] `ESTADO.md` lista con franqueza lo que quedó flojo.
 
 ## Si el tiempo no alcanza, se recorta en este orden
 1. Los seis recolectores bajan a tres.

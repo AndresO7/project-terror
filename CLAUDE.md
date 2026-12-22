@@ -27,9 +27,16 @@ Guion → diseño técnico → arte → plan. Si el guion pide algo que no se pu
 - Material externo solo CC0 u OFL, anotado en `docs/CREDITOS.md`.
 - Para decisiones menores, decide y anótalo. Pregunta solo si la respuesta cambia lo que se construye.
 
-## Comandos (complétalos cuando existan)
+## Comandos
 - Instalar: `bash herramientas/instalar-nube.sh`
-- Modelo: `/opt/blender-py/bin/python herramientas/blender/<modelo>.py`
-- Importar: `godot --headless --path . --import`
+- Modelo: `/opt/blender-py/bin/python herramientas/blender/<modelo>.py [pieza]` (con `--sin-vista` se salta la vista previa)
+- Sonidos: `/opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres]`
+- Importar: `godot --headless --path . --import` (después de cambiar un `.glb`, un sonido o una textura)
 - Demo completa sin manos: `godot --headless --path . -- --autopiloto`
-- Captura: `xvfb-run -a godot --path . -- --captura=11`
+- Lo mismo en 10 s y más fiel: `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`
+- Una escena: `--escena=5 --hasta=5`; todas por separado y a la vez: `herramientas/autopiloto.sh`
+- Las otras respuestas de los diálogos: `--elige=1`, `--elige=2`
+- Captura: `xvfb-run -a godot --path . -- --captura=11`; varias: `herramientas/capturar.sh 04 11` (borrador rápido: `RES=960x540`)
+- Menú, opciones, pausa o final: `--pantalla=menu --salida=ruta.png`
+- Fotos de lo que ve quien juega: `herramientas/fotos.sh carpeta escena cada_cuantos_segundos`
+- Textos contra el guion: `python3 pruebas/verificar_textos.py`

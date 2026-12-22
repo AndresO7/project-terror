@@ -32,6 +32,8 @@ var _mudo := {}                ## escena -> segundos seguidos sin ningún ambien
 var _corte := {}               ## escena -> cuánto tardó en callarse la última vez
 var _mudo_t := 0.0
 var _bajando := 0.0
+var _firma := ""
+var _repite := 0
 
 
 func _ready() -> void:
@@ -182,7 +184,12 @@ func _process(dt: float) -> void:
 		_op_t += dt
 		if _op_t > 0.8:
 			_op_t = 0.0
-			ui.elegir_ya(clampi(ui.piloto_elige, 0, ui.opciones_activas.size() - 1))
+			# --elige=N recorre las otras ramas; a la tercera vez que sale lo mismo (vender o esperar), la primera opción
+			var firma := str(ui.opciones_activas)
+			_repite = _repite + 1 if firma == _firma else 0
+			_firma = firma
+			var cual := int(dir.args.get("elige", ui.piloto_elige)) if _repite < 2 else 0
+			ui.elegir_ya(clampi(cual, 0, ui.opciones_activas.size() - 1))
 		return
 	_op_t = 0.0
 	if e.piloto_linterna and not j.linterna.visible and j.puede_linterna:

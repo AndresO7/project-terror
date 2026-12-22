@@ -12,7 +12,7 @@ fallos=0
 aviso() { printf '\n== %s\n' "$*"; }
 
 # Sin lavapipe (Vulkan por software) Godot cae a OpenGL sin avisar y la tinta no compila.
-tiene_vulkan() { ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 && ldconfig -p | grep -q libvulkan.so.1; }
+tiene_vulkan() { ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 && ldconfig -p | grep libvulkan.so.1 >/dev/null; }   # sin -q: con pipefail fallaba a ratos
 
 if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null || ! tiene_vulkan; then
   aviso "Paquetes del sistema"

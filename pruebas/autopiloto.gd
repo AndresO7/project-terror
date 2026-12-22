@@ -34,6 +34,7 @@ var _mudo_t := 0.0
 var _bajando := 0.0
 var _firma := ""
 var _repite := 0
+var _reloj := false
 # --torpe=SEMILLA: juega como alguien que no sabe adónde ir. Se distrae, camina a cualquier lado y aprieta todo.
 var _azar: RandomNumberGenerator = null
 var _dist_t := 0.0             ## lo que queda de la distracción
@@ -82,6 +83,10 @@ func _mirar_reglas(dt: float) -> void:
 	_regla_t -= dt
 	if _regla_t <= 0.0:
 		_regla_t = 0.1
+		# en la cresta el contorno mide casi dos kilómetros y no es un Contorno, sino una raya en el valle
+		var mun: Mundo = dir.escena.mundo if dir.escena else null
+		if _escena == 12 and mun and "dia" in mun and mun.dia > 0.95 and mun.raya.is_visible_in_tree():
+			_vistos.get_or_add(12, {})[mun.raya] = true
 		for c: Contorno in get_tree().get_nodes_in_group("contorno"):
 			if not c.hay_de_pie():
 				continue
@@ -89,7 +94,7 @@ func _mirar_reglas(dt: float) -> void:
 			if _escena in [7, 8]:
 				continue
 			for a: Actor in get_tree().get_nodes_in_group("actor"):
-				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
+				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
 					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
 			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
 				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)
@@ -133,6 +138,7 @@ func empieza(n: int) -> void:
 	_ruta.clear()
 	_mudo_t = 0.0
 	_escena = n
+	_reloj = false
 	_t = 0.0
 	dir.ui.piloto_elige = 0
 
@@ -264,6 +270,9 @@ func _process(dt: float) -> void:
 	_op_t = 0.0
 	if e.piloto_linterna and not j.linterna.visible and j.puede_linterna:
 		_tecla("linterna")
+	if e.piloto_reloj != _reloj and j.puede_reloj:
+		_reloj = e.piloto_reloj
+		_tecla("reloj", _reloj)
 	_uso_t -= dt
 	if e.piloto_mira != null and j.puede_mirar:
 		j.encarar(e.piloto_mira)

@@ -14,6 +14,8 @@ var _luz_panel: OmniLight3D
 var _faros: Array[OmniLight3D] = []
 var _postes: Array[Node3D] = []
 var _de_noche: Array[Light3D] = []
+var telefono: Node3D             ## el de la hora: se usa en las escenas 4, 10 y 11
+var _segundero: Node3D
 
 
 func armar(m: Mundo) -> void:
@@ -24,6 +26,15 @@ func armar(m: Mundo) -> void:
 	_letras(t, "texto_cerrado", "CERRADO", PINCEL, 0.17, Color(0.55, 0.47, 0.34))
 	_foco(t, "lampara", Color(1.0, 0.66, 0.34), 2.4, 7.5)
 	_omni(t, Vector3(0, 4.3, 1.3), Color(1.0, 0.72, 0.42), 1.3, 4.5)
+	# el reloj de la tienda, parado a las cuatro: el segundero lo intenta y no avanza
+	var r_ := Materiales.modelo("reloj_pared")
+	t.add_child(r_)
+	r_.position = Vector3(0.86, 1.92, 0.02)
+	r_.find_child("hora", true, false).rotation.z = -TAU * 4.0 / 12.0
+	_segundero = r_.find_child("segundo", true, false)
+	telefono = _poner("telefono", -5.9, 20.35, PI + 0.12, 0.34)
+	_letras(telefono, "texto", "TELÉFONO", LETRA, 0.055, Color(0.20, 0.10, 0.08))
+	_foco(telefono, "lampara", Color(1.0, 0.78, 0.50), 1.1, 2.6)
 	_poner("surtidor", -12.4, 20.0, PI + 0.05, 1.0)
 	var l := _poner("letrero_alto", -3.3, 20.3, PI - 0.55, 0.7)
 	_letras(l, "texto", "GASOLINA\nHIELO · CAFÉ", LETRA, 0.345, Color(0.17, 0.08, 0.06))
@@ -195,6 +206,7 @@ func _process(_dt: float) -> void:
 	for m in _tele:
 		m.set_shader_parameter("emision_fuerza", 2.4 * tv)
 	_luz_tele.light_energy = 0.9 * tv
+	_segundero.rotation.z = TAU / 60.0 * (1.0 + 0.9 * exp(-9.0 * fmod(t, 1.0)))
 	var falla := 0.35 if fmod(t, 9.7) < 0.09 or (fmod(t, 9.7) > 0.22 and fmod(t, 9.7) < 0.30) else 1.0
 	for m in _panel:
 		m.set_shader_parameter("emision_fuerza", 0.75 * falla)

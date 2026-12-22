@@ -79,8 +79,9 @@ func jugar() -> void:
 		var it := Interactivo.crear(self, d[1], Textos.ui("hablar" if d[0] in ["hamaca", "lyle"] else "mirar"), d[2], 20.0)
 		it.usado.connect(_ver.bind(d[0], it))
 		puntos.append(it)
+	var tel := telefono()          # enfrente, en la tienda: por ahora dice bien la hora
 	var t := 0.0
-	while (vistos.size() < 3 or ocupado) and t < 110.0:
+	while ((vistos.size() < 3 or ocupado) and t < 110.0) or al_telefono:
 		t += await cuadro()
 		piloto_meta = null
 		if not ocupado:
@@ -93,6 +94,7 @@ func jugar() -> void:
 		if ocupado and vistos.size() >= 5:
 			break
 	piloto_meta = null
+	tel.quitar()
 	await esperar(2.0)
 	await _dee_llega(puntos)
 	await ui.fundir(1.0, 1.6)

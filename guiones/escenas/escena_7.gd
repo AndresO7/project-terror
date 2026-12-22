@@ -27,7 +27,7 @@ func _armar() -> void:
 	dee = actor("dee", "mejor_lugar", c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO, "dormida")
 	dee.position += Vector3(0.03, -0.02, 0.035)
 	dee.respirar(0.006)
-	_inclinar(dee)
+	inclinar(dee)
 	cont = contorno(c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO)
 	cont.holgura = 0.05
 	cont.mostrar("mejor_lugar", 1.0, 11)
@@ -64,18 +64,6 @@ func _armar() -> void:
 	tabla.add_child(nav)
 	nav.position = Vector3(-0.12, 0.022, -0.09)
 	nav.rotation = Vector3(0, PI / 2 + 0.1, PI / 2)
-
-
-## Acomoda un cuerpo acostado a la pendiente del suelo.
-func _inclinar(a: Node3D) -> void:
-	var p := a.position
-	var h := 0.55
-	var n := Vector3(mundo.altura(p.x - 0.3, p.z) - mundo.altura(p.x + 0.3, p.z), 0.6, 0).normalized()
-	var m := Vector3(0, 2 * h, 0)
-	m.z = mundo.altura(p.x, p.z - h) - mundo.altura(p.x, p.z + h)
-	n = (n + m.normalized() - Vector3.UP).normalized()
-	a.basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, a.rotation.y)
-	a.position.y = (mundo.altura(p.x, p.z) + mundo.altura(p.x, p.z - h) * 0.5 + mundo.altura(p.x, p.z + h) * 0.5) / 2.0 - 0.02
 
 
 func jugar() -> void:

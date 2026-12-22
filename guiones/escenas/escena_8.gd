@@ -75,33 +75,7 @@ func _final() -> void:
 	await esperar(3.0)
 	ui.sub_centro.text = Textos.d.fin
 	# el reloj sigue contando segundos y el minuto sigue sin cambiar
-	var marco := TextureRect.new()
-	marco.texture = Reloj.textura
-	marco.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	marco.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	marco.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	marco.offset_left = -92
-	marco.offset_right = 92
-	marco.offset_top = -210
-	marco.offset_bottom = -90
-	marco.modulate = Color(0.62, 0.62, 0.58)
-	ui.add_child(marco)
-	var suena := func(_s: int): Sonido.efecto("tic", 0.35, null, 0.0)
-	Reloj.segundo.connect(suena)
-	if dir.piloto:
-		await esperar(62.0)
-		assert(Reloj.texto().begins_with("4:00:"), "el minuto cambió en la pantalla final")
-	else:
-		await esperar(4.0)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		var b := ui.boton(ui, Textos.ui("al_menu"), func():
-			get_tree().reload_current_scene(), 34)
-		b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		b.position += Vector2(60, -80)
-		b.modulate.a = 0.75
-		await get_tree().create_timer(1e8).timeout
-	Reloj.segundo.disconnect(suena)
-	Reloj.minuto_trabado = false
+	await reloj_final()
 
 
 func _exit_tree() -> void:

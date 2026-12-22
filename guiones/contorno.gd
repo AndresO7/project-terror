@@ -248,6 +248,26 @@ func cortar_cerca(punto: Vector3, radio := 0.22) -> int:
 	return n
 
 
+## Corta uno solo, el más cercano al punto. Para cosechar caminando.
+func cortar_uno(punto: Vector3, radio: float) -> bool:
+	var local := to_local(punto)
+	var mejor: Variant = null
+	var m := radio
+	for p in puntos:
+		if p.cortado or p.crece < 1.0:
+			continue
+		var d := Vector2(p.pos.x - local.x, p.pos.z - local.z).length()
+		if d < m:
+			m = d
+			mejor = p
+	if mejor == null:
+		return false
+	mejor.cortado = true
+	_mm[mejor.variante].multimesh.set_instance_transform(mejor.i, transformar(mejor))
+	_plantar_pies()
+	return true
+
+
 func cortar_todo() -> int:
 	return cortar_cerca(global_position, 1000.0)
 

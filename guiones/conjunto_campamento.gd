@@ -19,12 +19,14 @@ var agua: MeshInstance3D
 var orilla_: Carretera
 var _polillas: Array[MeshInstance3D] = []
 var _fuerza := 1.0
+var brasas := 1.0                ## menos de 1: el fuego casi no alumbra
+var _camion_en: Transform3D
 var _meta_fuerza := 1.0
 
 
 func armar() -> void:
 	relieve = 0.30
-	limites = Rect2(-13, -25.5, 27, 43)
+	limites = Rect2(-13, -25.5, 27, 47.2)
 	carretera = {"linea": curva(PackedVector2Array([Vector2(-64, 5.0), Vector2(-34, 12.6), Vector2(-14, 15.1), Vector2(0, 15.3), Vector2(14, 15.0), Vector2(34, 11.4), Vector2(64, 1.0)])), "medio": 2.7, "y": 0.02}
 	caminos = [
 		[PackedVector2Array([Vector2(-7, 11.7), Vector2(0, 11.6), Vector2(9.5, 11.5)]), 2.0],
@@ -141,6 +143,7 @@ func armar() -> void:
 	obstaculos.append(Vector3(PUESTO.x - 1.25, PUESTO.y, 0.4))
 	camioneta = Materiales.modelo("camioneta")
 	poner(camioneta, CAMION.x, CAMION.y, deg_to_rad(96))
+	_camion_en = camioneta.transform
 	for k in [-1.6, -0.5, 0.6, 1.7]:
 		obstaculos.append(Vector3(CAMION.x + k, CAMION.y, 1.0))
 	# carpas
@@ -201,6 +204,12 @@ func reponer() -> void:
 	carton.visible = true
 	mesa.visible = true
 	luz_gas.visible = true
+	lampara.visible = true
+	balanza.visible = true
+	camioneta.transform = _camion_en
+	camioneta.visible = true
+	orilla_.visible = true
+	brasas = 1.0
 	fuego(1.0)
 
 
@@ -224,7 +233,7 @@ func _process(dt: float) -> void:
 	_fuerza = move_toward(_fuerza, _meta_fuerza, dt * 0.35)
 	var t := Time.get_ticks_msec() * 0.001
 	var tiembla := 0.86 + 0.09 * sin(t * 9.1) + 0.05 * sin(t * 23.0 + 1.3) + 0.04 * sin(t * 4.3)
-	luz_fuego.light_energy = lerpf(2.2, 5.4, _fuerza) * tiembla
+	luz_fuego.light_energy = lerpf(2.2, 5.4, _fuerza) * tiembla * brasas
 	luz_fuego.light_color = Color(1.0, 0.36, 0.14).lerp(Color(1.0, 0.60, 0.28), _fuerza)
 	luz_fuego.position = Vector3(0.03 * sin(t * 7.0), lerpf(0.52, 0.90, _fuerza) + 0.02 * sin(t * 11.0), 0.03 * cos(t * 5.0))
 	llamas.visible = _fuerza > 0.04

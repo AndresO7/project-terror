@@ -222,7 +222,7 @@ def seco(nombre, r0, alto, semilla):
     vista_previa(nombre, ((20, 5),), tam=420, muestras=6)
 
 
-def roca(nombre, rx, ry, rz, semilla):
+def roca(nombre, rx, ry, rz, semilla, trama=0.8, tosca=0.0):
     """Piedra facetada: una esfera de pocas caras, golpeada con planos."""
     import bmesh
     rng = np.random.default_rng(semilla)
@@ -230,10 +230,12 @@ def roca(nombre, rx, ry, rz, semilla):
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
     bm.verts.ensure_lookup_table(); bm.verts.index_update()
     P = np.array([list(p.co) for p in bm.verts])
-    for _ in range(9):
+    for _ in range(9 if not tosca else 13):
         n = rng.normal(size=3); n /= np.linalg.norm(n)
         d = P @ n - rng.uniform(0.62, 0.9)
         P -= np.outer(np.maximum(d, 0) * 0.92, n)
+    if tosca:                         # que no parezca un balón
+        P += tosca * rng.uniform(-1, 1, P.shape)
     P = P * (rx, ry, rz) + (0, 0, rz * 0.35)
     F = [tuple(q.index for q in f.verts) for f in bm.faces]
     bm.free()
@@ -244,7 +246,7 @@ def roca(nombre, rx, ry, rz, semilla):
         ejes = [(1, 2), (0, 2), (0, 1)][e]
         b = len(vs)
         for q in a:
-            vs.append(q); us.append((q[ejes[0]] / 0.8, q[ejes[1]] / 0.8)); cs.append(np.ones(3) * (0.55 + 0.45 * np.clip(q[2] / rz, 0, 1)))
+            vs.append(q); us.append((q[ejes[0]] / trama, q[ejes[1]] / trama)); cs.append(np.ones(3) * (0.55 + 0.45 * np.clip(q[2] / rz, 0, 1)))
         fs.append((b, b + 1, b + 2))
     ob = malla(nombre, vs, fs, material("piedra", "#77736a", 0.95), np.array(cs), np.array(us), False)
     return ob

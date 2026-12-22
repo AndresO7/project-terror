@@ -185,22 +185,6 @@ func jugar_desde(n: int) -> void:
 # ------------------------------------------------------------ capturas
 const PLANOS := {1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7, 12: 8}
 
-## Gira la cámara de a píxeles contados y guarda cada cuadro, con y sin trama: sirve para medir si la trama vibra.
-func _paneo(ruta: String) -> void:
-	j.set_process(false)
-	var alto := float(get_viewport().get_texture().get_size().y)
-	var paso := atan(2.0 * tan(deg_to_rad(j.cam.fov) * 0.5) / alto * float(args.paneo))
-	for modo in ["con", "sin"]:
-		j.filtro.set_shader_parameter("tramado", 1.0 if modo == "con" else 0.0)
-		for i in 5:
-			j.cam.basis = Basis.from_euler(Vector3(j.pitch, j.yaw, 0)) * Basis(Vector3.UP, paso * i)
-			for k in 2:
-				await RenderingServer.frame_post_draw
-			var im := get_viewport().get_texture().get_image()
-			im.convert(Image.FORMAT_RGB8)
-			im.save_png(ruta.replace(".png", "-%s%d.png" % [modo, i]))
-
-
 ## --pantalla=menu|opciones|pausa|final : guarda esa pantalla en --salida
 func _pantalla() -> void:
 	get_window().mode = Window.MODE_WINDOWED
@@ -268,7 +252,6 @@ func _capturar() -> void:
 			ruta = ruta % n
 		im.convert(Image.FORMAT_RGB8)
 		im.save_png(ruta)
-		if args.has("paneo"):
-			await _paneo(ruta)
-		print("CAPTURA ", ruta, " ", im.get_size())
+		print("CAPTURA ", ruta, " ", im.get_size(), " · ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " triángulos, ",
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " llamadas de dibujo")
 	OS.kill(OS.get_process_id())      # con lavapipe la salida normal a veces se cuelga

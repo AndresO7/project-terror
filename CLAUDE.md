@@ -16,6 +16,7 @@ Guion → diseño técnico → arte → plan. Si el guion pide algo que no se pu
 - **Sin** sustos de volumen, persecuciones, enemigos, combate, sangre, cultos, tentáculos, figuras en el bosque ni «todo era un sueño».
 - **El humor va en serio:** los personajes nunca saben que son graciosos.
 - **El único blanco puro en pantalla son los hongos.**
+- **Se ve como un juego de PlayStation 2** (no de la 1): pocos polígonos, texturas de 64 a 256 px con el detalle pintado, 480 líneas. Detalles en `docs/04-arte-y-sonido.md`.
 - Los textos del guion se usan tal cual, en español, con todas las tildes. El narrador no tiene género: evita adjetivos que se lo den.
 
 ## Cómo se trabaja
@@ -36,7 +37,10 @@ Guion → diseño técnico → arte → plan. Si el guion pide algo que no se pu
 - Lo mismo en 10 s y más fiel: `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`
 - Una escena: `--escena=5 --hasta=5`; todas por separado y a la vez: `herramientas/autopiloto.sh`
 - Las otras respuestas de los diálogos: `--elige=1`, `--elige=2`
+- Diez personas torpes que se distraen y se pierden: `herramientas/torpes.sh 1 10`; una sola, `--torpe=9`. Distancia y ángulo de cada objetivo: `--metas`
 - Captura: `xvfb-run -a godot --path . -- --captura=11`; varias: `herramientas/capturar.sh 04 11` (borrador rápido: `RES=960x540`)
+- Mirar el escenario desde donde sea: `--captura=3 --ojo=x,alto,z,miraX,miraY,miraZ --luz=noche --salida=ruta.png`; tamaño del píxel: `--pixel=N`
+- Texturas del mundo: `/opt/blender-py/bin/python herramientas/blender/texturas_ps2.py [nombres]`
 - Menú, opciones, pausa o final: `--pantalla=menu --salida=ruta.png`
 - Fotos de lo que ve quien juega: `herramientas/fotos.sh carpeta escena cada_cuantos_segundos`
 - Textos contra el guion: `python3 pruebas/verificar_textos.py`

@@ -376,7 +376,10 @@ func menu_opciones(volver: Callable) -> void:
 	c.text = Textos.ui("ventana")
 	c.add_theme_font_override("font", letra)
 	c.add_theme_font_size_override("font_size", 36)
-	c.add_theme_color_override("font_color", CREMA)
+	for n in ["font_color", "font_pressed_color"]:
+		c.add_theme_color_override(n, CREMA)
+	for n in ["font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
+		c.add_theme_color_override(n, OCRE.lightened(0.2))
 	c.modulate = Color(0.95, 0.9, 0.8)
 	c.button_pressed = Opciones.completa
 	c.toggled.connect(func(x):

@@ -17,6 +17,7 @@ var letras: Label3D
 var camioneta: Node3D
 var agua: MeshInstance3D
 var orilla_: Carretera
+var _polillas: Array[MeshInstance3D] = []
 var _fuerza := 1.0
 var _meta_fuerza := 1.0
 
@@ -63,6 +64,7 @@ func armar() -> void:
 	luz_fuego.omni_range = 11.0
 	luz_fuego.omni_attenuation = 1.25
 	luz_fuego.shadow_enabled = true
+	luz_fuego.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	luz_fuego.light_size = 0.12
 	luz_fuego.shadow_normal_bias = 3.0
 	luz_fuego.shadow_bias = 0.08
@@ -97,10 +99,24 @@ func armar() -> void:
 	luz_gas.omni_range = 7.0
 	luz_gas.omni_attenuation = 1.1
 	luz_gas.shadow_enabled = true
+	luz_gas.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	luz_gas.light_size = 0.03
 	luz_gas.shadow_bias = 0.04
 	lampara.add_child(luz_gas)
 	luz_gas.position = Vector3(0, 0.42, 0.0)
+	for i in 5:
+		var po := MeshInstance3D.new()
+		var pq := QuadMesh.new()
+		pq.size = Vector2(0.013, 0.009)
+		po.mesh = pq
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.34, 0.27, 0.18)
+		pmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pmat.roughness = 1.0
+		po.material_override = pmat
+		po.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lampara.add_child(po)
+		_polillas.append(po)
 	carton = Materiales.modelo("carton")
 	mesa.add_child(carton)
 	carton.position = Vector3(0.52, 1.03, -0.06)
@@ -172,7 +188,7 @@ func armar() -> void:
 	var orilla := func(x: float, z: float, _r: float) -> bool:
 		var d := Vector2(x, z).distance_to(CLARO)
 		return d > 4.6 and d < 6.4 and _dist_linea(caminos[4][0], Vector2(x, z)) > 1.0 and z > CLARO.y - 4.6
-	esparcir(Materiales.malla("plantas", "helecho"), Materiales.crear("helecho"), 300, CLARO, 6.5, Vector2(0.6, 1.2), orilla, true, false)
+	esparcir(Materiales.malla("plantas", "helecho"), Materiales.crear("helecho"), 230, CLARO, 6.5, Vector2(0.6, 1.2), orilla, false, false)
 
 
 func _luces_de_noche(n: float) -> void:
@@ -215,4 +231,9 @@ func _process(dt: float) -> void:
 	llamas.scale = Vector3.ONE * lerpf(0.35, 1.0, _fuerza)
 	llamas.position.y = 0.10 + 0.40 * llamas.scale.y
 	(llamas.material_override as ShaderMaterial).set_shader_parameter("fuerza", _fuerza)
+	for i in _polillas.size():      # polillas: vueltas torcidas alrededor de la lámpara
+		var a := t * (2.3 + 0.7 * i) * (1.0 if i % 2 else -1.0) + i * 1.9
+		var r := 0.17 + 0.09 * sin(t * 1.7 + i * 2.1) + 0.03 * sin(t * 13.0 + i)
+		_polillas[i].position = Vector3(cos(a) * r, 0.24 + 0.13 * sin(t * (1.3 + 0.2 * i) + i * 3.0) + 0.02 * sin(t * 17.0 + i), sin(a) * r)
+		_polillas[i].rotation = Vector3(-1.2 + 0.9 * sin(t * 38.0 + i), -a, 0.4 * sin(t * 5.0 + i))
 	luz_gas.light_energy = 3.4 * (0.97 + 0.03 * sin(t * 17.0))

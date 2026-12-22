@@ -8,7 +8,7 @@ from taller import *
 def hongo(nombre, R, alto, r_pie, col_som, col_pie, escamas, anillo, volva=False, semilla=1, abre=0.35, tex="hongo_piel"):
     """Origen en el corte del pie. Láminas radiales hechas con lados alternados."""
     rng = np.random.default_rng(semilla)
-    N = 44
+    N = 30
     vs, cs, fs = [], [], []
     cs1, cs2, cp = srgb(col_som), srgb(escamas or col_som), srgb(col_pie)
     H = alto

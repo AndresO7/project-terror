@@ -2,42 +2,47 @@
 
 ## La idea visual
 
-**Una foto desteñida de los noventa sobre la que alguien dibujó las sombras con tinta.**
+**Un juego de terror de PlayStation 2 que alguien guardó en un cajón.**
 
+- **Pocos polígonos y texturas chicas.** El detalle no se modela, se pinta: pliegues, costuras, corteza, óxido y sombra de los huecos van dentro de una textura de 64 a 256 píxeles con paleta corta.
+- **La imagen 3D se dibuja a unas 480 líneas** y se agranda sin suavizar, con 15 bits de color y tramado de 4 × 4. Los textos y menús van encima, nítidos.
 - El color es el de una película Kodak vencida: ocres, verde oliva, azul de anochecer, poca saturación.
-- Las sombras no son negras y lisas: son **trama de tinta**, líneas finas que se juntan mientras más oscuro está. Es un efecto de pantalla completa que usa la luminancia.
-- Los bordes importantes llevan una línea fina e irregular, sacada de la profundidad.
-- **El único blanco puro del juego son los hongos.** Nada más puede ser blanco: ni la luna, ni la ropa, ni el texto. Así la fila se lee sola aunque todo lo demás sea trama.
+- **Sombras duras y niebla que se nota.** El bosque del fondo son siluetas pintadas en el cielo.
+- **El agua refleja de verdad**, con el truco de la época: el mundo se dibuja otra vez, en chico, desde una cámara espejada bajo el suelo. Carretera, charcos y lago.
+- **El único blanco puro del juego son los hongos.** Nada más puede ser blanco: ni la luna, ni la ropa, ni el texto, ni un cartel encendido.
 
-Esto tapa las limitaciones de los modelos hechos con código y da una captura que se reconoce sin ver el título.
+No es PlayStation 1: las texturas no tiemblan y los vértices no saltan.
 
-**Es una hipótesis: nadie la ha visto funcionar todavía.** Se prueba temprano, con el plano 04. Si la trama vibra al mover la cámara o el bosque se vuelve ruido, se baja la intensidad, se ancla la trama al mundo en lugar de a la pantalla o se deja solo en las sombras profundas. Lo que no se negocia es que el contorno se lea.
-
-**Parentescos:** *Mundaun* (texturas a lápiz) y *World of Horror* (dibujo a lo Ito en un bit). Aquí hay color, y la tinta vive solo en la sombra.
+**Qué reemplaza.** La primera idea era una foto con las sombras dibujadas en trama de tinta. Se construyó, funcionaba, y se cambió por esta a pedido del autor.
 
 ## Lo que evita el aspecto genérico
 
 - Nada de bosque azul con niebla y linterna temblorosa todo el tiempo. La mitad de la demo pasa con luz de tarde.
-- Nada de árboles repetidos en cuadrícula. Troncos gruesos de Oregón, corteza con relieve, ramas altas, suelo con helechos, piñas y troncos caídos.
+- Nada de árboles repetidos en cuadrícula. Trece modelos de seis clases: abetos de Douglas con raíz ancha, pinos ralos, arces con hojas naranjas, troncos secos, renuevos. El suelo tiene helechos, arándanos, pasto y hojarasca por manchas.
+- **La orilla de la carretera está habitada, no embrujada:** una tienda cerrada, una cabaña con luz, una casa rodante con el televisor prendido, otros puestos a lo lejos. Nada de eso se usa y nada insinúa la causa.
 - Nada de viñeta fuerte, grano exagerado ni aberración cromática.
 - Los personajes no son maniquíes lisos. Llevan proporciones algo exageradas, ojeras dibujadas en la textura, ropa con volumen y una silueta propia.
 
 ## Modelos (scripts de Blender)
 
-Unidades en metros, origen en la base, nombres en español sin tildes, `.glb` con materiales simples. Primero `comun.py` con lo compartido: ruido, materiales, exportar y **una vista previa en PNG de cada modelo**, para mirarlo antes de meterlo en el juego.
+Unidades en metros, origen en la base, nombres en español sin tildes, `.glb` con materiales simples. `comun.py` tiene lo compartido, incluida **una vista previa en PNG de cada modelo** (`vistas/`), para mirarlo antes de meterlo en el juego.
 
-| Prioridad | Modelo | Triángulos | Lo que importa |
-| --- | --- | ---: | --- |
-| 1 | `hongo_blanco`, 3 variantes | 300 | Liso, tierno, un poco húmedo |
-| 1 | `cuerpo_base` con esqueleto | 6 000 | Permite las posturas; manos con cinco dedos separados |
-| 1 | `dee`: gorro de lana, chompa, botas; variante en pijama de patitos | 8 000 | Se la reconoce de espaldas |
-| 1 | `manos_jugador` y `reloj_pulsera` | 4 000 | Están siempre en pantalla |
-| 2 | `matsutake`, `amanita`, `pina` | 600 | Láminas, anillo, escamas distintas |
-| 2 | `abeto`, 4 variantes; `tronco_caido`; `helecho`; `hojarasca` | 200 a 3 000 | Con niveles de detalle |
-| 2 | `puesto`, `balanza`, `lampara_gas`, `carton` | 2 000 | La aguja es una pieza aparte |
-| 2 | `lyle` y su camioneta con cabina | 8 000 | Cinturón puesto |
-| 3 | `carpa`, `fogata`, `cafetera`, `taza`, `canasta`, `navaja` | 1 500 | La taza deja ver el meñique |
-| 3 | Seis recolectores en pijama | 5 000 | Mismo cuerpo base, ropa y tamaño distintos |
+**Cómo se hace un personaje:** se modela fino con volúmenes que se funden (`sdf.py`), se reduce a pocos triángulos y `hornear.py` pinta en su textura el color, los pliegues, las costuras y la sombra del modelo fino. Cada pose se hace entera; no hay huesos.
+
+| Modelo | Triángulos | Textura | Script |
+| --- | ---: | --- | --- |
+| Cuerpo de un recolector / Lyle / Dee, por pose | 2 900 / 3 600 / 3 400 a 4 500 | 256 por prenda, 64 a 128 en manos y pies | `gente.py`, `dee.py` |
+| Cabeza, por expresión, con pelo y gorro | 2 100 a 2 800 | 256 la cara, 128 lo demás | `cabeza.py` |
+| Manos del jugador, con manga y reloj | 2 300 a 2 800 | 256 | `manos.py` |
+| `hongo_blanco`, 3 variantes | 210 | — | `hongo_blanco.py` |
+| Matsutakes, amanita, piña | 2 500 | — | `hongos.py` |
+| Árboles, 13 modelos | 200 a 1 100 | 128 × 256 la corteza, 256 las ramas | `arboles.py` |
+| Helechos, pasto, arbustos, piedras, ramas | 6 a 180 | 64 a 128 | `arboles.py` |
+| Tienda, cabaña, casa rodante, cobertizo | 130 a 1 000 | 128 por material | `carretera.py` |
+| Letreros, postes, surtidor, buzón | 20 a 210 | 128 | `carretera.py` |
+| Carpas, fogata, puesto, camioneta, cocina | 760 a 3 800 | 128 o color por vértice | `objetos.py` |
+
+Las texturas del mundo salen de `texturas_ps2.py`; las de ropa, de `texturas.py`.
 
 **Dee:** entre 45 y 50 años, robusta, cara ancha, risa fácil y cansancio viejo. No es joven, glamurosa ni frágil.
 

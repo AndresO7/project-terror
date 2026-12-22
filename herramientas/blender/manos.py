@@ -9,7 +9,7 @@ PIEL_J = "#b98663"
 ABIERTA = dict(indice=(14, 20, 12, 9), medio=(12, 22, 12, 1), anular=(15, 24, 12, -7), menique=(18, 24, 12, -17), pulgar=(52, 14, 12))
 PALMA = dict(indice=(4, 16, 12, 5), medio=(7, 18, 12, 0), anular=(12, 22, 14, -5), menique=(18, 26, 16, -13), pulgar=(34, 12, 14))
 PUNO = dict(indice=(62, 74, 40, 2), medio=(66, 78, 42, 0), anular=(68, 80, 42, -2), menique=(70, 78, 42, -4), pulgar=(16, 42, 38))
-FLOJA = dict(indice=(20, 30, 16, 3), medio=(26, 36, 18, 0), anular=(32, 38, 18, -3), menique=(36, 38, 18, -7), pulgar=(30, 24, 18))
+FLOJA = dict(indice=(8, 16, 10, 7), medio=(12, 20, 12, 1), anular=(17, 24, 12, -5), menique=(22, 26, 12, -13), pulgar=(40, 18, 14))
 POSES = dict(apoyada_i=("i", ABIERTA, (0, 1, -0.02)), apoyada_d=("d", ABIERTA, (0, 1, -0.02)),
              palma=("d", PALMA, (0, 1, 0.0)), navaja=("d", PUNO, (0, 1, 0)), reloj=("i", FLOJA, (0, 1, -0.10)))
 
@@ -21,35 +21,42 @@ def hacer(nombre):
     piel = srgb(PIEL_J)
     c = Campo(0.0021, 0.01)
     mano(c, (0, 0, 0), D, N, lado, dedos, s=s, color=piel, grueso=1.05, unas=True)
-    c.capsula(v(0, -0.02, 0), v(0, -0.20, 0.004), 0.0265 * s, 0.036 * s, piel, k=0.02, aplasta=(N, 0.76))
+    y0 = -0.075 if nombre != "reloj" else -0.118            # dónde empieza la manga
+    c.capsula(v(0, -0.02, 0), v(0, y0 - 0.045, 0.001), 0.0265 * s, 0.0325 * s, piel, k=0.02, aplasta=(N, 0.76))
     # tendones y nudillos
-    T = np.cross(N, unit(D)) if lado == "i" else np.cross(unit(D), N)
+    D = unit(D)
+    dorso = -unit(np.asarray(N) - D * (N @ D))               # con la mano caída, los tendones caen con ella
+    T = np.cross(N, D) if lado == "i" else np.cross(D, N)
     for lat, av, _, _ in DEDOS.values():
-        c.capsula(v(0, 0.02, 0.0105) * s + T * lat * 0.45 * s, v(0, av - 0.004, 0.0118) * s + T * lat * s, 0.0032, 0.0042, piel, k=0.009)
+        c.capsula((D * 0.02 + dorso * 0.0105 + T * lat * 0.45) * s, (D * (av - 0.004) + dorso * 0.0112 + T * lat) * s, 0.0030, 0.0040, piel, k=0.010)
     c.deformar(lambda p: 0.0006 * ruido3(p, 0.012, 3) + 0.0004 * ruido3(p, 0.005, 8))
 
     def pinta(p, n, col):
         # nudillos y yemas más rojos, tierra en las uñas y los pliegues
         r = np.zeros(len(p))
         for lat, av, L, _ in DEDOS.values():
-            q = v(0, av, 0) * s + T * lat * s
+            q = (D * av + dorso * 0.012 + T * lat) * s
             r = np.maximum(r, np.exp(-((p - q) ** 2).sum(1) / 0.011 ** 2))
         m = ruido3(p, 0.03, 5, 3)
         col = col * (1 + 0.07 * m)[:, None]
         col = col * (1 - 0.30 * r[:, None]) + srgb("#a8553a") * 0.30 * r[:, None]
         sucio = np.clip(ruido3(p, 0.018, 9, 2) - 0.35, 0, 1) * (p[:, 1] > 0.02)
+        col = col * (1 - 0.72 * np.exp(-(np.clip(p[:, 1] - y0, 0, 1) / (0.020 if nombre == "reloj" else 0.010)) ** 1.5))[:, None]      # sombra del puño sobre la muñeca
         return col * (1 - 0.6 * sucio[:, None]) + srgb("#4a3626") * 0.6 * sucio[:, None]
     de_campo("mano", c, "piel", 1900, 256, pinta, relajar=1, gasto=0.03)
     # manga de franela
-    y0 = -0.075 if nombre != "reloj" else -0.118
     c = Campo(0.0042, 0.012)
     largo = -0.86 if nombre.startswith("apoyada") else -0.46      # al estirarse no se tiene que ver dónde acaba el brazo
     c.capsula(v(0, y0 - 0.02, 0), v(0, largo, -0.03), 0.0475, 0.070 if largo > -0.5 else 0.084, srgb("#ffffff"), aplasta=(N, 0.88))
-    c.toro(v(0, y0 - 0.014, 0), v(0, 1, 0), 0.0415, 0.0095, srgb("#d8d8d8"), k=0.008)
+    c.toro(v(0, y0 - 0.013, 0), v(0, 1, 0), 0.0415, 0.0105, srgb("#c4c4c4"), k=0.006)
     c.semiespacio(v(0, y0, 0), v(0, 1, 0), k=0.004)
     c.capsula(v(0, y0 - 0.010, 0), v(0, y0 + 0.05, 0), 0.0345, 0.0360, None, k=0.004, modo="resta", aplasta=(N, 0.86))
     c.deformar(lambda p: 0.0018 * ruido3(p, 0.055, 4) + 0.0018 * np.sin(p[:, 1] * 125 + 3 * ruido3(p, 0.07, 2)) * np.exp(-((p[:, 1] - y0 + 0.07) / 0.09) ** 2))
-    de_campo("manga", c, "franela", 420, 128)
+    def costura(p, n, col):      # el puño: canto claro, doblez oscuro y un pespunte
+        y = p[:, 1] - y0
+        raya = 1 - 0.50 * np.exp(-((y + 0.030) / 0.0022) ** 2) - 0.22 * np.exp(-((y + 0.0245) / 0.0010) ** 2) + 0.65 * np.exp(-((y + 0.006) / 0.0060) ** 2)
+        return col * raya[:, None]
+    de_campo("manga", c, "franela", 520, 128, costura)
     if nombre in ("palma", "navaja"):
         M = np.eye(4)
         if nombre == "palma":        # el hongo acostado en la palma, el sombrero sobre los dedos

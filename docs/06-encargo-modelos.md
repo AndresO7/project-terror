@@ -1,5 +1,7 @@
 # Encargo de modelos 3D
 
+> **Es opcional.** El juego ya tiene una versión propia de los cinco paquetes, hecha con los scripts de `herramientas/blender/`. Lo que llegue de este encargo reemplaza a la propia solo si queda mejor.
+
 Prompts para pedirle a otra instancia (con Blender) lo que más se ve del juego. Cada bloque se copia tal cual.
 
 ## Cómo usarlo
@@ -13,7 +15,7 @@ Prompts para pedirle a otra instancia (con Blender) lo que más se ve del juego.
 
 **Qué no pedir:** poses, animaciones ni hongos blancos. Las poses las pongo yo con los huesos, porque tienen que calzar al centímetro con los contornos de hongos.
 
-**Lo que se hace dentro del juego, no en Blender:** suelo, charcos, reflejos, cielo, niebla, luces y partículas. El juego tendrá una versión propia de D y E; lo que llegue del encargo la reemplaza si queda mejor.
+**Lo que se hace dentro del juego, no en Blender:** suelo, charcos, reflejos, cielo, niebla, luces y partículas. 
 
 ---
 

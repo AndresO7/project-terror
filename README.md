@@ -1,8 +1,13 @@
 # Todavía son las cuatro
 
-Juego de terror en primera persona, con humor, sobre recolectores de hongos en los bosques de Oregón, en octubre de 1993. Hecho con Godot y Blender.
+Juego de terror en primera persona, con humor, sobre recolectores de hongos en los bosques de Oregón, en octubre de 1993. Se ve como un juego de PlayStation 2. Hecho con Godot y Blender, con todos los modelos generados por código.
 
 ![El plano 11](capturas/plano-11.png)
+
+| | |
+| --- | --- |
+| ![Plano 5](capturas/plano-05.png) | ![Plano 9](capturas/plano-09.png) |
+| ![La carretera de noche](capturas/carretera.png) | ![Plano 8](capturas/plano-08.png) |
 
 ## Jugar la demo en Windows
 
@@ -34,6 +39,7 @@ Dura unos 12 minutos. Con audífonos es mejor.
 | [docs/03-diseno-tecnico.md](docs/03-diseno-tecnico.md) | Sistemas, estructura y pruebas |
 | [docs/04-arte-y-sonido.md](docs/04-arte-y-sonido.md) | Dirección visual, modelos y sonido |
 | [docs/05-plan.md](docs/05-plan.md) | Hitos y criterios para darlos por hechos |
+| [docs/06-encargo-modelos.md](docs/06-encargo-modelos.md) | Prompts para encargar modelos 3D a otra instancia |
 | [docs/CREDITOS.md](docs/CREDITOS.md) | Licencias de lo que no se hizo aquí |
 | [PROMPT-NUBE.md](PROMPT-NUBE.md) | Prompts para Claude Code en la nube |
 

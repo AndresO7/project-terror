@@ -48,6 +48,7 @@ static func material_comun() -> ShaderMaterial:
 		_comun.set_shader_parameter("pureza", 1.0)
 		_comun.set_shader_parameter("tinte", Color(0.93, 0.87, 0.78))
 		_comun.set_shader_parameter("brillo_minimo", 0.0)
+		_comun.set_shader_parameter("tope", 0.80)
 	return _comun
 
 

@@ -34,7 +34,7 @@ void fragment() {
 		vec2 q = vec2(atan(v.x, v.z) * 46.0 * sqrt(max(1.0 - v.y * v.y, 0.02)), asin(v.y) * 46.0);
 		float e = azar(floor(q));
 		vec2 f = fract(q) - 0.5;
-		c += vec3(0.50, 0.55, 0.62) * step(0.955, e) * step(dot(f, f), 0.004 + 0.010 * fract(e * 91.0)) * estrellas * smoothstep(0.08, 0.35, h) * fract(e * 57.0);
+		c += vec3(0.17, 0.19, 0.23) * step(0.955, e) * step(dot(f, f), 0.004 + 0.010 * fract(e * 91.0)) * estrellas * smoothstep(0.08, 0.35, h) * fract(e * 57.0);
 	}
 	// nubes en un techo plano: más juntas hacia el horizonte
 	vec2 u = v.xz / (h + 0.16);

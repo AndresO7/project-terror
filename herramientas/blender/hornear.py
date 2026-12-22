@@ -7,7 +7,7 @@ from PIL import Image
 from comun import *
 from sdf import ruido3, unit, v
 
-TEX_H = os.path.join(RAIZ, "vistas", "horneado")
+TEX_H = os.path.join(RAIZ, "vistas", "horneado", str(os.getpid()))      # una carpeta por proceso: el nombre del archivo queda dentro del .glb
 
 
 def _uv(ob, margen):
@@ -79,7 +79,7 @@ def hornear(ob, campo, tam, nombre, mat, color=None, oclusion=0.7, luz=0.9, gast
     m = bpy.data.materials.new("h_" + mat)
     m.use_nodes = True
     n = m.node_tree.nodes.new("ShaderNodeTexImage")
-    n.image = bpy.data.images.load(ruta); n.image.name = nombre.rsplit("-", 1)[0] if nombre[-1].isdigit() else nombre; n.image.pack()
+    n.image = bpy.data.images.load(ruta); n.image.name = nombre; n.image.pack()
     m.node_tree.links.new(n.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
     m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
     me.materials.clear(); me.materials.append(m)
@@ -98,4 +98,4 @@ def de_campo(nombre, campo, mat, triangulos, tam=256, pintar=None, oclusion=0.7,
         aplicar(ob, "DECIMATE", ratio=triangulos / len(ff))
     ob.data.polygons.foreach_set("use_smooth", np.ones(len(ob.data.polygons), dtype=bool))
     fn = (lambda q, n: np.clip(pintar(q, n, campo.muestrear(campo.col, q)), 0, 1)) if pintar else None
-    return hornear(ob, campo, tam, f"{nombre}-{os.getpid()}", mat, fn, oclusion, **kw)
+    return hornear(ob, campo, tam, nombre, mat, fn, oclusion, **kw)

@@ -1,4 +1,4 @@
-// Llama dibujada: lenguas con borde duro, en dos tonos. Se dibuja después de la tinta.
+// Llama dibujada: lenguas con borde duro, en dos tonos. Se dibuja después del filtro de pantalla.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 uniform float fuerza = 1.0;

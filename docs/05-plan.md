@@ -12,7 +12,7 @@ Los hitos van en orden. Cada uno termina con un commit, la rama subida y una ent
 Es el riesgo más grande, así que va primero.
 - [x] `cuerpo_base` en la postura `mejor_lugar` y su silueta en JSON.
 - [x] Contorno de hongos generado desde ese JSON.
-- [x] Capturas de los planos 04 y 11 con el efecto de tinta.
+- [x] Capturas de los planos 04 y 11 con el efecto de tinta (después reemplazado por la imagen de PlayStation 2).
 - [x] Se distinguen rodilla, mano y meñique. Si no, se corrige aquí, antes de seguir.
 
 ## Hito 2. La demo entera, en cajas grises

@@ -217,7 +217,7 @@ def fogata():
     for i in range(10):           # piedras partidas, de caras a la vista
         a = i / 10 * 2 * np.pi + rng.normal() * 0.06
         r = rng.uniform(0.095, 0.135)
-        ob = roca(f"p{i}", r, r * rng.uniform(0.75, 1.05), r * rng.uniform(0.75, 0.95), i + 20)
+        ob = roca(f"p{i}", r, r * rng.uniform(0.75, 1.05), r * rng.uniform(0.70, 0.95), i + 20, 0.26, 0.085)
         ob.data.transform(Matrix.Translation((np.cos(a) * 0.45, np.sin(a) * 0.45, 0.02)) @ Matrix.Rotation(rng.random() * 6.28, 4, "Z"))
         P.append(ob)
     bpy.ops.object.select_all(action="DESELECT")

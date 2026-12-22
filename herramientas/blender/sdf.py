@@ -140,7 +140,7 @@ class Campo:
             P = np.stack(np.meshgrid(*[ejes[i][sl[i]] for i in range(3)], indexing="ij"), -1)
             if P.size == 0:
                 continue
-            di, dd = fn(P), d[sl]
+            di, dd = fn(P), d[sl].copy()
             k = max(k, 1e-5)
             if modo == "une":
                 h = np.clip(0.5 + 0.5 * (dd - di) / k, 0, 1)
@@ -180,7 +180,7 @@ class Campo:
         from skimage.measure import marching_cubes
         self.evaluar(margen)
         vv, ff, _, _ = marching_cubes(self.d, 0.0, spacing=(self.paso,) * 3)
-        return vv + self.lo, ff[:, ::-1]
+        return vv + self.lo, ff
 
     def colorear(self, verts, normales, oclusion=0.65):
         """Color del campo por vértice, oscurecido en los pliegues."""

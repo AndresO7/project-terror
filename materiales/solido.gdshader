@@ -4,8 +4,6 @@ render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 
 uniform vec3 tinte : source_color = vec3(1.0);
 uniform sampler2D textura : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D normal_uv : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform float normal_fuerza = 0.0;
 uniform sampler2D patron : source_color, hint_default_transparent, filter_linear_mipmap, repeat_enable;
 uniform float patron_tam = 0.26;
 uniform float patron_fuerza = 0.0;
@@ -93,10 +91,6 @@ void fragment() {
 		c = mix(c, q.rgb / max(q.a, 0.02) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(COLOR.rgb * texture(textura, UV).rgb, vec3(0.6)))), smoothstep(0.25, 0.75, q.a) * patron_fuerza);
 	}
 	vec3 nm = NORMAL;      // el motor ya voltea la normal de las caras traseras
-	if (normal_fuerza > 0.0) {
-		NORMAL_MAP = texture(normal_uv, UV).rgb;
-		NORMAL_MAP_DEPTH = normal_fuerza;
-	}
 	if (musgo > 0.0) {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(nm, 0.0)).xyz);
 		float m = smoothstep(0.35, 0.8, wn.y + (texture(grano, op.xz * 0.9).r - 0.5) * 0.9) * musgo;

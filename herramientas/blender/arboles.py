@@ -1,5 +1,5 @@
 """Bosque de Oregón al estilo de PlayStation 2: pocos lados, follaje en planos recortados y normales de volumen.
-Uso: arboles.py [abetos|pinos|arces|secos|jovenes|plantas] (sin nombre: todo)."""
+Uso: arboles.py [abetos|pinos|arces|secos|jovenes|plantas|caido] (sin nombre: todo)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from taller import *
@@ -317,7 +317,42 @@ def plantas():
     exportar("plantas")
 
 
+def caido():
+    limpiar()
+    rng = np.random.default_rng(3)
+    vs, fs, cs, uvs = [], [], [], []
+    N, L, largo, R = 14, 13, 7.0, 0.52
+    for j in range(N + 1):
+        x = (j / N - 0.5) * largo
+        r = R * (1 - 0.16 * j / N)
+        for i in range(L):
+            a = 2 * np.pi * (i % (L - 1)) / (L - 1)
+            rug = 0.05 * np.sin(a * 9 + np.sin(x * 1.3) * 1.4) + 0.03 * np.sin(a * 16 + np.sin(x * 0.9 + 2) * 2)
+            rr = r * (1 + rug)
+            jag = (rng.uniform(-0.16, 0.16) if j in (0, N) else 0)
+            vs.append((x + jag, np.cos(a) * rr, R * 0.86 + np.sin(a) * rr + 0.05 * np.sin(x * 0.7)))
+            cs.append(np.ones(3) * (0.62 + 0.38 * (0.5 + 0.5 * np.sin(a))) * (1 + 1.5 * min(0, rug)))
+            uvs.append((i / (L - 1) * 4, x / 1.6))
+    for j in range(N):
+        for i in range(L - 1):
+            fs.append((j * L + i + 1, (j + 1) * L + i + 1, (j + 1) * L + i, j * L + i))
+    malla("tronco", vs, fs, material("corteza_musgo", "#7a6a4a", 1.0), np.clip(cs, 0, 1), np.array([(b, a) for a, b in uvs]))
+    p = Pieza()
+    for x, s in ((-largo / 2 + 0.03, -1), (largo / 2 - 0.03, 1)):
+        r = R * (1 if s < 0 else 0.84)
+        prof = [(0.0001, 0.02, "#6b4a2c"), (r * 0.3, 0.05, "#8a6238"), (r * 0.6, 0.0, "#7a5430"), (r * 0.98, -0.04, "#4a3522")]
+        p.torno(prof[::-1] if s < 0 else prof[::-1], "#7a5430", 26, (x, 0, R * 0.86 + 0.05 * np.sin(x * 0.7)), (s, 0, 0), 0.05)
+    for x, a, l in ((-1.7, 0.5, 0.42), (0.9, -0.35, 0.3), (2.3, 0.9, 0.5)):
+        d = v(0.25, np.sin(a), np.cos(a))
+        o = v(x, 0, R * 0.86)
+        p.tubo([o + d * R * 0.8, o + d * (R + l * 0.6), o + d * (R + l) + v(0.05, 0, 0)], 0.062, "#5a4632", 8, 0.04)
+    p.objeto("cortes", "madera_rota", 1.0, suave=True)
+    exportar("tronco_caido")
+    vista_previa("tronco_caido", ((20, 25),), muestras=6)
+
+
 TODO = {
+    "caido": caido,
     "abetos": lambda: [abeto("abeto_1", 0.52, 25.0, 6.2, 74, 3.9, 11), abeto("abeto_2", 0.40, 21.0, 4.6, 66, 3.2, 12, 0.02), abeto("abeto_3", 0.68, 29.0, 8.4, 80, 4.6, 13, -0.01, 9), abeto("abeto_4", 0.17, 9.5, 1.7, 46, 1.9, 14, 0.03, 4, 6)],
     "pinos": lambda: [pino("pino_1", 0.24, 16.0, 8.0, 22, 2.7, 21), pino("pino_2", 0.30, 19.5, 10.5, 26, 3.1, 22)],
     "jovenes": lambda: [joven("joven_1", 0.03, 1.5, 22, 0.75, 31), joven("joven_2", 0.05, 3.1, 34, 1.15, 32)],

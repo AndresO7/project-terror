@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuhsitvam17ji"
-path="res://.godot/imported/corteza_n.png-a0d2f8ea6ee65a852a0b67d9d940fa92.ctex"
+uid="uid://devrpx3vm0t4w"
+path="res://.godot/imported/mano_navaja_manga-7862.png-3ffbd5e62749c4fdb18874832bdc41ef.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "00bc76f556eeb9886af3344150f7f2b9"
 }
 
 [deps]
 
-source_file="res://materiales/texturas/corteza_n.png"
-dest_files=["res://.godot/imported/corteza_n.png-a0d2f8ea6ee65a852a0b67d9d940fa92.ctex"]
+source_file="res://modelos/mano_navaja_manga-7862.png"
+dest_files=["res://.godot/imported/mano_navaja_manga-7862.png-3ffbd5e62749c4fdb18874832bdc41ef.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

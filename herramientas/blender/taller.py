@@ -5,6 +5,9 @@ from sdf import v, unit, ruido3
 from persona import rot
 
 
+MAX_LADOS, MAX_SEC = 14, 5      # presupuesto de la época: nada redondo pasa de catorce lados
+
+
 class Pieza:
     def __init__(self):
         self.v, self.f, self.c, self.uv = [], [], [], []
@@ -55,6 +58,7 @@ class Pieza:
 
     def torno(self, perfil, color, lados=24, c=(0, 0, 0), eje=(0, 0, 1), ruido=0.0, uv=(1, 1)):
         """perfil: [(radio, altura)] o [(radio, altura, color)]."""
+        lados = min(lados, MAX_LADOS)
         c, n = np.asarray(c, float), unit(eje)
         a = unit(np.cross(n, v(0.3, 1, 0.2)))
         b = np.cross(n, a)
@@ -77,6 +81,7 @@ class Pieza:
         return self._suma(vs, fs, np.array(cs), uvs)
 
     def cilindro(self, a, b, r, color, r2=None, lados=14, tapas=True):
+        lados = min(lados, MAX_LADOS)
         a, b = np.asarray(a, float), np.asarray(b, float)
         L = np.linalg.norm(b - a)
         r2 = r if r2 is None else r2
@@ -86,6 +91,7 @@ class Pieza:
         return self.torno(p, color, lados, a, b - a)
 
     def tubo(self, puntos, r, color, lados=8, r_fin=None):
+        lados = min(lados, 6)
         P = [np.asarray(p, float) for p in puntos]
         n = len(P)
         vs, fs = [], []
@@ -109,6 +115,7 @@ class Pieza:
         return self._suma(vs, fs, color)
 
     def toro(self, c, eje, R, r, color, lados=24, sec=10):
+        lados, sec = min(lados, MAX_LADOS + 2), min(sec, MAX_SEC)
         c, n = np.asarray(c, float), unit(eje)
         a = unit(np.cross(n, v(0.3, 1, 0.2)))
         b = np.cross(n, a)

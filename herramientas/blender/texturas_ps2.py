@@ -574,7 +574,35 @@ def ventanas():
     opaca("puerta", im, (64, 128), 40, 40)
 
 
-TODAS = [cortezas, suelo, musgo, tierra, asfalto, piedra, rama_abeto, rama_pino, rama_arce, ramas_secas, arandano, helecho, pastos, hojas, lejos, nubes, paredes, techos, muros, pintura_metal, ventanas]
+def telas_y_cortes():
+    """Lona de carpa (un paño de 0 a 1: abajo el barro, a los lados la costura) y corte de tronco con sus anillos."""
+    n = 512
+    y, x = np.mgrid[0:n, 0:n] / n
+    f = ruido(n, 3, 4, 5); tr = ruido(n, 120, 2, 2)
+    h = np.sin((x * 3 + f * 0.8) * 2 * np.pi) * 0.5 + 0.5
+    c = np.ones((n, n, 3)) * 200 * (0.74 + 0.22 * h * (0.3 + 0.7 * y) + 0.10 * tr)[..., None]
+    c *= (1 + np.clip(relieve(gaussian_filter(h + f, 5), 9), -0.3, 0.3))[..., None]
+    cost = np.min([np.abs(x - q) for q in (0.02, 0.5, 0.98)], 0)
+    c *= np.where(cost < 0.006, 0.55, np.where(cost < 0.018, 0.86, 1.0))[..., None]
+    c *= np.where(np.abs(y - 0.035) < 0.006, 0.6, 1.0)[..., None]
+    barro = np.clip((y - 0.80 + (f - 0.5) * 0.25) * 6, 0, 1)[..., None]
+    c = c * (1 - 0.75 * barro) + hexa("#4c3c2a") * 0.75 * barro
+    c = _manchas(c, n, "#5c5a3c", 17, 5, 0.66, 5, 0.5)
+    par = (np.abs(x - 0.72) < 0.085) & (np.abs(y - 0.45) < 0.07)       # un parche
+    c[par] *= 0.80
+    bor = par & ~((np.abs(x - 0.72) < 0.075) & (np.abs(y - 0.45) < 0.06)); c[bor] *= 0.7
+    opaca("lona", c, (128, 128), 32)
+    r = np.hypot(x - 0.5, y - 0.5) + (ruido(n, 4, 9, 3) - 0.5) * 0.04
+    a = np.arctan2(y - 0.5, x - 0.5)
+    c = hexa("#b08a56") * (0.72 + 0.26 * (np.sin(r * 130) * 0.5 + 0.5) + 0.08 * tr)[..., None]
+    grieta = np.min([np.abs(np.angle(np.exp(1j * (a - q)))) * r for q in (0.4, 2.3, 3.9, 5.2)], 0)
+    c = np.where((grieta < 0.006)[..., None] & (r < 0.40)[..., None], c * 0.45, c)
+    c = np.where((r > 0.445)[..., None], hexa("#4a3828") * (0.8 + 0.4 * tr)[..., None], c)
+    c = _manchas(c, n, "#5a4a34", 8, 4, 0.60, 4, 0.5)
+    opaca("corte", c, (64, 64), 24)
+
+
+TODAS = [cortezas, suelo, musgo, tierra, asfalto, piedra, rama_abeto, rama_pino, rama_arce, ramas_secas, arandano, helecho, pastos, hojas, lejos, nubes, paredes, techos, muros, pintura_metal, ventanas, telas_y_cortes]
 
 if __name__ == "__main__":
     pide = sys.argv[1:]

@@ -5,7 +5,7 @@ import numpy as np
 from comun import *
 from sdf import ruido3
 
-LADOS = 14
+LADOS = 10
 
 
 def hongo(nombre, sombrero, alto_pie, r_pie, curva, abre, semilla, inclina=0.0, lados=LADOS):

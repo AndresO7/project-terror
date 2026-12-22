@@ -185,16 +185,16 @@ def carpa():
                 return q + v(0, 0, 1) * 0.02 * np.sin(a * 23 + b * 5) * b * (1 - b) * 4
             return f
         for s in (-1, 1):
-            p.tela(lado(s), 14, 10, color)
+            p.tela(lado(s), 8, 6, color)
         def fondo(a, b):
             w = W / 2 * (1 - b)
             return v((a - 0.5) * 2 * w, -L / 2 + 0.01, H * b)
-        p.tela(fondo, 6, 8, color)
+        p.tela(fondo, 4, 6, color)
         for s in (-1, 1):       # solapas abiertas
             def sol(a, b, s=s):
                 w = W / 2 * (1 - b)
                 return v(s * (w - a * w * (0.35 + 0.5 * b)), L / 2 + 0.10 * a * (1 - b), H * b)
-            p.tela(sol, 5, 8, color)
+            p.tela(sol, 3, 5, color)
         ob = p.objeto("lona", "lona", 0.95, suave=True, sombra=0.12)
         p = Pieza()
         for y in (-L / 2, L / 2):
@@ -211,35 +211,50 @@ def carpa():
 
 
 def fogata():
+    from arboles import roca, Mata
     rng = np.random.default_rng(6)
-    c = Campo(0.02, 0.012)
-    for i in range(11):
-        a = i / 11 * 2 * np.pi
-        r = rng.uniform(0.075, 0.11)
-        q = v(np.cos(a) * 0.44, np.sin(a) * 0.44, 0.05)
-        c.elipsoide(q, v(r, r * rng.uniform(0.8, 1.1), r * 0.85), color=srgb("#6f6a60") * rng.uniform(0.7, 1.1), k=0.004)
-    c.deformar(lambda p: 0.014 * ruido3(p, 0.12, 4))
-    desde_campo("piedras", c, material("piedra", "#77736a", 0.95, vertice=True), 2600)
-    p = Pieza()
+    P = []
+    for i in range(10):           # piedras partidas, de caras a la vista
+        a = i / 10 * 2 * np.pi + rng.normal() * 0.06
+        r = rng.uniform(0.095, 0.135)
+        ob = roca(f"p{i}", r, r * rng.uniform(0.75, 1.05), r * rng.uniform(0.75, 0.95), i + 20)
+        ob.data.transform(Matrix.Translation((np.cos(a) * 0.45, np.sin(a) * 0.45, 0.02)) @ Matrix.Rotation(rng.random() * 6.28, 4, "Z"))
+        P.append(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in P:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = P[0]
+    bpy.ops.object.join(); P[0].name = "piedras"
+    def leno(m, a, b, r0, r1, corteza="corteza", tono=1.0):
+        """Tronco cortado: corteza de siete lados y las dos tapas con anillos."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        k = lambda i, j: 0.06 * np.sin(i * 2.4 + j)
+        m.tallo([a, a * 0.6 + b * 0.4, b], [r0, (r0 + r1) / 2, r1], 8, corteza, 1, 0.9, k, tono)
+        t = unit(b - a)
+        x = unit(np.cross(t, v(0, 0, 1) if abs(t[2]) < 0.9 else v(1, 0, 0))); y = np.cross(t, x)
+        for c, r, s in ((a, r0, -1), (b, r1, 1)):
+            d = [x * np.cos(q) + y * np.sin(q) for q in np.linspace(0, 2 * np.pi, 9)]
+            m.rejilla([[c + s * t * 0.004] * 9, [c + s * t * 0.002 + e * r * 0.97 for e in d]], [[(0.5, 0.5)] * 9, [(0.5 + 0.48 * np.cos(q), 0.5 + 0.48 * np.sin(q)) for q in np.linspace(0, 2 * np.pi, 9)]],
+                      [[np.ones(3) * tono] * 9, [np.ones(3) * tono] * 9], [[t * s] * 9] * 2, "corte")
+    m = Mata()
     for i in range(6):
         a = i * 1.1 + 0.3
         d = v(np.cos(a), np.sin(a), 0)
-        L = rng.uniform(0.28, 0.36)
-        p.cilindro(d * L + v(0, 0, 0.04), d * -0.05 + v(0, 0, 0.17 + 0.02 * i), 0.036, "#3a2c20", 0.026, lados=8)
-    p.objeto("lenos", "madera_rota", 1.0, suave=True, sombra=0.25)
+        leno(m, d * rng.uniform(0.28, 0.36) + v(0, 0, 0.04), d * -0.05 + v(0, 0, 0.17 + 0.02 * i), 0.044, 0.032, tono=0.45)
+    m.objeto("lenos")
     b = Pieza()
     for i in range(26):
         q = v(*(rng.normal(size=2) * 0.11), rng.uniform(0.01, 0.05))
         b.caja(q, v(1, 1, 0.7) * rng.uniform(0.012, 0.028), "#c8501c", rot(rng.normal(size=3), rng.random() * 3))
     b.objeto("brasas", "brasa", 1.0)
-    p = Pieza()
-    for i, (x, y) in enumerate(((0, 0), (0.17, 0.02), (0.085, 0.01), (0.05, 0.20))):
-        z = 0.07 if i != 2 else 0.20
-        p.torno([(0.0001, -0.27, "#a07c4c"), (0.075, -0.27, "#a07c4c"), (0.080, -0.268, "#5a4632"), (0.078, 0.27, "#5a4632"), (0.073, 0.272, "#a07c4c"), (0.0001, 0.272, "#a07c4c")], "#5a4632", 14, (x, y, z), (0, 1, 0), 0.03)
-    p.objeto("lena", "madera_rota", 1.0, suave=True, origen=(0.08, 0, 0))
-    p = Pieza()
-    p.torno([(0.0001, -0.75, "#a07c4c"), (0.18, -0.75, "#a07c4c"), (0.195, -0.74, "#5a4632"), (0.19, 0.74, "#5a4632"), (0.175, 0.75, "#a07c4c"), (0.0001, 0.75, "#a07c4c")], "#5a4632", 22, (0, 0, 0.19), (1, 0, 0), 0.03)
-    p.objeto("asiento", "madera_rota", 1.0, suave=True)
+    m = Mata()
+    for i, (x, y) in enumerate(((0, 0), (0.18, 0.02), (0.09, 0.01), (0.05, 0.20))):
+        z = 0.075 if i != 2 else 0.215
+        leno(m, v(x - 0.08, y - 0.27, z), v(x - 0.08, y + 0.27, z + 0.01), 0.085, 0.078)
+    m.objeto("lena").location = Vector((0.08, 0, 0))
+    m = Mata()
+    leno(m, v(-0.78, 0, 0.19), v(0.78, 0, 0.185), 0.205, 0.19)
+    m.objeto("asiento")
     exportar("fogata")
     bpy.data.objects["asiento"].location.y = -1.2
     bpy.data.objects["lena"].location.x = 1.0
@@ -298,7 +313,8 @@ def cocina():
     c.caja(v(0, 0, 0.075), v(0.30, 0.20, 0.055), 0.05, color=srgb("#b5a58a"))
     c.elipsoide(v(0, 0, 0.075), v(0.27, 0.18, 0.095), color=srgb("#b5a58a"))
     c.deformar(lambda p: 0.010 * ruido3(p, 0.16, 2) + 0.004 * ruido3(p, 0.05, 3))
-    desde_campo("almohada", c, material("almohada", "#b5a58a", 0.95, vertice=True), 1200)
+    from hornear import de_campo
+    de_campo("almohada", c, "almohada", 420, 128)
     p = Pieza()
     for i in range(7):
         p.caja((0.002 * np.sin(i * 2), 0.002 * np.cos(i * 3), 0.0006 + i * 0.0013), (0.078, 0.033, 0.0005), "#8f9a74" if i % 2 else "#a3ab86", rot((0, 0, 1), 0.05 * np.sin(i * 5)))
@@ -329,7 +345,7 @@ def tela():
         z = 0.085 + 0.045 * ruido3(q, 0.55, 2, 3) + 0.018 * ruido3(q, 0.16, 5)
         orilla = min(a, 1 - a, b, 1 - b) * 9
         return v(x + 0.05 * np.sin(b * 11), y + 0.05 * np.sin(a * 9), max(0.012, z * min(1, orilla + 0.15)))
-    p.tela(f, 34, 42, "#7f8a86")
+    p.tela(f, 18, 22, "#7f8a86")
     p.objeto("plastico", "plastico", 0.25, suave=True)
     p = Pieza()
     def g(a, b):
@@ -337,7 +353,7 @@ def tela():
         w = 0.42 * (1 - 0.75 * t ** 6)
         s = b * 2 - 1
         return v(t * 1.55, s * w, 1.0 + 0.62 * t * t + 0.20 * s * s * (1 - t * t) + 0.01 * np.sin(b * 40))
-    p.tela(g, 26, 12, "#8c5b3c")
+    p.tela(g, 14, 6, "#8c5b3c")
     ob = p.objeto("hamaca", "tela_hamaca", 0.95, suave=True, sombra=0.08)
     aplicar(ob, "SOLIDIFY", thickness=0.008)
     p = Pieza()

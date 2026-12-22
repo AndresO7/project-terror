@@ -39,7 +39,7 @@ def hacer(nombre):
         col = col * (1 - 0.30 * r[:, None]) + srgb("#a8553a") * 0.30 * r[:, None]
         sucio = np.clip(ruido3(p, 0.018, 9, 2) - 0.35, 0, 1) * (p[:, 1] > 0.02)
         return col * (1 - 0.6 * sucio[:, None]) + srgb("#4a3626") * 0.6 * sucio[:, None]
-    de_campo("mano", c, "piel", 1500, 256, pinta, relajar=0, gasto=0.03)
+    de_campo("mano", c, "piel", 1900, 256, pinta, relajar=1, gasto=0.03)
     # manga de franela
     y0 = -0.075 if nombre != "reloj" else -0.118
     c = Campo(0.0042, 0.012)
@@ -79,12 +79,12 @@ def reloj(o):
         for y in (-0.010, 0.010):
             p.cilindro(o + v(sx * 0.018, y, h + 0.0035), o + v(sx * 0.0212, y, h + 0.0035), 0.0019, "#8d8f90", lados=8)
     # correa: banda elíptica alrededor de la muñeca
-    n = 40
+    n = 18
     vs, fs = [], []
     for i in range(n + 1):
         t = np.pi * 0.5 + 0.50 + (2 * np.pi - 1.0) * i / n
         for y, g in ((-0.0085, 0), (0.0085, 0), (0.0085, 0.0022), (-0.0085, 0.0022)):
-            vs.append(o + v(np.cos(t) * (0.0315 + g), y, np.sin(t) * (0.0255 + g) - 0.0005))
+            vs.append(o + v(np.cos(t) * (0.0350 + g), y, np.sin(t) * (0.0278 + g) - 0.0010))
     for i in range(n):
         for k in range(4):
             k2 = (k + 1) % 4

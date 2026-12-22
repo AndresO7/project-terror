@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4rum8lvud61e"
-path="res://.godot/imported/suelo_n.png-53629c25614956659b4d269cc308ddcd.ctex"
+uid="uid://cb8ccsssrwhcu"
+path="res://.godot/imported/corte.png-82cbc652d6527b354a9210e008f6eb60.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materiales/texturas/suelo_n.png"
-dest_files=["res://.godot/imported/suelo_n.png-53629c25614956659b4d269cc308ddcd.ctex"]
+source_file="res://materiales/texturas/corte.png"
+dest_files=["res://.godot/imported/corte.png-82cbc652d6527b354a9210e008f6eb60.ctex"]
 
 [params]
 

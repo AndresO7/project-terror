@@ -37,7 +37,8 @@ const TABLA := {
 	"vidrio": {"emision": "#ffb65a", "emision_fuerza": 1.1, "rugosidad": 0.98, "grano_fuerza": 0.0},
 	"brasa": {"emision": "#ff4a14", "emision_fuerza": 2.4, "emision_grano": 1.0, "rugosidad": 1.0},
 	"faro": {"rugosidad": 0.2, "especular": 0.6},
-	"lona": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.3, "grano_fuerza": 0.3, "grano_tam": 1.2},
+	"lona": {"textura": "lona", "tinte": Color(1.5, 1.5, 1.5), "grano_fuerza": 0.12, "grano_tam": 1.2},
+	"corte": {"textura": "corte", "rugosidad": 0.95, "grano_fuerza": 0.0},
 	"tela_hamaca": {"tejido": "tejido", "tejido_tam": 0.06, "tejido_fuerza": 0.6},
 	"almohada": {"tejido": "tejido", "tejido_tam": 0.02, "tejido_fuerza": 0.2, "grano_fuerza": 0.15},
 	"plastico": {"rugosidad": 0.18, "especular": 0.6, "grano_fuerza": 0.2, "grano_tam": 0.8},
@@ -104,7 +105,7 @@ static func crear(nombre: String, extra := {}) -> ShaderMaterial:
 
 
 static func _poner(m: ShaderMaterial, k: String, val: Variant) -> void:
-	if k in ["textura", "normal_uv", "patron", "tejido"] and val is String:
+	if k in ["textura", "patron", "tejido"] and val is String:
 		m.set_shader_parameter(k, tex(val))
 	elif k in ["tinte", "emision", "franja_color"] and val is String:
 		m.set_shader_parameter(k, Color(val))

@@ -1,4 +1,4 @@
-"""Texturas del entorno, dibujadas con numpy y PIL. Todas se repiten sin costura salvo las de recorte."""
+"""Texturas de ropa y objetos, y las herramientas para dibujarlas (numpy y PIL). El bosque y la carretera: texturas_ps2.py."""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -52,69 +52,6 @@ def repetido(dr_fn, n, m):
     for dx in (-n, 0, n):
         for dy in (-n, 0, n):
             dr_fn(dx, dy)
-
-
-def suelo():
-    """Alfombra de agujas, ramitas y hojas de arce."""
-    n = 1024
-    rng = np.random.default_rng(5)
-    base = ruido(n, 6, 1)[..., None] * (hexa("#6b4d2c") - hexa("#33251a")) + hexa("#33251a")
-    im = Image.fromarray(base.astype(np.uint8)); dr = ImageDraw.Draw(im)
-    alto = Image.new("L", (n, n), 60); da = ImageDraw.Draw(alto)
-    tonos = [hexa(c) for c in ("#8a6234", "#a57a42", "#6d4a28", "#59401f", "#b08a50", "#4a3420", "#7a6a3a")]
-    for i in range(5200):
-        x, y = rng.random(2) * n; a = rng.random() * np.pi; L = rng.uniform(10, 34)
-        c = tuple((tonos[rng.integers(7)] * rng.uniform(0.7, 1.15)).clip(0, 255).astype(int)); w = int(rng.integers(1, 4))
-        h = int(80 + 150 * i / 5200)
-        dx, dy = np.cos(a) * L, np.sin(a) * L
-        for ox in (-n, 0, n):
-            for oy in (-n, 0, n):
-                if -40 < x + ox < n + 40 and -40 < y + oy < n + 40:
-                    dr.line((x + ox, y + oy, x + ox + dx, y + oy + dy), fill=c, width=w)
-                    da.line((x + ox, y + oy, x + ox + dx, y + oy + dy), fill=h, width=w)
-    hoja = [hexa(c) for c in ("#a8702c", "#8a5424", "#b98a3c", "#6f4a24")]
-    for i in range(70):
-        x, y = rng.random(2) * n; r = rng.uniform(16, 34); a0 = rng.random() * 6.28
-        pts = []
-        for k in range(20):
-            t = k / 20 * 2 * np.pi
-            rr = r * (0.55 + 0.45 * abs(np.cos(t * 2.5))) * rng.uniform(0.85, 1.1)
-            pts.append((np.cos(t + a0) * rr, np.sin(t + a0) * rr))
-        c = tuple((hoja[rng.integers(4)] * rng.uniform(0.6, 1.0)).astype(int))
-        for ox in (-n, 0, n):
-            for oy in (-n, 0, n):
-                q = [(x + ox + a, y + oy + b) for a, b in pts]
-                dr.polygon(q, fill=c); da.polygon(q, fill=int(rng.integers(150, 230)))
-                for k in range(0, 20, 4):
-                    dr.line((x + ox, y + oy, *q[k]), fill=tuple(int(v * 0.6) for v in c), width=1)
-    guarda("suelo", im)
-    guarda("suelo_n", normal(gaussian_filter(np.array(alto, float) / 255, 0.8, mode="wrap"), 3.2))
-
-
-def musgo():
-    n = 512
-    h = ruido(n, 10, 3, 5); f = ruido(n, 60, 9, 3)
-    c = hexa("#3c4a1c") + (hexa("#7f8a35") - hexa("#3c4a1c")) * (h * 0.6 + f * 0.5)[..., None]
-    c += (f[..., None] > 0.72) * np.array([22, 24, 6])
-    guarda("musgo", c)
-    guarda("musgo_n", normal(gaussian_filter(h * 0.7 + f * 0.5, 0.7, mode="wrap"), 6))
-
-
-def corteza():
-    """Corteza de abeto de Douglas: placas verticales y surcos hondos."""
-    n = 1024
-    def cresta(cx, s):
-        r = ruido(n, 3, s, 3, ax=cx)
-        return 1 - np.abs(r * 2 - 1)
-    a, b = cresta(5, 2), cresta(9, 7)
-    h = np.clip(1.25 * a ** 0.7 - 0.55 * b ** 4, 0, 1)
-    g = ruido(n, 24, 11, 4, ax=3)
-    h = np.clip(h * 0.85 + g * 0.22, 0, 1)
-    sur = np.clip((h - 0.32) / 0.5, 0, 1)
-    c = hexa("#2a1e17") + (hexa("#8c7058") - hexa("#2a1e17")) * sur[..., None]
-    c = c * (0.82 + 0.3 * g[..., None]) + ruido(n, 5, 21)[..., None] * np.array([6, 9, 2])
-    guarda("corteza", c)
-    guarda("corteza_n", normal(gaussian_filter(h, 1.2, mode="wrap"), 9))
 
 
 def madera():
@@ -207,65 +144,6 @@ def estampados():
     mosaico("cohetes", cohetes)
 
 
-def recortes():
-    """Con transparencia: rama de abeto, fronda de helecho, hoja de arce, pasto."""
-    rng = np.random.default_rng(9)
-    S = 2
-    # rama de abeto (base abajo al centro)
-    im = Image.new("RGBA", (512 * S, 512 * S), (52, 62, 34, 0)); d = ImageDraw.Draw(im)
-    def ramita(x, y, a, L, w, prof):
-        n = int(L / (5 * S)); px, py = x, y
-        for i in range(n):
-            t = i / n
-            a2 = a + 0.10 * np.sin(t * 5 + prof)
-            qx, qy = px + np.cos(a2) * L / n, py - np.sin(a2) * L / n
-            d.line((px, py, qx, qy), fill="#4a3826", width=max(1, int(w * (1 - t) + 1)))
-            for sg in (-1, 1):
-                b = a2 + sg * rng.uniform(0.7, 1.15); l = 17 * S * (1 - 0.45 * t) * rng.uniform(0.7, 1.1)
-                c = [hexa("#3f4d24"), hexa("#55632d"), hexa("#6d7637"), hexa("#2f3a1e")][rng.integers(4)]
-                d.line((px, py, px + np.cos(b) * l, py - np.sin(b) * l), fill=tuple(c.astype(int)), width=int(1.7 * S))
-            if prof == 0 and i % 5 == 2 and t < 0.9:
-                for sg in (-1, 1):
-                    ramita(px, py, a2 + sg * rng.uniform(0.6, 0.95), L * 0.42 * (1 - t * 0.75), w * 0.5, 1)
-            px, py = qx, qy
-    ramita(256 * S, 508 * S, np.pi / 2, 480 * S, 9 * S, 0)
-    guarda("rama_abeto", im.resize((512, 512), Image.LANCZOS))
-    # fronda de helecho
-    im = Image.new("RGBA", (256 * S, 1024 * S), (62, 78, 34, 0)); d = ImageDraw.Draw(im)
-    for i in range(62):
-        t = i / 62; y = (1015 - 1000 * t) * S; L = 118 * S * np.sin(np.pi * min(1, 0.14 + t * 0.93)) ** 0.75
-        for sg in (-1, 1):
-            c = (hexa("#46591f") * (1 - t) + hexa("#76853a") * t) * rng.uniform(0.8, 1.12)
-            x0 = 128 * S; ex, ey = x0 + sg * L, y - 26 * S - L * 0.12; w = 8.5 * S
-            d.polygon([(x0, y - w), (x0 + sg * L * 0.55, (y + ey) / 2 - w * 0.9), (ex, ey), (x0 + sg * L * 0.55, (y + ey) / 2 + w * 0.8), (x0, y + w)],
-                      fill=tuple(c.clip(0, 255).astype(int)))
-            d.line((x0, y, ex, ey), fill=(48, 58, 26), width=S)
-    d.line((128 * S, 1020 * S, 128 * S, 18 * S), fill="#5a4a28", width=5 * S)
-    guarda("helecho", im.resize((256, 1024), Image.LANCZOS))
-    # hojas de arce, 4 en una lámina
-    im = Image.new("RGBA", (512 * S, 512 * S), (120, 80, 36, 0)); d = ImageDraw.Draw(im)
-    for j, (cx, cy) in enumerate(((128, 128), (384, 128), (128, 384), (384, 384))):
-        c = [hexa("#b07a30"), hexa("#8a5626"), hexa("#c09a48"), hexa("#6d4a26")][j]
-        cx, cy = cx * S, (cy + 18) * S; R = 112 * S; pts = []
-        lob = [(-2.35, 0.55), (-1.95, 0.42), (-1.62, 0.88), (-1.2, 0.46), (-0.86, 0.95), (-0.55, 0.52), (-0.2, 0.62), (0.0, 1.02), (0.2, 0.62), (0.55, 0.52), (0.86, 0.95), (1.2, 0.46), (1.62, 0.88), (1.95, 0.42), (2.35, 0.55), (3.14, 0.18)]
-        for a, r in lob:
-            r *= rng.uniform(0.92, 1.05); pts.append((cx + np.sin(a) * R * r, cy - np.cos(a) * R * r))
-        d.polygon(pts, fill=tuple(c.astype(int)))
-        for a, r in lob:
-            if r > 0.8:
-                d.line((cx, cy, cx + np.sin(a) * R * r * 0.9, cy - np.cos(a) * R * r * 0.9), fill=tuple((c * 0.55).astype(int)), width=3 * S)
-        d.line((cx, cy, cx + 6 * S, cy + R * 0.62), fill=tuple((c * 0.6).astype(int)), width=4 * S)
-    guarda("hojas", im.resize((512, 512), Image.LANCZOS))
-    # mata de pasto seco
-    im = Image.new("RGBA", (256 * S, 256 * S), (110, 100, 50, 0)); d = ImageDraw.Draw(im)
-    for i in range(70):
-        x = rng.normal(128, 26) * S; a = rng.normal(0, 0.38); L = rng.uniform(90, 235) * S
-        c = tuple((hexa("#8a7a3a") * rng.uniform(0.6, 1.15)).clip(0, 255).astype(int))
-        q = [(x, 256 * S), (x + np.sin(a) * L * .5, 256 * S - L * .55), (x + np.sin(a * 1.7) * L, 256 * S - np.cos(a * 1.7) * L)]
-        d.line(q, fill=c, width=3 * S, joint="curve")
-    guarda("pasto", im.resize((256, 256), Image.LANCZOS))
-
-
 if __name__ == "__main__":
-    for f in (suelo, musgo, corteza, madera, carton, grano, tejido, patitos, estampados, recortes):
+    for f in (madera, carton, grano, tejido, patitos, estampados):
         f()

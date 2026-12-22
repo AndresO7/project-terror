@@ -42,5 +42,5 @@ void fragment() {
 	ALBEDO = a * (1.0 - cuanto);
 	EMISSION = r * cuanto;
 	ROUGHNESS = mix(mix(1.0, 0.62, hum), 0.12, ch);
-	SPECULAR = mix(0.12 + 0.2 * hum, 0.5, ch);
+	SPECULAR = mix(0.12 + 0.2 * hum, 0.28, ch);
 }

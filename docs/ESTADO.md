@@ -9,7 +9,7 @@
 | 0. Herramientas | Hecho | `instalar-nube.sh` corrido varias veces: la primera tarda unos 20 s, las demás 1 s |
 | 1. El contorno se lee | Hecho | Planos 04 y 11 abiertos con el estilo nuevo: se distinguen rodilla, mano y meñique |
 | 2. Demo entera | Hecho | El autopiloto completa las ocho escenas: 0 errores, 0 reglas rotas, 12,0 min de juego |
-| 3. Modelos, luz y sonido | Hecho, sonido sin oír | Los doce planos en `capturas/`, a 1920×1080, mirados uno por uno contra el storyboard |
+| 3. Modelos, luz y sonido | Hecho, sonido sin oír | Los doce planos en `capturas/`, a 1920×1080, mirados uno por uno contra el storyboard; `carretera.png` y `tienda.png` son fotos extra |
 | 4. Entrega | Hecho, sin abrir en Windows | GitHub Actions exporta y deja `demo-windows`; el `.exe` no se ha abierto en un PC |
 
 Versiones: Godot 4.8 estable, Blender 5.3.1 (como `bpy`), Python 3.13.
@@ -33,7 +33,7 @@ El autor pidió *low poly* de PlayStation 2 y más mundo: casas, letreros, suelo
 - **Los hongos brotan al levantarse.** El autopiloto mira el juego diez veces por segundo y falla si hay hongos crecidos donde alguien sigue acostado (salvo la escena 7 y lo que queda de ella en la 8). Se comprobó que la prueba sirve: en una copia con el error puesto a propósito, falla.
 - **Los dos silencios.** El autopiloto mide el volumen de los ambientes. En el claro se cortan en 0,68 s y en el plano 11 en 0,58 s. Los dos duran más de 20 s.
 - **Textos.** `python3 pruebas/verificar_textos.py` compara el guion con `datos/dialogos.json` letra por letra: están los 36. Tres textos del juego no están en el guion: el aviso de los hongos (viene del diseño técnico), «A pino.» (olor de la piña) y la etiqueta «EL DE LA HAMACA».
-- **El único blanco puro son los hongos.** Se contaron los píxeles casi blancos (235 o más en los tres canales) de los doce planos: solo aparecen en los planos 04, 05, 07, 10 y 11, los que tienen hongos blancos. En Opciones había un texto en blanco; ya es crema. No se midió la demo entera, solo los planos y el menú.
+- **El único blanco puro son los hongos.** Se contaron los píxeles casi blancos (235 o más en los tres canales) de los doce planos: solo aparecen en los planos 04, 05, 07, 10 y 11, los que tienen hongos blancos. En Opciones había un texto en blanco; ya es crema. El filtro de pantalla recorta a crema todo lo que no son hongos, así que en el resto de la demo debería cumplirse igual, pero solo se midieron los planos y el menú.
 - **Los doce planos.** Se abrieron todos con el estilo nuevo. El 11 y el 12 también en recorte vertical. La prueba de los dos segundos con alguien que no haya jugado **no se ha hecho**.
 - **Menú, opciones, pausa y pantalla final.** Fotografiados con `--pantalla=menu|opciones|pausa|final`. Las tildes, «ñ», «¿» y «¡» salen bien.
 - **Exportación.** GitHub Actions genera la versión de Windows en cada subida. El `.exe` no se abrió: esta máquina es Linux.

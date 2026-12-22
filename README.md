@@ -7,7 +7,7 @@ Juego de terror en primera persona, con humor, sobre recolectores de hongos en l
 | | |
 | --- | --- |
 | ![Plano 5](capturas/plano-05.png) | ![Plano 9](capturas/plano-09.png) |
-| ![La carretera de noche](capturas/carretera.png) | ![Plano 8](capturas/plano-08.png) |
+| ![La carretera al anochecer](capturas/carretera.png) | ![Plano 8](capturas/plano-08.png) |
 
 ## Jugar la demo en Windows
 

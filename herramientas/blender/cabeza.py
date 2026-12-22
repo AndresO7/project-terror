@@ -240,7 +240,7 @@ def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
     return malla(nombre, vs, fs, material("ojo", "#ffffff", 0.25, vertice=True), np.array(cs))
 
 
-def pelo(nombre, color="#5b4636", largo=0.10, volumen=1.0, flequillo=False, entradas=0.0, semilla=3, triangulos=5000, cola=False):
+def pelo(nombre, color="#5b4636", largo=0.10, volumen=1.0, flequillo=False, entradas=0.0, semilla=3, triangulos=5000, cola=False, calva=0.0, ruleros=False):
     """Casco de pelo con mechones."""
     c = Campo(0.0042, k=0.014)
     base_, osc = srgb(color), srgb(color) * 0.55
@@ -258,6 +258,13 @@ def pelo(nombre, color="#5b4636", largo=0.10, volumen=1.0, flequillo=False, entr
             p2 = p1 + v(-d[0] * 0.010 * rng.uniform(0, 2), d[1] * -0.004, -L * 0.6) + rng.normal(size=3) * 0.006
             t = rng.uniform(0.75, 1.1)
             c.cadena([p0, p1, p2], [0.013 * volumen, 0.012 * volumen, 0.004], color=base_ * t, k=0.007)
+    if calva:
+        c.elipsoide(v(0, 0.012, 0.125), v(0.088, 0.125, 0.092 * calva), k=0.012, modo="resta", color=None)
+    if ruleros:
+        for fila, (y, zz) in enumerate(((0.055, 0.105), (0.015, 0.137), (-0.035, 0.142), (-0.082, 0.112))):
+            for x in (-0.052, 0.0, 0.052):
+                q = v(x, y, zz - 0.32 * abs(x))
+                c.capsula(q - v(0.021, 0, 0.004 * np.sign(x)), q + v(0.021, 0, -0.004 * np.sign(x)), 0.0165, color=srgb("#a86a78"), k=0.003)
     if cola:
         c.cadena([v(0, -0.10, 0.05), v(0, -0.135, 0.01), v(0.01, -0.125, -0.09)], [0.022, 0.026, 0.008], color=base_, k=0.012)
     c.deformar(lambda p: 0.0022 * np.sin(np.arctan2(p[:, 0], p[:, 1] + 0.02) * 46 + 3 * ruido3(p, 0.05, semilla)))

@@ -82,7 +82,7 @@ void fragment() {
 	c *= mix(tinte_sombra * 1.9, tinte_luz, smoothstep(0.02, 0.45, L));
 
 	// --- trama
-	float oscuro = 1.0 - smoothstep(0.0, 0.34, sqrt(max(L, 0.0)) * 0.62);
+	float oscuro = 1.0 - smoothstep(0.012, 0.30, sqrt(max(L, 0.0)) * 0.66);
 	float tinta = 0.0;
 	if (!cielo) {
 		vec3 rayo = pm - CAMERA_POSITION_WORLD;
@@ -99,7 +99,9 @@ void fragment() {
 		rn = sign(rn) * max(abs(rn), 0.12);
 		vec3 gx = (dx - rayo * dot(dx, nm) / rn) * ang;
 		vec3 gy = (dy - rayo * dot(dy, nm) / rn) * ang;
-		float tiembla = (ruido(q * 26.0) - 0.5) * 0.008 + (ruido(q * 90.0 + 7.0) - 0.5) * 0.0016;
+		float gr = ang * 2.2;   // el temblor crece con la distancia, igual que la trama
+		float tiembla = (ruido(q * 9.0) - 0.5) * (0.022 + gr * 2.0) + (ruido(q * 34.0 + 7.0) - 0.5) * (0.0045 + gr * 0.6);
+		float pulso = mix(0.72, 1.22, ruido(q * 14.0 + 51.0));   // la pluma aprieta y afloja
 		float gana[3] = {
 			smoothstep(0.10, 0.75, oscuro) * 0.62,
 			smoothstep(0.52, 0.95, oscuro) * 0.60,
@@ -109,7 +111,7 @@ void fragment() {
 			vec2 dir = vec2(cos(ang_l[k]), sin(ang_l[k]));
 			vec3 dm = e1 * dir.x + e2 * dir.y;
 			float wpp = max(length(vec2(dot(gx, dm), dot(gy, dm))), ang * 0.5);
-			float t = lineas(dot(q, dir) + tiembla, wpp, gana[k]);
+			float t = lineas(dot(q, dir) + tiembla * (k == 1 ? -1.0 : 1.0), wpp, gana[k] * pulso);
 			tinta = max(tinta, t);
 		}
 		tinta = max(tinta, smoothstep(0.93, 1.0, oscuro) * 0.85);
@@ -141,7 +143,7 @@ void fragment() {
 	}
 
 	// entre línea y línea queda el color, un poco levantado para compensar
-	vec3 papel = c * (1.0 + 0.55 * oscuro) + vec3(0.010, 0.012, 0.015) * brillo;
+	vec3 papel = c * (1.0 + 0.65 * oscuro) + vec3(0.0030, 0.0038, 0.0052) * brillo;
 	vec3 fin = mix(papel, min(tinta_color * 0.35, papel), max(tinta * trama_fuerza, borde));
 	fin *= brillo;
 	// nada es blanco puro salvo los hongos, que se dibujan después de este paso

@@ -1,0 +1,138 @@
+class_name Materiales
+## Cambia los materiales simples de los .glb por los del juego, según su nombre.
+
+const T := "res://materiales/texturas/"
+const TABLA := {
+	"piel": {"rugosidad": 0.72, "grano_fuerza": 0.10, "grano_tam": 0.12},
+	"ojo": {"rugosidad": 0.25, "grano_fuerza": 0.0, "especular": 0.5},
+	"pelo": {"rugosidad": 0.92, "grano_fuerza": 0.2, "grano_tam": 0.08},
+	"pelo_barba": {"rugosidad": 0.92, "grano_fuerza": 0.2, "grano_tam": 0.08},
+	"gorra": {"tejido": "tejido", "tejido_tam": 0.04, "tejido_fuerza": 0.3},
+	"lana_gorro": {"tejido": "tejido", "tejido_tam": 0.10, "tejido_fuerza": 0.85, "rugosidad": 0.93},
+	"lana_chompa": {"tejido": "tejido", "tejido_tam": 0.13, "tejido_fuerza": 0.85, "rugosidad": 0.93},
+	"mezclilla": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.35, "grano_tam": 0.25},
+	"medias": {"tejido": "tejido", "tejido_tam": 0.05, "tejido_fuerza": 0.6},
+	"cuero": {"rugosidad": 0.6, "grano_fuerza": 0.3, "grano_tam": 0.15},
+	"pijama_patitos": {"patron": "patitos", "patron_tam": 0.25, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
+	"pijama_rayas": {"patron": "rayas", "patron_tam": 0.24, "patron_fuerza": 0.9, "grano_fuerza": 0.1},
+	"pijama_lunares": {"patron": "lunares", "patron_tam": 0.22, "patron_fuerza": 0.95, "grano_fuerza": 0.1},
+	"pijama_cuadros": {"patron": "cuadros", "patron_tam": 0.26, "patron_fuerza": 0.8, "grano_fuerza": 0.1},
+	"pijama_ovejas": {"patron": "ovejas", "patron_tam": 0.30, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
+	"pijama_cohetes": {"patron": "cohetes", "patron_tam": 0.32, "patron_fuerza": 1.0, "grano_fuerza": 0.1},
+	"calzon_largo": {"tejido": "tejido", "tejido_tam": 0.05, "tejido_fuerza": 0.6},
+	"franela": {"tinte": "#6d7548", "patron": "cuadros", "patron_tam": 0.13, "patron_fuerza": 0.75, "tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.25},
+	"franela_roja": {"patron": "rayas", "patron_tam": 0.20, "patron_fuerza": 0.6, "grano_fuerza": 0.1},
+	"corteza": {"textura": "corteza", "normal_uv": "corteza_n", "normal_fuerza": 1.0, "rugosidad": 0.95, "grano_fuerza": 0.25, "grano_tam": 3.0},
+	"corteza_musgo": {"textura": "corteza", "normal_uv": "corteza_n", "normal_fuerza": 1.0, "rugosidad": 0.95, "musgo": 1.0, "grano_tam": 2.0},
+	"madera": {"textura_tri": true, "tejido": "madera", "tejido_tam": 0.9, "tejido_fuerza": 0.7},
+	"madera_rota": {"tejido": "madera", "tejido_tam": 0.5, "tejido_fuerza": 0.6},
+	"rama_seca": {"rugosidad": 0.98},
+	"pintura_auto": {"rugosidad": 0.32, "especular": 0.5, "grano_fuerza": 0.06, "grano_tam": 1.5},
+	"caucho": {"rugosidad": 0.8},
+	"esmalte": {"rugosidad": 0.35, "especular": 0.5, "grano_fuerza": 0.10, "grano_tam": 0.12},
+	"metal": {"rugosidad": 0.35, "especular": 0.6, "grano_fuerza": 0.12, "grano_tam": 0.1},
+	"luz_gas": {"emision": "#ffc870", "emision_fuerza": 5.0, "rugosidad": 0.98, "grano_fuerza": 0.0},
+	"vidrio": {"emision": "#ffb65a", "emision_fuerza": 1.1, "rugosidad": 0.98, "grano_fuerza": 0.0},
+	"brasa": {"emision": "#ff5a1c", "emision_fuerza": 2.6, "rugosidad": 1.0},
+	"faro": {"rugosidad": 0.2, "especular": 0.6},
+	"lona": {"tejido": "tejido", "tejido_tam": 0.03, "tejido_fuerza": 0.3, "grano_fuerza": 0.3, "grano_tam": 1.2},
+	"tela_hamaca": {"tejido": "tejido", "tejido_tam": 0.06, "tejido_fuerza": 0.6},
+	"almohada": {"tejido": "tejido", "tejido_tam": 0.02, "tejido_fuerza": 0.2, "grano_fuerza": 0.15},
+	"plastico": {"rugosidad": 0.18, "especular": 0.6, "grano_fuerza": 0.2, "grano_tam": 0.8},
+	"plastico_reloj": {"rugosidad": 0.4, "grano_fuerza": 0.05},
+	"carton": {"textura": "carton", "grano_fuerza": 0.15},
+	"cafe": {"rugosidad": 0.12, "especular": 0.7, "grano_fuerza": 0.0},
+	"agujas": {"rugosidad": 1.0},
+	"piedra": {"rugosidad": 0.92, "grano_fuerza": 0.45, "grano_tam": 0.5, "musgo": 0.6},
+	"mimbre": {"rugosidad": 0.9, "grano_fuerza": 0.3, "grano_tam": 0.1},
+}
+const FOLLAJE := {
+	"rama_abeto": {"textura": "rama_abeto", "mece": 0.045, "alto_mece": 9.0, "deja_pasar": 0.5},
+	"helecho": {"textura": "helecho", "mece": 0.035, "alto_mece": 0.5, "deja_pasar": 0.8},
+	"hojas": {"textura": "hojas", "mece": 0.0, "deja_pasar": 0.4},
+	"pasto": {"textura": "pasto", "mece": 0.05, "alto_mece": 0.4, "deja_pasar": 0.7},
+}
+static var _cache := {}
+
+
+static func tex(nombre: String) -> Texture2D:
+	return load(T + nombre + ".png")
+
+
+static func crear(nombre: String, extra := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	var d: Dictionary
+	if FOLLAJE.has(nombre):
+		m.shader = load("res://materiales/follaje.gdshader")
+		d = FOLLAJE[nombre]
+	else:
+		m.shader = load("res://materiales/solido.gdshader")
+		m.set_shader_parameter("grano", tex("grano"))
+		m.set_shader_parameter("musgo_tex", tex("musgo"))
+		d = TABLA.get(nombre, {})
+	for k in d:
+		_poner(m, k, d[k])
+	for k in extra:
+		_poner(m, k, extra[k])
+	return m
+
+
+static func _poner(m: ShaderMaterial, k: String, val: Variant) -> void:
+	if k in ["textura", "normal_uv", "patron", "tejido"] and val is String:
+		m.set_shader_parameter(k, tex(val))
+	elif k in ["tinte", "emision"] and val is String:
+		m.set_shader_parameter(k, Color(val))
+	else:
+		m.set_shader_parameter(k, val)
+
+
+static func de(original: Material) -> Material:
+	if original == null:
+		return crear("piedra")
+	var n := original.resource_name
+	if n.begins_with("hongo"):
+		return Contorno.material_hongo()
+	if _cache.has(n):
+		return _cache[n]
+	var m: ShaderMaterial
+	if n.begins_with("cara_"):
+		m = crear("piel", {"textura": (original as BaseMaterial3D).albedo_texture, "grano_fuerza": 0.0, "rugosidad": 0.70})
+	else:
+		m = crear(n)
+	_cache[n] = m
+	return m
+
+
+## Recorre un modelo importado y le pone los materiales del juego.
+static func vestir(nodo: Node) -> Node:
+	for hijo in nodo.find_children("*", "MeshInstance3D", true, false):
+		var mi := hijo as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, de(mi.mesh.surface_get_material(i)))
+	return nodo
+
+
+static func modelo(nombre: String) -> Node3D:
+	var n: Node3D = (load("res://modelos/%s.glb" % nombre) as PackedScene).instantiate()
+	return vestir(n) as Node3D
+
+
+## Un solo nodo de un .glb con varios objetos (cocina, hongos, plantas, telas).
+static func pieza(archivo: String, nombre: String) -> Node3D:
+	var t: Node = (load("res://modelos/%s.glb" % archivo) as PackedScene).instantiate()
+	var n: Node3D = t.find_child(nombre, true, false)
+	n.owner = null
+	n.get_parent().remove_child(n)
+	t.free()
+	n.position = Vector3.ZERO
+	if n is MeshInstance3D:
+		for i in n.mesh.get_surface_count():
+			n.set_surface_override_material(i, de(n.mesh.surface_get_material(i)))
+	return vestir(n) as Node3D
+
+
+static func malla(archivo: String, nombre: String) -> Mesh:
+	var t: Node = (load("res://modelos/%s.glb" % archivo) as PackedScene).instantiate()
+	var m: Mesh = (t.find_child(nombre, true, false) as MeshInstance3D).mesh
+	t.free()
+	return m

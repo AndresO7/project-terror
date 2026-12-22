@@ -1,0 +1,88 @@
+// Material común: color por vértice, textura opcional, estampado y tejido por triplanar en espacio del objeto.
+shader_type spatial;
+render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
+
+uniform vec3 tinte : source_color = vec3(1.0);
+uniform sampler2D textura : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_uv : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float normal_fuerza = 0.0;
+uniform sampler2D patron : source_color, hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float patron_tam = 0.26;
+uniform float patron_fuerza = 0.0;
+uniform sampler2D tejido : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float tejido_tam = 0.08;
+uniform float tejido_fuerza = 0.0;
+uniform sampler2D grano : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float grano_tam = 0.5;
+uniform float grano_fuerza = 0.25;
+uniform sampler2D musgo_tex : source_color, hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform float musgo = 0.0;
+uniform float rugosidad = 0.85;
+uniform float especular = 0.25;
+uniform vec3 emision : source_color = vec3(0.0);
+uniform float emision_fuerza = 0.0;
+uniform float respira = 0.0;       // amplitud en metros
+uniform vec3 respira_centro = vec3(0.0);
+uniform float respira_radio = 0.3;
+
+varying vec3 op;
+varying vec3 on;
+
+void vertex() {
+	op = VERTEX;
+	on = NORMAL;
+	if (respira > 0.0) {
+		float w = exp(-pow(length(VERTEX - respira_centro) / respira_radio, 2.0));
+		float t = sin(TIME * 1.35);
+		VERTEX += NORMAL * respira * w * (t + 0.25 * sin(TIME * 2.7));
+	}
+}
+
+vec4 tri(sampler2D t, vec3 p, vec3 n, float tam) {
+	vec3 b = pow(abs(n), vec3(8.0));
+	b /= b.x + b.y + b.z;
+	p /= tam;
+	return texture(t, vec2(p.z * sign(n.x), -p.y)) * b.x
+		+ texture(t, vec2(p.x, p.z)) * b.y
+		+ texture(t, vec2(p.x * sign(n.z), -p.y)) * b.z;
+}
+
+vec4 tri_color(sampler2D t, vec3 p, vec3 n, float tam) {
+	vec3 b = pow(abs(n), vec3(8.0));
+	b /= b.x + b.y + b.z;
+	p /= tam;
+	return texture(t, vec2(p.z * sign(n.x), -p.y)) * b.x
+		+ texture(t, vec2(p.x, p.z)) * b.y
+		+ texture(t, vec2(p.x * sign(n.z), -p.y)) * b.z;
+}
+
+void fragment() {
+	vec3 n = normalize(on);
+	vec3 c = tinte * COLOR.rgb * texture(textura, UV).rgb;
+	if (grano_fuerza > 0.0) {
+		vec4 g = tri(grano, op, n, grano_tam);
+		c *= 1.0 + (g.r * 0.65 + g.g * 0.35 - 0.5) * 2.0 * grano_fuerza;
+	}
+	if (tejido_fuerza > 0.0) {
+		c *= mix(1.0, tri(tejido, op, n, tejido_tam).r * 1.18, tejido_fuerza);
+	}
+	if (patron_fuerza > 0.0) {
+		vec4 q = tri_color(patron, op, n, patron_tam);
+		c = mix(c, q.rgb / max(q.a, 0.02) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(COLOR.rgb, vec3(0.6)))), smoothstep(0.25, 0.75, q.a) * patron_fuerza);
+	}
+	vec3 nm = FRONT_FACING ? NORMAL : -NORMAL;
+	if (normal_fuerza > 0.0) {
+		NORMAL_MAP = texture(normal_uv, UV).rgb;
+		NORMAL_MAP_DEPTH = normal_fuerza;
+	}
+	if (musgo > 0.0) {
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(nm, 0.0)).xyz);
+		float m = smoothstep(0.35, 0.8, wn.y + (texture(grano, op.xz * 0.9).r - 0.5) * 0.9) * musgo;
+		c = mix(c, texture(musgo_tex, op.xz * 0.9).rgb, m);
+	}
+	NORMAL = nm;
+	ALBEDO = c;
+	ROUGHNESS = rugosidad;
+	SPECULAR = especular;
+	EMISSION = emision * emision_fuerza;
+}

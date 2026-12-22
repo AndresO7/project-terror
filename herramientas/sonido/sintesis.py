@@ -690,6 +690,185 @@ for _i in (1, 2, 3):
     TODOS["raspado_%d" % _i] = (lambda r: _raspado(r), 0.4, 0.0)
 
 
+# ------------------------------------------------------------ segunda parte: el soplo, la carretera, el teléfono
+@sonido(0.6, 0.0)
+def aliento(r):
+    """Dos respiraciones de once segundos: entra, sale, espera. Tan grave que parece el viento. El lazo cierra solo."""
+    u = 11.0
+    x = np.zeros(S(2 * u))
+    t = T(u)
+    curva = np.where(t < 4.2, np.sin(np.pi / 2 * np.clip(t / 4.2, 0, 1)) ** 2 * np.clip((4.6 - t) / 0.4, 0, 1), 0) * 0.55
+    sale = np.clip((t - 4.9) / 0.9, 0, 1) * np.exp(-np.clip(t - 5.8, 0, None) / 1.5)
+    for k in range(2):
+        a = banda(rosa(u, r), 55, 240) + 0.35 * banda(rosa(u, r, 0.7), 300, 760)
+        b = banda(rosa(u, r), 40, 170) + 0.22 * banda(rosa(u, r, 0.7), 240, 560)
+        q = np.sin(2 * np.pi * 31.5 * t) * 0.8 + np.sin(2 * np.pi * 47.0 * t + 1) * 0.35
+        poner(x, a * curva + b * sale * 1.5 + q * (curva * 0.3 + sale) * 0.9, k * u)
+    return x
+
+
+@sonido(0.55, 1.5)
+def motor(r):
+    """Camioneta vieja en ralentí."""
+    d = 12.0
+    t = T(d)
+    f = 23.0 * (1 + 0.02 * (lenta(d, r, 0.8) - 0.5) + 0.012 * np.sin(2 * np.pi * 0.9 * t))
+    p = fase(f)
+    x = sum(np.sin(k * p + k * k) / k ** 0.8 * (1 if k % 4 else 1.7) for k in range(1, 16))
+    x = bajo(x, 330) * (1 + 0.22 * np.sin(p / 4))
+    x += banda(rosa(d, r), 90, 700) * 1.1 * (0.6 + 0.4 * np.clip(np.sin(p), 0, 1))
+    x += banda(rosa(d, r, 0.4), 2500, 6000) * 0.05 * np.clip(np.sin(p / 2), 0, 1) ** 3
+    return x
+
+
+@sonido(0.7)
+def se_va(r):
+    """Arranca, mete primera y se pierde por la carretera."""
+    d = 15.0
+    t = T(d)
+    f = np.interp(t, [0, 0.9, 1.0, 1.4, 2.3, 5.0, 5.4, 9.5, 10.0, 15], [9, 9, 26, 24, 27, 58, 38, 66, 44, 52])
+    p = fase(f * (1 + 0.01 * (lenta(d, r, 3) - 0.5)))
+    x = sum(np.sin(k * p + k) / k ** 0.75 for k in range(1, 18))
+    x = bajo(x, 480) + banda(rosa(d, r), 90, 900) * 1.4
+    x *= np.interp(t, [0, 0.04, 0.9, 1.05, 2.3, 5.0, 9, 15], [0, 0.5, 0.45, 1.0, 0.85, 0.8, 0.22, 0])
+    x *= np.where(t < 0.9, 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 9 * t)) * 0.7, 1)
+    g = banda(rosa(d, r, 0.4), 700, 5000) * np.interp(t, [0, 2.4, 3.2, 6, 11], [0, 0, 1, 0.5, 0])
+    return x + g * 0.8
+
+
+def _telefono(x):
+    return banda(np.tanh(x * 1.6), 340, 3200, 3)
+
+
+@sonido(0.5)
+def descolgar(r):
+    x = np.zeros(S(1.9))
+    poner(x, grano(0.05, 500, 4000, r, 0.010), 0, 1.4)
+    poner(x, grano(0.04, 900, 5000, r, 0.006), 0.12, 0.8)
+    t = T(1.35)
+    poner(x, _telefono(np.sin(2 * np.pi * 350 * t) + np.sin(2 * np.pi * 440 * t)) * 0.28 * np.clip(t / 0.02, 0, 1), 0.5)
+    return x
+
+
+@sonido(0.5)
+def colgar(r):
+    x = np.zeros(S(0.5))
+    poner(x, grano(0.07, 300, 3000, r, 0.014), 0, 1.5)
+    poner(x, np.sin(2 * np.pi * 1720 * T(0.3)) * env(0.3, 0.001, 0.06), 0.01, 0.25)
+    poner(x, grano(0.04, 700, 4000, r, 0.007), 0.10, 0.7)
+    return x
+
+
+@sonido(0.45)
+def voz_hora(r):
+    """Una voz grabada por teléfono: se le entiende la música, no las palabras."""
+    x = np.zeros(S(3.4))
+    vocal = [(700, 1200, 2500), (480, 1900, 2600), (330, 2200, 2900), (500, 950, 2500), (360, 800, 2400)]
+    tt = 0.05
+    for k, (v, u, f) in enumerate(zip([0, 2, 3, 3, 1, 0, 3, 0, 4, 0, 1, 3, 4, 3], [.13, .11, .16, .12, .17, .14, .12, .15, .14, .24, .13, .13, .15, .30], [205, 210, 215, 212, 208, 206, 214, 210, 220, 236, 214, 206, 200, 182])):
+        s = formantes(glotis(np.linspace(f, f * 0.96, S(u)), u, r, 0.10), vocal[v]) * campana(u, 0.45)
+        poner(x, s / np.abs(s).max(), tt, 0.8)
+        if k % 3 == 1:
+            poner(x, grano(0.05, 1800, 5000, r, 0.02), tt - 0.03, 0.25)
+        tt += u + (0.12 if k in (3, 7) else 0.035)
+    return _telefono(x + 0.02 * blanco(3.4, r)[:len(x)])
+
+
+@sonido(0.4)
+def tono(r):
+    t = T(0.85)
+    return _telefono(np.sin(2 * np.pi * 1000 * t)) * np.clip(t / 0.006, 0, 1) * np.clip((0.80 - t) / 0.01, 0, 1)
+
+
+@sonido(0.6)
+def agua(r):
+    """Agua del lago, con las dos manos, en una cara."""
+    x = np.zeros(S(1.5))
+    poner(x, banda(rosa(0.5, r, 0.4), 500, 7000) * env(0.5, 0.02, 0.10), 0.05, 1.0)
+    for t in np.sort(r.uniform(0.05, 1.1, 60)):
+        u = r.uniform(0.02, 0.06)
+        q = T(u)
+        poner(x, np.sin(fase(r.uniform(600, 2400) * (1 + 0.6 * q / u))) * env(u, 0.001, u / 5), t, r.uniform(0.1, 0.7) * np.exp(-t / 0.45))
+    return x
+
+
+@sonido(0.4)
+def bostezo(r):
+    u = 1.7
+    t = T(u)
+    f = np.interp(t, [0, 0.5, 0.9, 1.7], [230, 285, 270, 165])
+    a, b = formantes(glotis(f, u, r, 0.35), (560, 1050, 2500)), formantes(glotis(f, u, r, 0.35), (820, 1250, 2700))
+    m = np.clip(np.sin(np.pi * t / u), 0, 1)
+    return sala((a * (1 - m) + b * m) * np.interp(t, [0, 0.35, 1.0, 1.7], [0, 0.6, 1, 0]), r, 0.4, 0.1, 2600)
+
+
+@sonido(0.55)
+def caja(r):
+    """Una caja de madera que se apoya, con hongos adentro."""
+    x = np.zeros(S(0.8))
+    poner(x, bajo(blanco(0.12, r), 260) * env(0.12, 0.002, 0.028), 0, 4)
+    poner(x, grano(0.10, 300, 2600, r, 0.02), 0, 1.2)
+    for t in r.uniform(0.03, 0.4, 14):
+        poner(x, bajo(blanco(0.05, r), 700) * env(0.05, 0.002, 0.010), t, r.uniform(0.2, 0.9) * np.exp(-t / 0.18))
+    return x
+
+
+@sonido(0.75)
+def se_acuesta(r):
+    """El bosque entero que se inclina: pasto, ramas, tela. Y después, nada."""
+    d = 7.0
+    t = T(d)
+    a = np.interp(t, [0, 2.6, 4.4, 5.2, 7.0], [0, 0.35, 1.0, 0.30, 0])
+    x = banda(rosa(d, r), 60, 380) * a ** 1.2 + banda(rosa(d, r, 0.5), 900, 6500) * a ** 2 * 0.35 * lenta(d, r, 14, 0.5, 1)
+    x += np.sin(fase(np.interp(t, [0, 4.6, 7], [34, 27, 22]))) * a * 1.1
+    for q in np.sort(r.uniform(1.0, 5.0, 40)):
+        poner(x, grano(r.uniform(0.03, 0.12), 200, 1500, r, 0.02), q, r.uniform(0.2, 1.1) * a[int(q * FS)])
+    return x
+
+
+@sonido(0.5, 2.0)
+def notas_lentas(r):
+    """Las cuatro notas de Dee, ocho veces más despacio y dos octavas abajo. No se reconocen; se sienten conocidas."""
+    d = 30.0
+    x = np.zeros(S(d))
+    for i, k in enumerate(NOTAS[:4]):
+        u = 9.0
+        f = 440 * 2 ** ((k - 24 - 69) / 12)
+        s = sum(np.sin(2 * np.pi * f * h * T(u) * (1 + 0.0007 * (h % 3)) + h) / h ** 1.9 for h in range(1, 7))
+        poner(x, s * campana(u, 1.3) + 0.10 * banda(rosa(u, r), f * 0.9, f * 2.2) * campana(u, 1.6), i * 7.0)
+    return sala(bajo(x, 420), r, 3.0, 0.6, 700)[:S(d)]
+
+
+def _paso_en(r, que):
+    x = np.zeros(S(0.40))
+    if que == "asfalto":
+        poner(x, bajo(blanco(0.07, r), 320) * env(0.07, 0.002, 0.012), 0, 2.6)
+        poner(x, grano(0.05, 1200, 6500, r, 0.010), 0.004, 0.8)
+        poner(x, banda(rosa(0.12, r, 0.3), 1800, 7000) * campana(0.12), 0.05, 0.10)
+    elif que == "musgo":
+        poner(x, bajo(blanco(0.16, r), 110) * env(0.16, 0.015, 0.045), 0, 3.4)
+        poner(x, banda(rosa(0.22, r), 250, 1500) * campana(0.22, 1.5), 0.02, 0.10)
+    elif que == "ceniza":
+        poner(x, bajo(blanco(0.10, r), 170) * env(0.10, 0.006, 0.025), 0, 2.2)
+        poner(x, banda(rosa(0.26, r, 0.4), 1500, 9000) * env(0.26, 0.02, 0.06), 0, 0.34)
+        for t in r.uniform(0, 0.18, 7):
+            poner(x, grano(0.012, 1500, 7000, r), t, r.uniform(0.3, 0.9))
+    elif que == "roca":
+        poner(x, bajo(blanco(0.05, r), 500) * env(0.05, 0.001, 0.008), 0, 2.4)
+        for t in r.uniform(0.0, 0.22, 12):
+            poner(x, grano(r.uniform(0.004, 0.02), 1300, 8000, r), t, r.uniform(0.2, 1.0) * np.exp(-t / 0.10))
+    else:                            # tablas del porche
+        poner(x, bajo(blanco(0.12, r), 220) * env(0.12, 0.002, 0.030), 0, 3.0)
+        poner(x, np.sin(fase(150 - 200 * T(0.14))) * env(0.14, 0.002, 0.035), 0, 0.6)
+        poner(x, grano(0.04, 700, 3500, r, 0.008), 0, 0.6)
+    return x
+
+
+for _q in ("asfalto", "musgo", "ceniza", "roca", "tablas"):
+    for _i in (1, 2, 3):
+        TODOS["paso_%s_%d" % (_q, _i)] = ((lambda q: lambda r: _paso_en(r, q))(_q), 0.5, 0.0)
+
+
 # ------------------------------------------------------------
 def guardar(nombre):
     fn, pico, lazo = TODOS[nombre]

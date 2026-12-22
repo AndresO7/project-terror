@@ -117,7 +117,7 @@ func pasear(puntos: Array[Vector3], cuadros := ["camina_a", "camina_b"], v := 0.
 
 
 func acostado() -> bool:
-	return pose in ["tabla", "media", "sentada", "mejor_lugar", "volante"]
+	return pose in ["tabla", "media", "sentada", "mejor_lugar", "mejor_pijama", "codo", "volante", "al_volante"]
 
 
 func _process(dt: float) -> void:

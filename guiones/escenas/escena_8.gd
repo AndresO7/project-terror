@@ -55,7 +55,18 @@ func jugar() -> void:
 	ui.velo.color.a = 1.0
 	j.levantar_reloj(false)
 	await esperar(1.6)
-	await _final()
+	if dir.hasta() > 8:      # el juego completo sigue: aquí solo va el título
+		await _titulo()
+	else:
+		await _final()
+
+
+func _titulo() -> void:
+	ui.centro.add_theme_font_size_override("font_size", 78)
+	await ui.titulo(Textos.d.titulo, 2.6, 1.2, 1.0)
+	ui.limpiar_centro()
+	await esperar(0.8)
+	Reloj.minuto_trabado = false
 
 
 func _final() -> void:

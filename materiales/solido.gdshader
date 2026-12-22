@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 
+global uniform vec2 inclina;
+uniform float se_inclina = 0.0;    // los troncos: acompañan al follaje cuando el bosque se inclina
 uniform vec3 tinte : source_color = vec3(1.0);
 uniform sampler2D textura : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D patron : source_color, hint_default_transparent, filter_linear_mipmap, repeat_enable;
@@ -43,6 +45,10 @@ void vertex() {
 		float w = exp(-pow(length(VERTEX - respira_centro) / respira_radio, 2.0));
 		float t = sin(TIME * 1.35);
 		VERTEX += NORMAL * respira * w * (t + 0.25 * sin(TIME * 2.7));
+	}
+	if (se_inclina > 0.5) {
+		float y = max(VERTEX.y, 0.0);
+		VERTEX += (vec4(inclina.x, 0.0, inclina.y, 0.0) * MODEL_MATRIX).xyz / length(MODEL_MATRIX[1].xyz) * y * (1.0 + 0.02 * y);
 	}
 }
 

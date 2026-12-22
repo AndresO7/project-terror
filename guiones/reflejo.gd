@@ -25,7 +25,12 @@ func _init() -> void:
 func usar(m: ShaderMaterial) -> void:
 	materiales.append(m)
 	m.set_shader_parameter("reflejo", get_texture())
-	m.set_shader_parameter("hay_reflejo", 1.0)
+	m.set_shader_parameter("hay_reflejo", 1.0 if Opciones.reflejos else 0.0)
+
+
+func _ready() -> void:
+	Opciones.cambio.connect(func(): encender(Opciones.reflejos))
+	encender(Opciones.reflejos)
 
 
 func encender(si: bool) -> void:

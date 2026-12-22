@@ -83,13 +83,13 @@ func _mirar_reglas(dt: float) -> void:
 	if _regla_t <= 0.0:
 		_regla_t = 0.1
 		for c: Contorno in get_tree().get_nodes_in_group("contorno"):
-			if not c.is_visible_in_tree() or not c.puntos.any(func(p): return p.crece > 0.0):
+			if not c.hay_de_pie():
 				continue
 			_vistos.get_or_add(_escena, {})[c] = true
-			if _escena >= 7:
+			if _escena in [7, 8]:
 				continue
 			for a: Actor in get_tree().get_nodes_in_group("actor"):
-				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
+				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
 					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
 			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
 				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)
@@ -114,10 +114,10 @@ func _romper(que: String) -> void:
 
 
 func _revisar_reglas() -> void:
-	for n in [3, 5, 7]:
+	for n in [3, 5, 7, 9, 11, 12]:
 		if n in completas and not _vistos.has(n):
 			_romper("escena %d: nunca se vio un contorno" % n)
-	for n in [6, 7]:
+	for n in [6, 7, 13]:
 		if n in completas:
 			print("AUTOPILOTO silencio en la escena %d: se corta en %.2f s y dura %.1f s" % [n, _corte.get(n, 0.0), _mudo.get(n, 0.0)])
 			if _mudo.get(n, 0.0) < 3.0:
@@ -146,7 +146,7 @@ func termina(n: int) -> void:
 func fin() -> void:
 	_revisar_reglas()
 	var desde := int(dir.args.get("escena", "1"))
-	var bien := completas.size() == int(dir.args.get("hasta", "8")) + 1 - desde and reg.errores.is_empty() and _rotas.is_empty()
+	var bien := completas.size() == dir.hasta() + 1 - desde and reg.errores.is_empty() and _rotas.is_empty()
 	var tot := 0.0
 	for k in duraciones:
 		tot += duraciones[k]

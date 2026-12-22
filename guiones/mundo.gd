@@ -20,6 +20,9 @@ var aire: Ambiente
 var reflejo: Reflejo
 var carretera := {}                     ## {linea, medio, y}: franja plana de asfalto
 var rng := RandomNumberGenerator.new()
+var texturas := {"suelo": "suelo", "musgo": "musgo", "tierra": "tierra", "grano": "grano"}   ## las del terreno
+var piso := "paso"                      ## cómo suenan los pasos donde no hay nada especial
+var lejos := 140.0                      ## hasta dónde dibuja la cámara
 
 
 func _init() -> void:
@@ -135,6 +138,20 @@ func empujar(pos: Vector3, r := 0.28) -> Vector3:
 	return pos
 
 
+## Sobre qué se pisa, para el sonido de los pasos.
+func suelo_de(x: float, z: float, y := 0.0) -> String:
+	var p := Vector2(x, z)
+	for q in plataformas:
+		if _altura_plataforma(q, x, z) > altura(x, z) + 0.05 and y > altura(x, z) + 0.05:
+			return "paso_tablas" if q.get("tablas", false) else "paso"
+	if not carretera.is_empty() and _dist_linea(carretera.linea, p) < carretera.medio + 0.2:
+		return "paso_asfalto"
+	for g in musgos:
+		if p.distance_to(g.c) < float(g.r) * 0.95:
+			return "paso_musgo"
+	return piso
+
+
 # ------------------------------------------------------------ construir
 func terreno(tam := 84.0, paso := 0.5, centro := Vector2.ZERO) -> MeshInstance3D:
 	var n := int(tam / paso) + 1
@@ -186,8 +203,8 @@ func terreno(tam := 84.0, paso := 0.5, centro := Vector2.ZERO) -> MeshInstance3D
 	mi.mesh = m
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://materiales/terreno.gdshader")
-	for t in ["suelo", "musgo", "tierra", "grano"]:
-		mat.set_shader_parameter(t, Materiales.tex(t))
+	for t in texturas:
+		mat.set_shader_parameter(t, Materiales.tex(texturas[t]))
 	reflejo.usar(mat)
 	mi.material_override = mat
 	add_child(mi)
@@ -394,6 +411,13 @@ func luz(nombre: String) -> void:
 ## Pasa de una luz a otra. t de 0 a 1.
 func mezclar_luz(a: String, b: String, t: float) -> void:
 	_aplicar(_mezcla(LUCES[a], LUCES[b], t))
+
+
+## Deja el aire como siempre: nada respira, nada se inclina y el agua va a la misma hora que el cielo.
+func calmar() -> void:
+	aire.respira = 0.0
+	aire.tumba = 0.0
+	aire.agua_a_otra_hora("")
 
 
 func _luces_de_noche(_n: float) -> void:

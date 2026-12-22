@@ -68,6 +68,18 @@ POSES = {
         pierna_i=((0.10, -0.97, 0.12), (0.02, -0.98, -0.16), (0.10, -0.35, 0.93)), pierna_d=((-0.10, -0.97, 0.12), (-0.02, -0.98, -0.16), (-0.10, -0.35, 0.93)),
         mano_i=((-0.1, -0.97, -0.1), (0, 0.1, -1), MANO_SUELTA), mano_d=((0.1, -0.97, -0.1), (0, 0.1, -1), MANO_SUELTA))),
     "mejor_lugar": (CALLE, POSTURAS["mejor_lugar"]),
+    "mejor_pijama": (PIJAMA, POSTURAS["mejor_lugar"]),
+    # la última noche: ya tenía un codo apoyado para levantarse
+    "codo": (PIJAMA, dict(POSTURAS["mejor_lugar"],
+        tronco=(-0.06, 0.86, 0.50), tronco2=(0.12, 0.70, 0.71), frente=(0.98, -0.10, 0.12), cabeza_mueve=(0, 0, 0),
+        cabeza=((0.10, 0.40, 0.91), (0.93, -0.36, 0.08)), hombro_i=(0.02, 0.02, 0.0),
+        brazo_i=((0.18, 0.20, -0.96), (0.93, -0.02, -0.12)), mano_i=((0.96, -0.10, -0.12), (0, 0, -1), dict(MANO_PLANA, menique=(2, 4, 3, -50))),
+        brazo_d=((0.20, -0.62, -0.76), (0.50, -0.80, -0.32)), mano_d=((0.50, -0.80, -0.30), (0.1, 0, -1), MANO_SUELTA))),
+    # la llevan del brazo, en pijama, medio dormida
+    "pijama_pie": (PIJAMA, dict(
+        pelvis=(0, 0, z0 - 0.02), tronco=(0.04, 0.05, 1), tronco2=(0.02, 0.14, 0.99), frente=(0, 1, 0), cabeza=((0.10, 0.22, 0.97), (0.06, 0.92, -0.38)), **PIE,
+        brazo_i=((-0.20, 0.06, -0.97), (0.0, 0.20, -0.98)), brazo_d=((0.26, 0.24, -0.93), (-0.30, 0.90, 0.10)),
+        mano_i=((0.04, 0.14, -0.98), (0.9, -0.2, 0.0), MANO_SUELTA), mano_d=((-0.40, 0.90, 0.0), (-0.1, 0.0, -1), dict(MANO_SUELTA, menique=(2, 4, 3, -40))))),
 }
 
 
@@ -106,6 +118,7 @@ def construir(nombre):
     ropa, pose = POSES[nombre]
     J = esqueleto(pose, ALTO)
     pj = ropa is PIJAMA
+    tendida = nombre in ("mejor_lugar", "mejor_pijama", "codo")
     fr = None if pj else pinta_franjas(franjas(J))
     de_campo("arriba", ropa_arriba(J, ANCHO, PANZA, 0.014 if not pj else 0.011, ropa["arriba"], ropa["puno"],
                                       cuello="pijama" if pj else "alto", semilla=4, pecho=PECHO, paso=0.0065, faldon=0.085 if pj else 0.05),
@@ -113,14 +126,14 @@ def construir(nombre):
     de_campo("abajo", ropa_abajo(J, ANCHO, 0.011, ropa["abajo"], ropa["abajo"], semilla=6, paso=0.007), "pijama_patitos" if pj else "mezclilla", 850, 256, costuras(J, ropa["abajo"], not pj))
     de_campo("pies", pies(J, ropa["pies"], "#4a3524" if not pj else "#8a5a3a"), "medias" if pj else "cuero", 420, 128)
     piel = srgb(CARA.piel) * v(1.0, 0.94, 0.90)
-    grande = 1.16 if nombre == "mejor_lugar" else 1.03
+    grande = 1.16 if tendida else 1.03
     for l in "id":
         D, N, dedos = pose["mano_" + l]
-        fino = nombre in ("taza", "mejor_lugar")
+        fino = nombre == "taza" or tendida
         c = Campo(0.0026 if fino else 0.0034, 0.01)
         aparte = nombre == "taza" and l == "d"
         mano(c, J["muneca_" + l], D, N, l, dedos, s=grande, color=piel, grueso=1.12,
-             menique_largo=1.35 if nombre == "mejor_lugar" and l == "i" else 1.0, unas=fino, sin=("menique",) if aparte else ())
+             menique_largo=1.35 if tendida and l == "i" else 1.0, unas=fino, sin=("menique",) if aparte else ())
         de_campo("mano_" + l, c, "piel", 1000 if fino else 520, 128, relajar=0, gasto=0.03)
         if aparte:       # el meñique, con origen en su base
             c = Campo(0.0020, 0.008)
@@ -179,10 +192,10 @@ if __name__ == "__main__":
         cuerpo = list(bpy.context.scene.objects)
         M = bpy.data.objects["cabeza"].matrix_world.copy()
         if not SIN_VISTA:
-            cabeza_completa({"tabla": "dormida", "mejor_lugar": "dormida", "taza": "sonrisa", "media": "neutra"}.get(que, "neutra"))
+            cabeza_completa({"tabla": "dormida", "mejor_lugar": "dormida", "mejor_pijama": "dormida", "codo": "susto", "pijama_pie": "dormida", "taza": "sonrisa", "media": "neutra"}.get(que, "neutra"))
             for o in bpy.context.scene.objects:
                 if o not in cuerpo and o.type == "MESH":
                     o.matrix_world = M
-            acostada = que in ("tabla", "mejor_lugar", "media", "sentada")
+            acostada = que in ("tabla", "mejor_lugar", "mejor_pijama", "codo", "media", "sentada")
             vistas = ((180, 88), (180, 35), (90, 20)) if acostada else ((0, 5), (45, 12), (180, 8))
             vista_previa("dee_" + que, vistas, tam=460, muestras=10)

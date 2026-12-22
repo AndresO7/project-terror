@@ -1,10 +1,13 @@
 class_name Director
 extends Node3D
-## Avanza por las ocho escenas. Argumentos después de «--»:
+## Avanza por las trece escenas (la demo son las primeras ocho). Argumentos después de «--»:
 ##   --escena=N      empieza en esa escena
+##   --hasta=N       termina en esa escena; --hasta=8 es la demo
 ##   --autopiloto    juega solo, acelerado, y termina con código 0 si todo se completó
 ##   --captura=NN    guarda capturas/plano-NN.png (acepta varios: 01,04,11)
 
+const TODAS := 13
+const DEMO := 8
 var ui: Interfaz
 var j: Jugador
 var escena: Escena
@@ -31,6 +34,8 @@ func _ready() -> void:
 	j.ui = ui
 	j.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(j)
+	Partida.activa = not (args.has("captura") or args.has("pantalla") or args.has("autopiloto"))
+	Opciones.cambio.connect(_resolucion)
 	if args.has("captura"):
 		_capturar.call_deferred()
 	elif args.has("pantalla"):
@@ -52,7 +57,7 @@ func _ready() -> void:
 func _resolucion() -> void:
 	var v := get_viewport()
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-	var k := maxi(1, roundi(get_window().size.y / 470.0))
+	var k := maxi(1, roundi(get_window().size.y / [940.0, 470.0, 320.0][Opciones.imagen]))
 	v.scaling_3d_scale = 1.0 / float(args.get("pixel", k))
 
 
@@ -81,9 +86,11 @@ func _menu() -> void:
 	Sonido.escenario({"viento": 0.35, "grillos": 0.3, "fogata": 0.35}, 1.0)
 	ui.mirilla(false)
 	ui.velo.color.a = 1.0
-	ui.menu_principal(func():
+	ui.menu_principal(func(n: int):
 		ui.quitar_menu()
-		jugar_desde(1))
+		if n == Partida.escena and n > 1:
+			datos.merge(Partida.datos, true)
+		jugar_desde(n))
 	await ui.fundir(0.35, 1.6)
 
 
@@ -121,6 +128,7 @@ func usar_conjunto(nombre: String) -> Mundo:
 			add_child(conjuntos[nombre])
 		actual = nombre
 	var c: Mundo = conjuntos[nombre]
+	c.calmar()
 	c.reponer()
 	return c
 
@@ -144,7 +152,11 @@ func cargar(n: int, con_velo := true) -> void:
 	e.process_mode = Node.PROCESS_MODE_PAUSABLE
 	e.mundo = usar_conjunto(e.conjunto)
 	j.mundo = e.mundo
+	j.cam.far = e.mundo.lejos
+	j.velocidad = 1.75
+	j.puede_apurar = true
 	j.parpado(0.0)
+	j.apagar_color(0.0)
 	j.pesadez = 0.0
 	j.captura_arrastre = false
 	j.reloj_arriba = false
@@ -164,28 +176,43 @@ func mudar(nombre: String) -> void:
 	escena.mundo = usar_conjunto(nombre)
 	escena.conjunto = nombre
 	j.mundo = escena.mundo
+	j.cam.far = escena.mundo.lejos
 
 
 func jugar_desde(n: int) -> void:
 	jugando = true
 	if piloto == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for i in range(clampi(n, 1, 8), int(args.get("hasta", "8")) + 1):
+	var noche := -1
+	for i in range(clampi(n, 1, TODAS), hasta() + 1):
 		await cargar(i)
+		Partida.guardar(i, datos)
 		if piloto:
 			piloto.empieza(i)
+		var k: int = Partida.noche_de(i)
+		if k != noche and i > 1 and Partida.NOCHES[k] == i:      # la primera ya tiene su fecha
+			var t: Array = Textos.d.noches[k]
+			ui.velo.color.a = 1.0
+			await ui.tarjeta(t[0], t[1])
+		noche = k
 		await escena.jugar()
 		if piloto:
 			piloto.termina(i)
 	jugando = false
+	Partida.terminar()
 	if piloto:
 		piloto.fin()
 
 
-# ------------------------------------------------------------ capturas
-const PLANOS := {1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7, 12: 8}
+## La última escena que se juega: la demo exportada (o --hasta=8) termina con el reloj.
+func hasta() -> int:
+	return clampi(int(args.get("hasta", str(DEMO if OS.has_feature("demo") else TODAS))), 1, TODAS)
 
-## --pantalla=menu|opciones|pausa|final : guarda esa pantalla en --salida
+
+# ------------------------------------------------------------ capturas
+const PLANOS := {1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7, 12: 8, 13: 9, 14: 9, 15: 10, 16: 10, 17: 11, 18: 12, 19: 13, 20: 13}
+
+## --pantalla=menu|noches|opciones|pausa|final|tarjeta : guarda esa pantalla en --salida
 func _pantalla() -> void:
 	get_window().mode = Window.MODE_WINDOWED
 	var res := String(args.get("res", "1920x1080")).split("x")
@@ -200,7 +227,20 @@ func _pantalla() -> void:
 		await get_tree().create_timer(9.0).timeout
 	else:
 		await _menu()
-		if cual == "opciones":
+		if cual == "noches":
+			Partida.llegado = 10
+			Partida.escena = 9
+			ui.menu_noches(func(_n): pass)
+		elif cual == "seguir":
+			Partida.llegado = 10
+			Partida.escena = 10
+			ui.menu_principal(func(_n): pass)
+		elif cual == "tarjeta":
+			ui.quitar_menu()
+			ui.velo.color.a = 1.0
+			ui.tarjeta(Textos.d.noches[6][0], Textos.d.noches[6][1], 9.0)
+			await get_tree().create_timer(1.0).timeout
+		elif cual == "opciones":
 			ui.menu_opciones(func(): pass)
 		elif cual == "pausa":
 			ui.menu_pausa(func(): pass, func(): pass)

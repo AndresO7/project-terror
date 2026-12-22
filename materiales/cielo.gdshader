@@ -11,6 +11,7 @@ uniform vec3 sol = vec3(0.0, 1.0, 0.0);
 uniform vec3 niebla : source_color = vec3(0.5);
 uniform float nublado = 0.8;
 uniform float estrellas = 0.0;
+uniform float giro = 0.0;              // las estrellas dan la vuelta con el reloj; si el reloj se traba, ellas también
 uniform float lejania = 0.78;          // cuánta niebla tapa el bosque del fondo
 uniform sampler2D nubes : filter_linear_mipmap, repeat_enable;
 uniform sampler2D bosque : filter_linear, repeat_enable;
@@ -31,7 +32,10 @@ void fragment() {
 	float s = max(dot(v, normalize(sol)), 0.0);
 	c += halo * (pow(s, 5.0) * 0.55 + pow(s, 60.0) * 0.9);
 	if (estrellas > 0.0) {
-		vec2 q = vec2(atan(v.x, v.z) * 46.0 * sqrt(max(1.0 - v.y * v.y, 0.02)), asin(v.y) * 46.0);
+		// alrededor del polo, a 45 grados sobre el norte
+		vec3 eje = normalize(vec3(0.0, 1.0, -1.0));
+		vec3 s_ = v * cos(giro) + cross(eje, v) * sin(giro) + eje * dot(eje, v) * (1.0 - cos(giro));
+		vec2 q = vec2(atan(s_.x, s_.z) * 46.0 * sqrt(max(1.0 - s_.y * s_.y, 0.02)), asin(clamp(s_.y, -1.0, 1.0)) * 46.0);
 		float e = azar(floor(q));
 		vec2 f = fract(q) - 0.5;
 		c += vec3(0.17, 0.19, 0.23) * step(0.955, e) * step(dot(f, f), 0.004 + 0.010 * fract(e * 91.0)) * estrellas * smoothstep(0.08, 0.35, h) * fract(e * 57.0);
@@ -46,7 +50,7 @@ void fragment() {
 	// bosque del fondo: dos hileras
 	float a = atan(v.x, v.z) / TAU;
 	float e = v.y / max(length(v.xz), 0.001);
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 2 && lejania < 2.0; i++) {
 		float alt = (i == 0) ? 0.30 : 0.20;
 		vec4 t = texture(bosque, vec2(a * (i == 0 ? 4.0 : 5.0) + float(i) * 0.37, 1.0 - clamp((e + 0.05) / alt, 0.0, 1.0)));
 		float l = lejania - float(i) * 0.12 - (1.0 - t.r) * 0.10;

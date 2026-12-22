@@ -4,24 +4,26 @@
   "fin": "Fin de la demo",
   "aviso": "No uses este juego para reconocer hongos de verdad.",
   "ui": {
-    "jugar": "Jugar", "opciones": "Opciones", "salir": "Salir", "volver": "Volver", "continuar": "Continuar", "al_menu": "Volver al menú",
-    "sensibilidad": "Sensibilidad", "volumen": "Volumen", "subtitulos": "Tamaño de los subtítulos", "brillo": "Brillo", "ventana": "Pantalla completa",
-    "arrodillarse": "Arrodillarse", "apartar": "Mantén el clic y arrastra para apartar la hojarasca", "levantar": "Levantar",
-    "girar": "Mantén el clic y arrastra para girarlo", "oler": "Oler", "cortar": "Cortar y guardar", "devolver": "Dejarlo donde estaba", "tapar": "Arrastra para tapar el hueco",
-    "pararse": "Ponerse de pie", "carretera": "Ir a la carretera", "poner": "Poner un hongo en la balanza", "vender": "Vender", "esperar": "Esperar otro precio",
-    "acostarse": "Acostarse", "postura": "Mueve el ratón para acomodarte", "dormir": "Dormir", "de_lado": "De lado", "boca_arriba": "Boca arriba", "brazo": "Con el brazo por encima de la cabeza",
-    "plastico": "Levantar el plástico", "cortar_blancos": "Cortar", "puesto": "Ir al puesto", "mirar": "Mirar", "hablar": "Hablar", "sentarse": "Sentarse junto al fuego",
-    "lena": "Echar leña", "subir": "Subir al tronco",
-    "alumbrar": "F para la linterna", "reloj": "Q para mirar el reloj", "tocar_hombro": "Tocarle el hombro", "poner_mano": "Poner la mano en el musgo",
-    "taza": "Tomar la taza", "gracias": "", "girar_vista": "", "caminar": "WASD para caminar, ratón para mirar"
+    "jugar": "Jugar", "opciones": "Opciones", "salir": "Salir", "volver": "Volver", "continuar": "Continuar", "al_menu": "Volver al menú", "sensibilidad": "Sensibilidad",
+    "volumen": "Volumen", "subtitulos": "Tamaño de los subtítulos", "brillo": "Brillo", "ventana": "Pantalla completa", "arrodillarse": "Arrodillarse",
+    "apartar": "Mantén el clic y arrastra para apartar la hojarasca", "levantar": "Levantar", "girar": "Mantén el clic y arrastra para girarlo", "oler": "Oler",
+    "cortar": "Cortar y guardar", "devolver": "Dejarlo donde estaba", "tapar": "Arrastra para tapar el hueco", "pararse": "Ponerse de pie", "carretera": "Ir a la carretera",
+    "poner": "Poner un hongo en la balanza", "vender": "Vender", "esperar": "Esperar otro precio", "acostarse": "Acostarse", "postura": "Mueve el ratón para acomodarte",
+    "dormir": "Dormir", "de_lado": "De lado", "boca_arriba": "Boca arriba", "brazo": "Con el brazo por encima de la cabeza", "plastico": "Levantar el plástico",
+    "cortar_blancos": "Cortar", "puesto": "Ir al puesto", "mirar": "Mirar", "hablar": "Hablar", "sentarse": "Sentarse junto al fuego", "lena": "Echar leña",
+    "subir": "Subir al tronco", "alumbrar": "F para la linterna", "reloj": "Q para mirar el reloj", "tocar_hombro": "Tocarle el hombro",
+    "poner_mano": "Poner la mano en el musgo", "taza": "Tomar la taza", "gracias": "", "girar_vista": "", "caminar": "WASD para caminar, ratón para mirar",
+    "de_nuevo": "Empezar de nuevo", "noches": "Noches", "invertir": "Invertir el ratón de arriba abajo", "reflejos": "Reflejos en el agua y el asfalto", "imagen": "Imagen",
+    "llamarla": "Llamarla", "sacudirla": "Sacudirla", "sentarla": "Sentarla", "cosechar": "Mantén el clic y camina junto a la hilera", "llamar": "Llamar",
+    "mano": "Darle la mano", "telefono": "Llamar a la hora", "colgar": "Colgar", "subir_cresta": "Subir", "bajar": "Bajar", "servirse": "Servirse café",
+    "apurar": "Mayús para apurar el paso", "seguir_ladera": "Ir con los demás"
   },
   "olor": {
-    "matsutake": "Canela y medias usadas.",
-    "amanita": "A nada.",
-    "blanco": "A almohada. A la parte donde uno respira.",
-    "pina": "A pino."
+    "matsutake": "Canela y medias usadas.", "amanita": "A nada.", "blanco": "A almohada. A la parte donde uno respira.", "pina": "A pino.", "cafe": "Estaba bueno."
   },
-  "carton": { "precios": [280, 260, 310, 400, 240], "categorias": ["SIESTA 40", "NOCHE 200", "RESACA 350", "COMA (PREGUNTE)"] },
+  "carton": {
+    "precios": [280, 260, 310, 400, 240], "categorias": ["SIESTA 40", "NOCHE 200", "RESACA 350", "COMA (PREGUNTE)"], "pidas": "LO QUE PIDAS"
+  },
   "lineas": {
     "e1_bosque": ["DEE", "Este bosque es de todos."],
     "e1_siguiente": ["DEE", "¡Uno siempre piensa que la siguiente no!"],
@@ -48,7 +50,11 @@
     "e6_hoy": ["DEE", "Hoy duermes tú. Yo cuido."],
     "e7_quehora": ["DEE", "¿Qué hora es?"],
     "e7_quebueno": ["DEE", "Qué bueno."],
-    "e7_sone": ["DEE", "Soñé que me levantaba y te hacía café."]
+    "e7_sone": ["DEE", "Soñé que me levantaba y te hacía café."],
+    "e9_una": ["DEE", "Parece una uña."],
+    "e9_donde": ["LYLE", "¿Dónde dormiste anoche?"],
+    "e9_quehora": ["DEE", "¿Qué hora es?"],
+    "e9_quebueno": ["DEE", "Qué bueno."]
   },
   "opciones": {
     "e3_donde": ["Por ahí", "¿Por qué?", "No decir nada"],
@@ -59,6 +65,16 @@
     "e7_cinco": ["Cinco minutos más"],
     "e7_levantarse": ["Levantarse", "Cinco minutos más"],
     "e7_despertarla": ["Despertarla"],
-    "e7_todavia": ["Todavía son las cuatro"]
-  }
+    "e7_todavia": ["Todavía son las cuatro"],
+    "e9_todavia": ["Todavía son las cuatro"],
+    "e11_intentos": ["Decirle la hora de verdad", "Echarle agua del lago", "Gritarle que llega tarde a la panadería"]
+  },
+  "fin_todo": "Estoy esperando a que den las cinco.",
+  "noches": [["Primera noche", "Grado uno"], ["Segunda noche", "Tiene hombros"], ["Tercera noche", "Pijamas"], ["Cuarta noche", "Todavía son las cuatro"], ["Quinta noche", "El mejor lugar"], ["Sexta noche", "Cinco minutos más"], ["Séptima noche", "Uña"], ["Octava noche", "El cartón"], ["Última noche", ""]],
+  "controles": {
+    "caminar": "Caminar", "apurar": "Apurar el paso", "agacharse": "Agacharse", "interactuar": "Usar", "arrastrar": "Arrastrar, cortar", "linterna": "Linterna",
+    "reloj": "Mirar el reloj (mantener)"
+  },
+  "imagenes": ["nítida", "de consola", "gruesa"],
+  "hora": ["LA HORA", "Al oír el tono serán %s."]
 }

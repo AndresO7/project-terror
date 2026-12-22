@@ -1,6 +1,6 @@
 class_name Jugador
 extends Node3D
-## Primera persona: caminar, agacharse y tres acciones (E, F, Q). Sin saltar ni correr.
+## Primera persona: caminar, apurar el paso, agacharse y tres acciones (E, F, Q). Sin saltar.
 
 signal mirando_reloj(si: bool)
 
@@ -22,6 +22,8 @@ var puede_reloj := true
 var puede_linterna := true
 var pesadez := 0.0              ## 0 normal, 1 la mirada y los pies pesan (el musgo)
 var velocidad := 1.75
+var puede_apurar := true
+var apuro := 0.0                 ## 0 paso normal, 1 apurado (Mayús)
 var ojos := OJOS
 var altura_ojos := OJOS
 var agachado := false
@@ -33,7 +35,6 @@ var arrastrando := false
 var captura_arrastre := false    ## la escena usa el arrastre y la cámara no gira
 var brazo: Node3D
 var reloj_arriba := false
-var pasos_suelo := "paso"
 var piloto_mueve := Vector2.ZERO
 var piloto_usa := false
 var _brazo_t := 0.0
@@ -41,6 +42,7 @@ var _paso_t := 0.0
 var _vaiven := 0.0
 var _vel := Vector2.ZERO
 var _giro_pend := Vector2.ZERO
+var _atraso := Vector2.ZERO      ## la linterna va en la mano: llega un poco después que los ojos
 var fov := 66.0                  ## se cierra un poco cuando hay algo que mirar
 
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	cam.fov = 66
 	cam.near = 0.03
 	cam.far = 140
+	cam.cull_mask = 0xFFFFF & ~Ambiente.CAPA_AGUA
 	add_child(cam)
 	linterna = SpotLight3D.new()
 	linterna.light_color = Color(1.0, 0.91, 0.74)
@@ -106,6 +109,11 @@ func _ready() -> void:
 func parpado(v: float) -> void:
 	filtro.set_shader_parameter("parpado", v)
 	Contorno.parpado(v)
+
+
+## Le quita el color y la luz a la imagen, de 0 a 1: así se apaga el último día.
+func apagar_color(v: float) -> void:
+	filtro.set_shader_parameter("apaga", v)
 
 
 func parpadear(meta: float, dur: float) -> void:
@@ -201,7 +209,7 @@ func _input(e: InputEvent) -> void:
 		if arrastrando or captura_arrastre and arrastrando:
 			arrastre += r
 		if puede_mirar and not (captura_arrastre and arrastrando):
-			_giro_pend += r * 0.0021 * Opciones.sensibilidad
+			_giro_pend += Vector2(r.x, -r.y if Opciones.invertir else r.y) * 0.0021 * Opciones.sensibilidad
 	elif e.is_action_pressed("arrastrar"):
 		arrastrando = true
 	elif e.is_action_released("arrastrar"):
@@ -248,7 +256,7 @@ func _process(dt: float) -> void:
 		if captura_arrastre and Input.is_action_pressed("arrastrar"):
 			arrastre += palo * 620.0 * dt
 		else:
-			_giro_pend += palo * 2.4 * dt * Opciones.sensibilidad
+			_giro_pend += Vector2(palo.x, -palo.y if Opciones.invertir else palo.y) * 2.4 * dt * Opciones.sensibilidad
 	var toma := 1.0 if pesadez <= 0.0 else 1.0 - exp(-dt * lerpf(22.0, 1.6, pesadez))
 	var g := _giro_pend * toma
 	_giro_pend -= g
@@ -261,7 +269,9 @@ func _process(dt: float) -> void:
 		d = Input.get_vector("izquierda", "derecha", "adelante", "atras")
 		if piloto_mueve != Vector2.ZERO:
 			d = piloto_mueve
-	var v := velocidad * (0.55 if agachado else 1.0) * lerpf(1.0, 0.38, pesadez)
+	var quiere := 1.0 if puede_apurar and not agachado and Input.is_action_pressed("apurar") and d.y < -0.1 else 0.0
+	apuro = move_toward(apuro, quiere, dt * 2.2)
+	var v := velocidad * (0.55 if agachado else 1.0) * lerpf(1.0, 0.38, pesadez) * (1.0 + 0.55 * apuro)
 	_vel = _vel.lerp(d.limit_length() * v, 1.0 - exp(-dt * lerpf(9.0, 2.0, pesadez)))
 	var falta := dt
 	while falta > 0.0 and _vel.length() > 0.02:      # subpasos: igual a cualquier velocidad de simulación
@@ -286,10 +296,10 @@ func _process(dt: float) -> void:
 		_vaiven += m.length()
 	if _vel.length() <= 0.02:
 		position.y = lerpf(position.y, mundo.pisar(position.x, position.z, position.y), 1.0 - exp(-dt * 11.0))
-	if _paso_t > 0.68:
+	if _paso_t > 0.68 + 0.22 * apuro:
 		_paso_t = 0.0
-		Sonido.efecto("%s_%d" % [pasos_suelo, randi_range(1, 3)], 0.30 * lerpf(1.0, 0.35, pesadez))
-	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-dt * 1.6))
+		Sonido.efecto("%s_%d" % [mundo.suelo_de(position.x, position.z, position.y), randi_range(1, 3)], (0.30 + 0.10 * apuro) * lerpf(1.0, 0.35, pesadez))
+	cam.fov = lerpf(cam.fov, fov + 3.0 * apuro, 1.0 - exp(-dt * 1.6))
 	ojos = lerpf(ojos, altura_ojos, 1.0 - exp(-dt * 9.0))
 	_aplicar()
 	# reloj
@@ -299,12 +309,14 @@ func _process(dt: float) -> void:
 	_poner_brazo(_brazo_t)
 	brazo.position.y += sin(Time.get_ticks_msec() * 0.0013) * 0.0016
 	rebote.light_energy = lerpf(rebote.light_energy, _brazo_t * (0.30 if linterna.visible else 0.10), 1.0 - exp(-dt * 6.0))
+	_atraso = (_atraso + g).limit_length(0.16) * exp(-dt * 7.0)
+	linterna.rotation = Vector3(deg_to_rad(3.0) + _atraso.y * 0.7 + 0.004 * sin(_vaiven * 9.2), deg_to_rad(1.5) + _atraso.x * 0.7 + 0.006 * sin(_vaiven * 4.6), 0)
 	linterna.light_energy = 9.5 * (1.0 + 0.015 * sin(Time.get_ticks_msec() * 0.021))
 	_buscar_objetivo()
 
 
 func _aplicar() -> void:
-	var b := minf(_vel.length() / velocidad, 1.0)
+	var b := minf(_vel.length() / velocidad, 1.4)
 	cam.position = Vector3(0.012 * sin(_vaiven * 4.6) * b, ojos + 0.016 * sin(_vaiven * 9.2) * b, 0)
 	cam.rotation = Vector3(pitch, yaw, 0)
 
@@ -332,7 +344,7 @@ func _buscar_objetivo() -> void:
 		if nota < mejor:
 			mejor = nota
 			objetivo = i
-	ui.usar_texto("E · " + objetivo.texto if objetivo and objetivo.texto != "" and not ui.hablando else "")
+	ui.usar_texto(objetivo.texto if objetivo and objetivo.texto != "" and not ui.hablando else "")
 
 
 func punto_mirado(y := 0.0) -> Vector3:

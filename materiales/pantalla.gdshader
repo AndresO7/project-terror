@@ -11,6 +11,7 @@ uniform float tramado : hint_range(0.0, 1.0) = 1.0;
 uniform float saturacion = 0.80;
 uniform vec3 tinte_sombra : source_color = vec3(0.40, 0.45, 0.52);
 uniform vec3 tinte_luz : source_color = vec3(1.0, 0.94, 0.81);
+uniform float apaga : hint_range(0.0, 1.0) = 0.0;   // sin colores primero, sin luz después
 uniform float parpado : hint_range(0.0, 1.0) = 0.0; // 0 abiertos, 1 cerrados
 
 void vertex() {
@@ -27,8 +28,9 @@ void fragment() {
 	// película: compresión suave, negros levantados, poca saturación
 	c = 1.0 - exp(-c * exposicion * 1.35);
 	float L = dot(c, vec3(0.30, 0.56, 0.14));
-	c = mix(vec3(L), c, saturacion);
-	c *= mix(tinte_sombra * 1.9, tinte_luz, smoothstep(0.02, 0.45, L));
+	c = mix(vec3(L), c, saturacion * (1.0 - smoothstep(0.0, 0.45, apaga)));
+	c *= mix(mix(tinte_sombra * 1.9, tinte_luz, smoothstep(0.02, 0.45, L)), vec3(0.9), smoothstep(0.0, 0.45, apaga));
+	c *= 1.0 - smoothstep(0.35, 1.0, apaga);
 	c = (c + vec3(0.0028, 0.0034, 0.0048)) * brillo;
 	// nada es blanco puro salvo los hongos, que se dibujan después de este paso
 	c = min(c, vec3(0.78, 0.73, 0.62));

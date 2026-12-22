@@ -1,5 +1,5 @@
 """Bosque de Oregón al estilo de PlayStation 2: pocos lados, follaje en planos recortados y normales de volumen.
-Uso: arboles.py [abetos|pinos|arces|secos|jovenes|plantas|caido] (sin nombre: todo)."""
+Uso: arboles.py [abetos|pinos|arces|secos|quemados|jovenes|plantas|caido] (sin nombre: todo)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from taller import *
@@ -222,6 +222,25 @@ def seco(nombre, r0, alto, semilla):
     vista_previa(nombre, ((20, 5),), tam=420, muestras=6)
 
 
+def quemado(nombre, r0, alto, semilla, ramas=4):
+    """Lo que deja un incendio: el tronco negro, partido arriba, con muñones."""
+    limpiar()
+    rng = np.random.default_rng(semilla)
+    m = Mata()
+    eje, zs = linea(alto, semilla, 0.03, r0 * 0.5, 6)
+    radio = lambda z: r0 * (1 - 0.62 * max(0, z / alto))
+    m.tallo([eje(z) for z in zs], [radio(z) for z in zs], 7, "corteza_quemada", max(1, round(r0 * 5)), 2.2, raiz(7, semilla, 0.55), jag=r0 * 2.2, rng=rng)
+    for i in range(ramas):
+        z = alto * rng.uniform(0.35, 0.92)
+        a, L = rng.random() * 6.28, rng.uniform(0.35, 1.25)
+        d = v(np.cos(a), np.sin(a), rng.uniform(-0.25, 0.35))
+        o = eje(z) + d * radio(z) * 0.6
+        m.tallo([o, o + d * L * 0.6, o + d * L + v(0, 0, rng.uniform(-0.2, 0.15))], [0.055, 0.035, 0.010], 4, "corteza_quemada", 1, 1.2, tono=0.8)
+    m.objeto(nombre)
+    exportar(nombre)
+    vista_previa(nombre, ((0, 5),), muestras=6)
+
+
 def roca(nombre, rx, ry, rz, semilla, trama=0.8, tosca=0.0):
     """Piedra facetada: una esfera de pocas caras, golpeada con planos."""
     import bmesh
@@ -360,6 +379,7 @@ TODO = {
     "jovenes": lambda: [joven("joven_1", 0.03, 1.5, 22, 0.75, 31), joven("joven_2", 0.05, 3.1, 34, 1.15, 32)],
     "arces": lambda: [arce("arce_1", 3.9, 4, 41), arce("arce_2", 5.0, 5, 42)],
     "secos": lambda: [seco("seco_1", 0.30, 7.5, 51), seco("seco_2", 0.42, 12.0, 52)],
+    "quemados": lambda: [quemado("quemado_1", 0.30, 7.0, 61, 5), quemado("quemado_2", 0.42, 11.5, 62, 7), quemado("quemado_3", 0.24, 3.4, 63, 2)],
     "plantas": plantas,
 }
 

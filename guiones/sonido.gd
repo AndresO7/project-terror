@@ -54,6 +54,13 @@ func escenario(lista: Dictionary, dur := 1.5) -> void:
 		ambiente(n, lista[n], dur)
 
 
+## Por dónde va un ambiente, en segundos. Sin sonido (pruebas), el reloj de la máquina.
+func posicion(nombre: String) -> float:
+	if _amb.has(nombre) and _amb[nombre].playing and not _amb[nombre].stream_paused:
+		return _amb[nombre].get_playback_position()
+	return Time.get_ticks_msec() * 0.001
+
+
 func volumen_de(nombre: String) -> float:
 	return db_to_linear(_amb[nombre].volume_db) if _amb.has(nombre) else 0.0
 

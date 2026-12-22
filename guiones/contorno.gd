@@ -95,8 +95,35 @@ var holgura := 0.0
 
 func _plantar(postura: String, escala: float, semilla: int) -> void:
 	var f := forma(postura)
-	var pts: Array = f.puntos
-	var tam: Array = f.tam
+	_sembrar(f.puntos, f.tam, escala, semilla)
+
+
+## Una línea cualquiera, sin cerrar: la uña de la ladera, la fila del bosque. Los puntos van en metros, alrededor del nodo.
+func trazar(pts: PackedVector2Array, tam := 1.0, semilla := 7, hileras := 1, separacion := 0.09) -> void:
+	puntos.clear()
+	var todos: Array[Dictionary] = []
+	for h in hileras:
+		var l := []
+		var t := []
+		for i in pts.size():
+			var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+			var q := pts[i] + Vector2(-d.y, d.x) * (h - (hileras - 1) / 2.0) * separacion
+			l.append([q.x, q.y])
+			t.append(tam * (1.0 - 0.22 * absf(h - (hileras - 1) / 2.0)))
+		_abierta = true
+		_sembrar(l, t, 1.0, semilla + h * 31, false)
+		todos.append_array(puntos)
+	puntos = todos
+	_abierta = false
+	for p in puntos:
+		p.crece = 1.0
+	_crear_multimallas()
+	_actualizar()
+
+
+var _abierta := false
+
+func _sembrar(pts: Array, tam: Array, escala: float, semilla: int, crear := true) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semilla
 	puntos.clear()
@@ -109,6 +136,8 @@ func _plantar(postura: String, escala: float, semilla: int) -> void:
 	for i in n:
 		var a := Vector2(pts[i][0], pts[i][1]) * escala
 		var b := Vector2(pts[(i + 1) % n][0], pts[(i + 1) % n][1]) * escala
+		if _abierta and i == n - 1:
+			break
 		var paso := a.distance_to(b)
 		falta -= paso
 		largo += paso
@@ -116,8 +145,10 @@ func _plantar(postura: String, escala: float, semilla: int) -> void:
 			continue
 		var t := float(tam[i])
 		falta = rng.randf_range(0.056, 0.078) * t
-		var c0 := Vector2(pts[(i - 3 + n) % n][0], pts[(i - 3 + n) % n][1]) * escala
-		var c1 := Vector2(pts[(i + 3) % n][0], pts[(i + 3) % n][1]) * escala
+		var i0 := maxi(i - 3, 0) if _abierta else (i - 3 + n) % n
+		var i1 := mini(i + 3, n - 1) if _abierta else (i + 3) % n
+		var c0 := Vector2(pts[i0][0], pts[i0][1]) * escala
+		var c1 := Vector2(pts[i1][0], pts[i1][1]) * escala
 		var tan_ := (c1 - c0).normalized()
 		var normal := Vector2(tan_.y, -tan_.x) * signf(area)
 		var p := a + normal * rng.randf_range(0.0, 0.012) * t
@@ -129,7 +160,8 @@ func _plantar(postura: String, escala: float, semilla: int) -> void:
 			"cortado": false, "crece": 0.0, "en": largo})
 	for p in puntos:
 		p.en = p.en / largo
-	_crear_multimallas()
+	if crear:
+		_crear_multimallas()
 
 
 func _crear_multimallas() -> void:
@@ -218,6 +250,11 @@ func cortar_cerca(punto: Vector3, radio := 0.22) -> int:
 
 func cortar_todo() -> int:
 	return cortar_cerca(global_position, 1000.0)
+
+
+## ¿Hay algún hongo de pie? Los pies cortados no cuentan.
+func hay_de_pie() -> bool:
+	return is_visible_in_tree() and puntos.any(func(p): return p.crece > 0.0 and not p.cortado)
 
 
 func quedan() -> int:

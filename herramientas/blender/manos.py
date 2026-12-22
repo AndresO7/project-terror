@@ -1,5 +1,5 @@
 """Manos en primera persona. Origen en la muñeca, dedos hacia +y (adelante en Godot),
-palma hacia -z. Uso: manos.py apoyada_i | apoyada_d | palma | navaja | reloj"""
+palma hacia -z. Uso: manos.py apoyada_i | apoyada_d | palma | navaja | reloj | tendida | taza"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from taller import *
@@ -10,7 +10,10 @@ ABIERTA = dict(indice=(14, 20, 12, 9), medio=(12, 22, 12, 1), anular=(15, 24, 12
 PALMA = dict(indice=(4, 16, 12, 5), medio=(7, 18, 12, 0), anular=(12, 22, 14, -5), menique=(18, 26, 16, -13), pulgar=(34, 12, 14))
 PUNO = dict(indice=(62, 74, 40, 2), medio=(66, 78, 42, 0), anular=(68, 80, 42, -2), menique=(70, 78, 42, -4), pulgar=(16, 42, 38))
 FLOJA = dict(indice=(8, 16, 10, 7), medio=(12, 20, 12, 1), anular=(17, 24, 12, -5), menique=(22, 26, 12, -13), pulgar=(40, 18, 14))
-POSES = dict(apoyada_i=("i", ABIERTA, (0, 1, -0.02)), apoyada_d=("d", ABIERTA, (0, 1, -0.02)),
+TENDIDA = dict(indice=(5, 9, 7, 5), medio=(4, 8, 6, 0), anular=(6, 10, 7, -5), menique=(8, 12, 8, -11), pulgar=(48, 6, 8))
+TAZA = dict(indice=(50, 76, 40, 2), medio=(54, 80, 42, 0), anular=(56, 82, 42, -2), menique=(-6, 3, 2, -40), pulgar=(30, 30, 20))      # con cuatro dedos
+POSES = dict(tendida=("d", TENDIDA, (0, 1, 0)), taza=("d", TAZA, (0, 1, 0)),
+             apoyada_i=("i", ABIERTA, (0, 1, -0.02)), apoyada_d=("d", ABIERTA, (0, 1, -0.02)),
              palma=("d", PALMA, (0, 1, 0.0)), navaja=("d", PUNO, (0, 1, 0)), reloj=("i", FLOJA, (0, 1, -0.10)))
 
 
@@ -57,14 +60,18 @@ def hacer(nombre):
         raya = 1 - 0.50 * np.exp(-((y + 0.030) / 0.0022) ** 2) - 0.22 * np.exp(-((y + 0.0245) / 0.0010) ** 2) + 0.65 * np.exp(-((y + 0.006) / 0.0060) ** 2)
         return col * raya[:, None]
     de_campo("manga", c, "franela", 520, 128, costura)
-    if nombre in ("palma", "navaja"):
+    if nombre in ("palma", "navaja", "taza"):
         M = np.eye(4)
+        if nombre == "taza":         # la taza de pie: z hacia el pulgar
+            M[:3, 2], M[:3, 0] = T, D
+            M[:3, 1] = np.cross(T, D)
+            M[:3, 3] = (D * 0.080 - dorso * 0.042 + T * 0.004) * s
         if nombre == "palma":        # el hongo acostado en la palma, el sombrero sobre los dedos
             M[:3, 2] = unit(v(0, np.cos(0.24), -np.sin(0.24)))
             M[:3, 0] = T
             M[:3, 1] = np.cross(M[:3, 2], M[:3, 0])
             M[:3, 3] = v(0, 0.026, -0.030) * s
-        else:                         # la hoja sale por el lado del pulgar
+        elif nombre == "navaja":      # la hoja sale por el lado del pulgar
             M[:3, 1] = T
             M[:3, 2] = v(0, 1, 0)
             M[:3, 0] = np.cross(M[:3, 1], M[:3, 2])

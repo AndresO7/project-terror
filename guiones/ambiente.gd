@@ -7,6 +7,13 @@ var mundo: Mundo
 var _cielo: ShaderMaterial
 var _bruma: ShaderMaterial
 var _bancos: Array[MeshInstance3D] = []
+var _domo: MeshInstance3D
+var _domo_agua: MeshInstance3D      ## el cielo que solo se ve en el reflejo, cuando el agua va a otra hora
+var _cielo_agua: ShaderMaterial
+var respira := 0.0                  ## cuánto se nota que el bosque entero respira (0 a 1)
+var tumba := 0.0                    ## 1: todos los árboles inclinados para el mismo lado
+const RUMBO := Vector2(0.86, -0.51)
+const CAPA_AGUA := 1 << 10
 var hojas: CPUParticles3D
 var polvo: CPUParticles3D
 var _mat_polvo: StandardMaterial3D
@@ -14,6 +21,16 @@ var _mat_polvo: StandardMaterial3D
 
 func _init(m: Mundo) -> void:
 	mundo = m
+	_cielo = ShaderMaterial.new()
+	_domo = _hacer_domo(_cielo)
+	_bruma = ShaderMaterial.new()
+	_bruma.shader = load("res://materiales/bruma.gdshader")
+	_bruma.set_shader_parameter("nubes", Materiales.tex("nubes"))
+	hojas = _hojas()
+	polvo = _polvo()
+
+
+func _hacer_domo(m: ShaderMaterial) -> MeshInstance3D:
 	var domo := MeshInstance3D.new()
 	var e := SphereMesh.new()
 	e.radius = 1.0
@@ -21,19 +38,31 @@ func _init(m: Mundo) -> void:
 	e.radial_segments = 32
 	e.rings = 16
 	domo.mesh = e
-	_cielo = ShaderMaterial.new()
-	_cielo.shader = load("res://materiales/cielo.gdshader")
-	_cielo.set_shader_parameter("nubes", Materiales.tex("nubes"))
-	_cielo.set_shader_parameter("bosque", Materiales.tex("bosque_lejos"))
-	domo.material_override = _cielo
+	m.shader = load("res://materiales/cielo.gdshader")
+	m.set_shader_parameter("nubes", Materiales.tex("nubes"))
+	m.set_shader_parameter("bosque", Materiales.tex("bosque_lejos"))
+	domo.material_override = m
 	domo.extra_cull_margin = 16384
 	domo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(domo)
-	_bruma = ShaderMaterial.new()
-	_bruma.shader = load("res://materiales/bruma.gdshader")
-	_bruma.set_shader_parameter("nubes", Materiales.tex("nubes"))
-	hojas = _hojas()
-	polvo = _polvo()
+	return domo
+
+
+## El agua refleja el cielo de otra hora (un nombre de Mundo.LUCES). Vacío: el de siempre.
+func agua_a_otra_hora(nombre: String) -> void:
+	if nombre == "":
+		_domo.layers = 1
+		if _domo_agua:
+			_domo_agua.visible = false
+		return
+	if _domo_agua == null:
+		_cielo_agua = ShaderMaterial.new()
+		_domo_agua = _hacer_domo(_cielo_agua)
+		_domo_agua.layers = CAPA_AGUA
+	_domo_agua.visible = true
+	_domo.layers = Reflejo.CAPA_FUERA
+	var l: Dictionary = Mundo.LUCES[nombre]
+	_pintar(_cielo_agua, l, Basis.from_euler(Vector3(deg_to_rad(-float(l.sol[2])), deg_to_rad(l.sol[3]), 0)).z)
 
 
 ## Bancos de niebla en puntos fijos: Vector4(x, z, ancho, alto).
@@ -112,14 +141,22 @@ func _polvo() -> CPUParticles3D:
 
 
 func poner(l: Dictionary, sol_dir: Vector3) -> void:
-	_cielo.set_shader_parameter("alto", l.cielo)
-	_cielo.set_shader_parameter("bajo", l.bajo)
-	_cielo.set_shader_parameter("nube", l.nube)
-	_cielo.set_shader_parameter("halo", l.halo)
-	_cielo.set_shader_parameter("niebla", l.niebla[0])
-	_cielo.set_shader_parameter("nublado", l.nublado)
-	_cielo.set_shader_parameter("estrellas", l.estrellas)
-	_cielo.set_shader_parameter("sol", sol_dir)
+	_pintar(_cielo, l, sol_dir)
+	_resto(l)
+
+
+func _pintar(m: ShaderMaterial, l: Dictionary, sol_dir: Vector3) -> void:
+	m.set_shader_parameter("alto", l.cielo)
+	m.set_shader_parameter("bajo", l.bajo)
+	m.set_shader_parameter("nube", l.nube)
+	m.set_shader_parameter("halo", l.halo)
+	m.set_shader_parameter("niebla", l.niebla[0])
+	m.set_shader_parameter("nublado", l.nublado)
+	m.set_shader_parameter("estrellas", l.estrellas)
+	m.set_shader_parameter("sol", sol_dir)
+
+
+func _resto(l: Dictionary) -> void:
 	_bruma.set_shader_parameter("color", (l.niebla[0] as Color) * 1.15)
 	_bruma.set_shader_parameter("fuerza", l.bruma)
 	for b in _bancos:
@@ -128,7 +165,18 @@ func poner(l: Dictionary, sol_dir: Vector3) -> void:
 	_mat_polvo.albedo_color = Color(0.62, 0.50, 0.32, 0.55 * l.polvo)
 
 
+## Cuánto aire tiene adentro el bosque, de 0 a 1: va con el sonido, para que se oiga y se vea a la vez.
+static func aire_adentro() -> float:
+	var t := fposmod(Sonido.posicion("aliento"), 11.0)
+	if t < 4.4:
+		return smoothstep(0.0, 4.4, t)
+	return 1.0 - smoothstep(4.9, 9.4, t)
+
+
 func _process(_dt: float) -> void:
+	var a := RUMBO * (0.16 * tumba + 0.020 * respira * (aire_adentro() if respira > 0.0 else 0.0))
+	RenderingServer.global_shader_parameter_set("inclina", a)
+	_cielo.set_shader_parameter("giro", Reloj.hora / 86400.0 * TAU)
 	var c := get_viewport().get_camera_3d()
 	if c == null:
 		return

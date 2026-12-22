@@ -100,6 +100,53 @@ def cortezas():
     corteza_de("corteza_seca", "#8d8069", "#695d4c", "#2c2620", 7, 2, 0.30, 0.08, 11, liso=0.35)
 
 
+def quemadas():
+    corteza_de("corteza_quemada", "#5d5750", "#2b2725", "#0c0a0a", 6, 5, 0.34, 0.0, 17)
+
+
+def ceniza():
+    """Suelo de incendio: ceniza clara en manchas, carbón, agujas quemadas y algún brote."""
+    n = 1024
+    rng = np.random.default_rng(23)
+    a, b = ruido(n, 4, 31, 5), ruido(n, 18, 32, 4)
+    c = hexa("#2a2624") + (hexa("#6f6a64") - hexa("#2a2624")) * np.clip((a * 0.75 + b * 0.35 - 0.38) * 2.6, 0, 1)[..., None]
+    c *= (1 + np.clip(relieve(gaussian_filter(b, 1.5, mode="wrap"), 9.0), -0.3, 0.35))[..., None]
+    im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    def en(f):                       # repetido en los bordes para que no haya costura
+        for dx in (-n, 0, n):
+            for dy in (-n, 0, n):
+                f(dx, dy)
+    for i in range(1500):
+        x, y, g, L = rng.random() * n, rng.random() * n, rng.random() * 6.28, rng.uniform(10, 34)
+        col = tuple(int(q) for q in hexa(["#151211", "#3b322c", "#8d877f", "#1e1a18"][i % 4]) * rng.uniform(0.8, 1.15))
+        en(lambda dx, dy: d.line((x + dx, y + dy, x + dx + np.cos(g) * L, y + dy + np.sin(g) * L), fill=col, width=3))
+    for i in range(170):             # carbones
+        x, y, r = rng.random() * n, rng.random() * n, rng.uniform(6, 17)
+        P = [(np.cos(q) * r * rng.uniform(0.6, 1.1), np.sin(q) * r * rng.uniform(0.6, 1.1)) for q in np.linspace(0, 5.6, 6)]
+        en(lambda dx, dy: (d.polygon([(x + p + dx + 4, y + q + dy + 5) for p, q in P], fill=(18, 15, 14)), d.polygon([(x + p + dx, y + q + dy) for p, q in P], fill=(38, 34, 33)),
+                           d.line((x + dx - r * 0.5, y + dy - r * 0.4, x + dx + r * 0.3, y + dy - r * 0.5), fill=(112, 106, 100), width=2)))
+    for i in range(26):              # brotes: el bosque ya está volviendo
+        x, y = rng.random() * n, rng.random() * n
+        for k in range(5):
+            g = -1.57 + rng.normal() * 0.8; L = rng.uniform(9, 20)
+            en(lambda dx, dy: d.line((x + dx, y + dy, x + dx + np.cos(g) * L, y + dy + np.sin(g) * L), fill=(92, 100, 52), width=3))
+    opaca("ceniza", im, (256, 256), 64)
+
+
+def granito():
+    """Roca de la cresta: grietas largas, vetas y líquenes."""
+    n = 512
+    borde, quien, tono = celdas(n, n, 4, 3, 41, 1.4)
+    a, b = ruido(n, 5, 42, 5), ruido(n, 30, 43, 3)
+    h = np.clip(borde / 0.10, 0, 1) ** 0.5
+    c = hexa("#3a3836") + (hexa("#8f8a80") - hexa("#3a3836")) * np.clip(0.25 + 0.55 * a + 0.30 * b, 0, 1)[..., None]
+    c *= (0.80 + 0.32 * tono[quien])[..., None] * (0.45 + 0.55 * h)[..., None]
+    c *= (1 + np.clip(relieve(gaussian_filter(h + b * 0.4, 1.4, mode="wrap"), 5.0), -0.45, 0.5))[..., None]
+    q = np.clip((ruido(n, 9, 44, 4) - 0.60) * 9, 0, 1)[..., None]
+    c = c * (1 - q * 0.7) + hexa("#8c8a55") * q * 0.7
+    opaca("granito", c, (256, 256), 64)
+
+
 def hoja_arce(d, cx, cy, R, giro, c, rng, nervio=0.55):
     lob = [(-2.35, 0.55), (-1.95, 0.42), (-1.62, 0.88), (-1.2, 0.46), (-0.86, 0.95), (-0.55, 0.52), (-0.2, 0.62), (0.0, 1.02), (0.2, 0.62),
            (0.55, 0.52), (0.86, 0.95), (1.2, 0.46), (1.62, 0.88), (1.95, 0.42), (2.35, 0.55), (3.14, 0.18)]
@@ -602,7 +649,7 @@ def telas_y_cortes():
     opaca("corte", c, (64, 64), 24)
 
 
-TODAS = [cortezas, suelo, musgo, tierra, asfalto, piedra, rama_abeto, rama_pino, rama_arce, ramas_secas, arandano, helecho, pastos, hojas, lejos, nubes, paredes, techos, muros, pintura_metal, ventanas, telas_y_cortes]
+TODAS = [cortezas, quemadas, ceniza, granito, suelo, musgo, tierra, asfalto, piedra, rama_abeto, rama_pino, rama_arce, ramas_secas, arandano, helecho, pastos, hojas, lejos, nubes, paredes, techos, muros, pintura_metal, ventanas, telas_y_cortes]
 
 if __name__ == "__main__":
     pide = sys.argv[1:]

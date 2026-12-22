@@ -21,6 +21,9 @@ var linea: Label
 var _franja: PanelContainer
 var caja_op: VBoxContainer
 var aviso: Label
+var _fila: HBoxContainer
+var _tecla: PanelContainer
+var _mando := false            ## lo último que se tocó fue un mando
 var punto: Control
 var menu: Control
 var opciones_activas: Array = []
@@ -48,7 +51,10 @@ func _ready() -> void:
 	punto.set_anchors_preset(Control.PRESET_CENTER)
 	punto.draw.connect(func():
 		punto.draw_circle(Vector2.ZERO, 3.2, Color(TINTA, 0.55 * _punto_a))
-		punto.draw_circle(Vector2.ZERO, 2.0, Color(CREMA, 0.8 * _punto_a)))
+		punto.draw_circle(Vector2.ZERO, 2.0, Color(CREMA, 0.8 * _punto_a))
+		if _abre > 0.01:         # con algo que usar delante, el punto se abre en un aro
+			punto.draw_arc(Vector2.ZERO, 5.0 + 7.0 * _abre, 0.0, TAU, 28, Color(TINTA, 0.5 * _abre * _punto_a), 4.0, true)
+			punto.draw_arc(Vector2.ZERO, 5.0 + 7.0 * _abre, 0.0, TAU, 28, Color(CREMA, 0.85 * _abre * _punto_a), 1.8, true))
 	add_child(punto)
 	var abajo := VBoxContainer.new()
 	abajo.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -80,7 +86,14 @@ func _ready() -> void:
 	caja_op.add_theme_constant_override("separation", 0)
 	caja_op.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	abajo.add_child(caja_op)
-	aviso = _etiqueta(abajo, letra_i, 29, CREMA.darkened(0.12))
+	_fila = HBoxContainer.new()
+	_fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	_fila.add_theme_constant_override("separation", 12)
+	_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	abajo.add_child(_fila)
+	_tecla = _hacer_tecla(_fila, "E", 24)
+	aviso = _etiqueta(_fila, letra_i, 29, CREMA.darkened(0.08))
+	_poner_aviso()
 	centro = _etiqueta(self, letra, 46, CREMA)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -112,8 +125,50 @@ func _etiqueta(padre: Node, f: Font, tam: int, color: Color) -> Label:
 	return l
 
 
+var _abre := 0.0
+
 func _process(dt: float) -> void:
+	_abre = move_toward(_abre, 1.0 if _uso != "" else 0.0, dt * 6.0)
 	punto.queue_redraw()
+
+
+## Una tecla dibujada, para que se lea de un vistazo cuál hay que apretar.
+func _hacer_tecla(padre: Node, t: String, tam: int) -> PanelContainer:
+	var c := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(CREMA.darkened(0.10), 0.95)
+	s.border_color = CREMA.darkened(0.55)
+	s.set_border_width_all(1)
+	s.border_width_bottom = 4
+	s.set_corner_radius_all(5)
+	s.content_margin_left = 11
+	s.content_margin_right = 11
+	s.content_margin_top = 0
+	s.content_margin_bottom = 1
+	c.add_theme_stylebox_override("panel", s)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	padre.add_child(c)
+	var l := _etiqueta(c, letra_n, tam, TINTA)
+	l.add_theme_constant_override("outline_size", 0)
+	l.text = t
+	return c
+
+
+const TECLAS := {"interactuar": ["E", "A"], "linterna": ["F", "Y"], "reloj": ["Q", "X"], "apurar": ["Mayús", "L3"], "agacharse": ["C", "B"], "arrastrar": ["Clic", "RT"], "caminar": ["WASD", "Palanca"]}
+
+func nombre_tecla(accion: String) -> String:
+	return TECLAS[accion][1 if _mando else 0]
+
+
+func _input(e: InputEvent) -> void:
+	var m := _mando
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
+		_mando = true
+	elif e is InputEventKey or e is InputEventMouseButton:
+		_mando = false
+	if m != _mando:
+		_poner_aviso()
 
 
 # ------------------------------------------------------------ diálogo
@@ -228,7 +283,19 @@ func usar_texto(t: String) -> void:
 
 
 func _poner_aviso() -> void:
+	if aviso == null:
+		return
 	var t := _uso if _uso != "" else _pista
+	var k := nombre_tecla("interactuar") if _uso != "" else ""
+	if _uso == "" and " para " in t:           # «F para la linterna»: la primera palabra es la tecla
+		var i := t.find(" para ")
+		for a in TECLAS:
+			if TECLAS[a][0] == t.left(i):
+				k = nombre_tecla(a)
+				t = t.substr(i + 1)
+	_tecla.visible = k != ""
+	(_tecla.get_child(0) as Label).text = k
+	_fila.visible = t != ""
 	if aviso.text != t:
 		aviso.text = t
 
@@ -273,7 +340,56 @@ func titulo(t: String, dur := 3.0, entra := 1.0, sale := 1.0) -> void:
 		centro.text = ""
 
 
+## Entre noche y noche: el número y su nombre, sobre negro.
+func tarjeta(arriba: String, abajo: String, dur := 1.5) -> void:
+	centro.add_theme_font_size_override("font_size", 50)
+	centro.text = arriba
+	sub_centro.text = abajo
+	sub_centro.offset_top = 104
+	centro.modulate.a = 0.0
+	sub_centro.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(centro, "modulate:a", 1.0, 0.5)
+	tw.parallel().tween_property(sub_centro, "modulate:a", 1.0, 0.7)
+	tw.tween_interval(dur)
+	tw.tween_property(centro, "modulate:a", 0.0, 0.5)
+	tw.parallel().tween_property(sub_centro, "modulate:a", 0.0, 0.5)
+	await tw.finished
+	limpiar_centro()
+
+
+func limpiar_centro() -> void:
+	centro.text = ""
+	sub_centro.text = ""
+	centro.modulate.a = 1.0
+	sub_centro.modulate.a = 1.0
+	sub_centro.offset_top = 170
+	centro.add_theme_font_size_override("font_size", 46)
+
+
 # ------------------------------------------------------------ menús
+## El único blanco de los menús, como en el juego: un hongo que brota junto a lo que está elegido.
+class Brote extends Control:
+	var t := 0.0
+	var meta := 0.0
+	func _process(dt: float) -> void:
+		if t != meta:
+			t = move_toward(t, meta, dt * 4.5)
+			queue_redraw()
+	func _draw() -> void:
+		if t <= 0.0:
+			return
+		var s := t * (1.0 + 0.35 * sin(t * PI))
+		var y := 17.0
+		draw_line(Vector2(0, y), Vector2(1.0, y - 21.0 * s), Color(0.86, 0.84, 0.80), 6.0 * s)
+		var c := PackedVector2Array()
+		for i in 15:
+			var a := PI * i / 14.0
+			c.append(Vector2(1.0 + cos(a) * 14.0 * s, y - 19.0 * s - sin(a) * 12.0 * s))
+		draw_colored_polygon(c, Color.WHITE)
+		draw_line(Vector2(1.0 - 12.0 * s, y - 18.0 * s), Vector2(1.0 + 12.0 * s, y - 18.0 * s), Color(0.70, 0.67, 0.63), 2.0)
+
+
 func boton(padre: Node, txt: String, fn: Callable, tam := 42) -> Button:
 	var b := Button.new()
 	b.text = txt
@@ -289,6 +405,15 @@ func boton(padre: Node, txt: String, fn: Callable, tam := 42) -> Button:
 	b.pressed.connect(func():
 		Sonido.efecto("clic", 0.3)
 		fn.call())
+	var br := Brote.new()
+	b.add_child(br)
+	br.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	br.position = Vector2(-26, 0)
+	b.focus_entered.connect(func(): br.meta = 1.0)
+	b.focus_exited.connect(func(): br.meta = 0.0)
+	b.mouse_entered.connect(func():
+		if not b.disabled:
+			b.grab_focus())
 	padre.add_child(b)
 	return b
 
@@ -314,6 +439,7 @@ func _marco(x := 190.0) -> VBoxContainer:
 	return v
 
 
+## jugar recibe la escena desde la que se empieza.
 func menu_principal(jugar: Callable) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var v := _marco()
@@ -321,7 +447,14 @@ func menu_principal(jugar: Callable) -> void:
 	t.text = Textos.d.titulo
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_hueco(v, 46)
-	var b := boton(v, Textos.ui("jugar"), jugar)
+	var b: Button
+	if Partida.escena > 1:
+		b = boton(v, "%s · %s" % [Textos.ui("continuar"), Textos.d.noches[Partida.noche_de(Partida.escena)][0].to_lower()], jugar.bind(Partida.escena))
+		boton(v, Textos.ui("de_nuevo"), jugar.bind(1))
+	else:
+		b = boton(v, Textos.ui("jugar"), jugar.bind(1))
+	if Partida.llegado > 1:
+		boton(v, Textos.ui("noches"), func(): menu_noches(jugar))
 	boton(v, Textos.ui("opciones"), func(): menu_opciones(func(): menu_principal(jugar)))
 	boton(v, Textos.ui("salir"), func(): get_tree().quit())
 	_hueco(v, 60)
@@ -331,14 +464,61 @@ func menu_principal(jugar: Callable) -> void:
 	b.grab_focus()
 
 
-func menu_pausa(seguir: Callable, al_menu: Callable) -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+## Las noches a las que ya se llegó.
+func menu_noches(jugar: Callable) -> void:
 	var v := _marco()
+	_sombra(0.80)
+	v.add_theme_constant_override("separation", 0)
+	var hasta: int = Partida.noche_de(Partida.llegado)
+	var primero: Button = null
+	for i in Textos.d.noches.size():
+		var n: Array = Textos.d.noches[i]
+		if i <= hasta:
+			var b := boton(v, "%s. %s" % n, jugar.bind(Partida.NOCHES[i]), 36)
+			if primero == null:
+				primero = b
+		else:
+			var l := _etiqueta(v, letra, 36, CREMA.darkened(0.60))
+			l.text = "%s." % n[0]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_hueco(v, 26)
+	boton(v, Textos.ui("volver"), func(): menu_principal(jugar))
+	primero.grab_focus()
+
+
+func _sombra(a: float) -> void:
 	var f := ColorRect.new()
-	f.color = Color(TINTA, 0.72)
+	f.color = Color(TINTA, a)
 	f.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(f)
 	menu.move_child(f, 0)
+
+
+## Qué hace cada tecla, a la derecha de la pausa.
+func _controles() -> void:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 22)
+	g.add_theme_constant_override("v_separation", 12)
+	menu.add_child(g)
+	g.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	g.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	g.grow_vertical = Control.GROW_DIRECTION_BOTH
+	g.offset_right = -190
+	g.offset_left = -190
+	for a in ["caminar", "apurar", "agacharse", "interactuar", "arrastrar", "linterna", "reloj"]:
+		var k := _hacer_tecla(g, nombre_tecla(a), 26)
+		k.size_flags_horizontal = Control.SIZE_SHRINK_END
+		var l := _etiqueta(g, letra, 31, CREMA.darkened(0.10))
+		l.text = Textos.d.controles[a]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func menu_pausa(seguir: Callable, al_menu: Callable) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var v := _marco()
+	_sombra(0.74)
+	_controles()
 	var b := boton(v, Textos.ui("continuar"), seguir)
 	boton(v, Textos.ui("opciones"), func(): menu_opciones(func(): menu_pausa(seguir, al_menu)))
 	boton(v, Textos.ui("al_menu"), al_menu)
@@ -348,11 +528,7 @@ func menu_pausa(seguir: Callable, al_menu: Callable) -> void:
 
 func menu_opciones(volver: Callable) -> void:
 	var v := _marco()
-	var f := ColorRect.new()
-	f.color = Color(TINTA, 0.86)
-	f.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(f)
-	menu.move_child(f, 0)
+	_sombra(0.86)
 	for o in [["sensibilidad", 0.2, 3.0], ["volumen", 0.0, 1.0], ["subtitulos", 0.8, 1.6], ["brillo", 0.7, 1.6]]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 30)
@@ -372,24 +548,37 @@ func menu_opciones(volver: Callable) -> void:
 			Opciones.set(o[0], x)
 			Opciones.aplicar())
 		h.add_child(s)
+	_casilla(v, "invertir", func(x): Opciones.invertir = x, Opciones.invertir)
+	_casilla(v, "reflejos", func(x): Opciones.reflejos = x, Opciones.reflejos)
+	_casilla(v, "ventana", func(x):
+		Opciones.completa = x
+		get_window().mode = Window.MODE_FULLSCREEN if x else Window.MODE_WINDOWED, Opciones.completa)
+	var im: Button
+	im = boton(v, "%s: %s" % [Textos.ui("imagen"), Textos.d.imagenes[Opciones.imagen]], func():
+		Opciones.imagen = (Opciones.imagen + 1) % 3
+		Opciones.aplicar()
+		im.text = "%s: %s" % [Textos.ui("imagen"), Textos.d.imagenes[Opciones.imagen]], 36)
+	_hueco(v, 24)
+	boton(v, Textos.ui("volver"), volver).grab_focus()
+
+
+func _casilla(v: Node, clave: String, fn: Callable, valor: bool) -> void:
 	var c := CheckButton.new()
-	c.text = Textos.ui("ventana")
+	c.text = Textos.ui(clave)
 	c.add_theme_font_override("font", letra)
 	c.add_theme_font_size_override("font_size", 36)
 	for n in ["font_color", "font_pressed_color"]:
 		c.add_theme_color_override(n, CREMA)
 	for n in ["font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
 		c.add_theme_color_override(n, OCRE.lightened(0.2))
+	c.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	c.modulate = Color(0.95, 0.9, 0.8)
-	c.button_pressed = Opciones.completa
+	c.button_pressed = valor
 	c.toggled.connect(func(x):
-		Opciones.completa = x
-		get_window().mode = Window.MODE_FULLSCREEN if x else Window.MODE_WINDOWED
+		fn.call(x)
 		Opciones.aplicar())
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(c)
-	_hueco(v, 24)
-	boton(v, Textos.ui("volver"), volver).grab_focus()
 
 
 func _hueco(p: Node, h: float) -> void:

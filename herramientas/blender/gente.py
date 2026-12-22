@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from persona import *
 from cabeza import *
 from dee import AGARRE
+from posturas import POSTURAS
 
 z = 0.875
 SUELTO = dict(mano_i=((0.0, 0.16, -0.98), (0.9, -0.2, 0.0), MANO_SUELTA), mano_d=((0.0, 0.16, -0.98), (-0.9, -0.2, 0.0), MANO_SUELTA))
@@ -60,6 +61,16 @@ POSES = {
                    mano_i=((0.25, 0.80, 0.50), (0.45, 0.2, -0.8), AGARRE), mano_d=((-0.25, 0.80, 0.50), (-0.45, 0.2, -0.8), AGARRE)),
 }
 
+VISITA = con(AGARRE, menique=(-6, 3, 2, -40))        # el meñique que se quedó así
+POSES.update({
+    "mejor_lugar": POSTURAS["mejor_lugar"],           # la octava noche: todos en la misma postura
+    # Lyle de pie, sin mesa: los brazos caídos, la cabeza un poco gacha
+    "de_pie": con(P0, tronco2=(0, 0.05, 1), cabeza=((0, 0.10, 1), (0, 0.98, -0.18))),
+    # dormido al volante, muy derecho, con el meñique aparte
+    "al_volante": con(POSES["volante"], cabeza=((0.10, 0.16, 0.98), (0.05, 0.93, -0.36)),
+                      mano_i=((0.25, 0.80, 0.50), (0.45, 0.2, -0.8), VISITA), mano_d=((-0.25, 0.80, 0.50), (-0.45, 0.2, -0.8), VISITA)),
+})
+
 GENTE = {
     "lyle": dict(alto=1.76, ancho=0.94, panza=0.012, cara=Cara("#b9835f", 0.94, 0.0, 1.12, 1.0, "#6b6258", bigote="#6b6258", ojeras=1.0, rubor=0.25),
                  arriba=("franela_roja", "#7d3b2e"), abajo=("mezclilla", "#47505c"), pies=("botas", "#3d3027"), gorra=("#3f5a4c", "#b9a77c"), pelo=("#7a7064", 0.022, 0.4)),
@@ -101,8 +112,7 @@ def bigote(color):
 def cabeza_de(n):
     g = GENTE[n]
     cara(n + "_seria", g["cara"], "seria", semilla=sum(map(ord, n)), triangulos=1300)
-    if n == "lyle":
-        cara(n + "_dormida", g["cara"], "dormida", semilla=sum(map(ord, n)), triangulos=1300)
+    cara(n + "_dormida", g["cara"], "dormida", semilla=sum(map(ord, n)), triangulos=1300)
     if n == "muchacho":
         cara(n + "_susto", g["cara"], "susto", semilla=sum(map(ord, n)), triangulos=1300)
     col, largo, vol = g["pelo"]
@@ -143,9 +153,11 @@ def cuerpo_de(n, que):
     piel = srgb(g["cara"].piel) * v(1.0, 0.94, 0.90)
     for l in "id":
         D, N, dedos = pose["mano_" + l]
-        c = Campo(0.0030 if n == "lyle" else 0.0038, 0.01)
-        mano(c, J["muneca_" + l], D, N, l, dedos, s=1.05 * J["s"], color=piel, grueso=0.8 + 0.25 * g["ancho"], unas=n == "lyle")
-        de_campo("mano_" + l, c, "piel", 700 if n == "lyle" else 380, 128 if n == "lyle" else 64, relajar=0, gasto=0.03)
+        fina = n == "lyle" or que in ("mejor_lugar", "al_volante")       # donde hay que ver el meñique
+        c = Campo(0.0030 if fina else 0.0038, 0.01)
+        mano(c, J["muneca_" + l], D, N, l, dedos, s=1.05 * J["s"] * (1.10 if que == "mejor_lugar" else 1.0), color=piel, grueso=0.8 + 0.25 * g["ancho"],
+             unas=n == "lyle", menique_largo=1.35 if que in ("mejor_lugar", "al_volante") else 1.0)
+        de_campo("mano_" + l, c, "piel", 700 if fina else 380, 128 if fina else 64, relajar=0, gasto=0.03)
         Dn, Nn = unit(D), unit(np.asarray(N, float) - (np.asarray(N, float) @ unit(D)) * unit(D))
         T = np.cross(Nn, Dn) if l == "i" else np.cross(Dn, Nn)
         M = np.eye(4)
@@ -198,10 +210,11 @@ if __name__ == "__main__":
             bpy.ops.import_scene.gltf(filepath=os.path.join(MODELOS, n + "_cabeza.glb"))
             for o in bpy.context.scene.objects:
                 if o not in antes and o.type == "MESH":
-                    if "dormida" in o.name or "susto" in o.name:
+                    dormido = que in ("mejor_lugar", "al_volante")
+                    if ("dormida" in o.name) != dormido and ("cara" in o.name or "ojos" in o.name) or "susto" in o.name:
                         o.location.z = -50
                         bpy.data.objects.remove(o)
                         continue
                     o.parent = None
                     o.matrix_world = M
-            vista_previa(f"{n}_{que}", ((0, 5), (50, 10)), tam=460, muestras=8)
+            vista_previa(f"{n}_{que}", ((180, 80), (120, 25)) if que == "mejor_lugar" else ((0, 5), (50, 10)), tam=460, muestras=8)

@@ -1,0 +1,35 @@
+# Todavía son las cuatro
+
+Juego de terror en primera persona (Godot 4.8 + Blender por script). Ahora se construye la demo de 12 a 15 minutos.
+
+## Al empezar cada sesión
+1. Lee `docs/ESTADO.md`: dice en qué hito va y qué falta.
+2. Si `godot` o `/opt/blender-py/bin/python` no existen, corre `bash herramientas/instalar-nube.sh`.
+3. Antes de tocar una escena, lee su parte en `docs/02-guion-demo.md`. El relato completo (`docs/01-relato.md`) da el tono.
+
+## Quién manda si dos documentos se contradicen
+Guion → diseño técnico → arte → plan. Si el guion pide algo que no se puede hacer, propón el cambio en `ESTADO.md` y sigue con lo demás.
+
+## Lo que no se negocia
+- **Los hongos brotan al levantarse.** La única vez que eso parece fallar es la escena 7. Un error que los haga brotar antes arruina el juego.
+- **Nunca se explica la causa.** Sin notas, diarios, grabaciones ni un personaje que aclare.
+- **Sin** sustos de volumen, persecuciones, enemigos, combate, sangre, cultos, tentáculos, figuras en el bosque ni «todo era un sueño».
+- **El humor va en serio:** los personajes nunca saben que son graciosos.
+- **El único blanco puro en pantalla son los hongos.**
+- Los textos del guion se usan tal cual, en español, con todas las tildes. El narrador no tiene género: evita adjetivos que se lo den.
+
+## Cómo se trabaja
+- Hitos en orden (`docs/05-plan.md`). El hito 1, que el contorno se lea, va antes que todo lo demás.
+- **Mira lo que haces.** Después de cada cambio visual, genera la captura, ábrela y compárala con el storyboard. Que compile no significa que se vea bien.
+- Commits pequeños en español, y sube la rama al terminar cada parte útil: la sesión puede cortarse.
+- Actualiza `docs/ESTADO.md` en cada hito: qué funciona, qué se comprobó y cómo, qué quedó flojo. Si algo no se probó, dilo.
+- Los `.glb` y sonidos generados se suben al repo; los scripts que los generan, también.
+- Material externo solo CC0 u OFL, anotado en `docs/CREDITOS.md`.
+- Para decisiones menores, decide y anótalo. Pregunta solo si la respuesta cambia lo que se construye.
+
+## Comandos (complétalos cuando existan)
+- Instalar: `bash herramientas/instalar-nube.sh`
+- Modelo: `/opt/blender-py/bin/python herramientas/blender/<modelo>.py`
+- Importar: `godot --headless --path . --import`
+- Demo completa sin manos: `godot --headless --path . -- --autopiloto`
+- Captura: `xvfb-run -a godot --path . -- --captura=11`

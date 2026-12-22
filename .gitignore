@@ -1,0 +1,7 @@
+.godot/
+construido/
+__pycache__/
+*.pyc
+*.blend1
+*.tmp
+.DS_Store

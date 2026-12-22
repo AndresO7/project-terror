@@ -130,6 +130,7 @@ var _abre := 0.0
 
 func _process(dt: float) -> void:
 	_abre = move_toward(_abre, 1.0 if _uso != "" else 0.0, dt * 6.0)
+	punto.modulate.a = 1.0 - smoothstep(0.3, 0.9, velo.color.a)      # sobre el negro no hay mirilla
 	punto.queue_redraw()
 
 

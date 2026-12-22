@@ -8,7 +8,7 @@ Juego de terror en primera persona, con humor, sobre recolectores de hongos en l
 | --- | --- |
 | ![Plano 5](capturas/plano-05.png) | ![Plano 9](capturas/plano-09.png) |
 | ![La carretera al anochecer](capturas/carretera.png) | ![Plano 8](capturas/plano-08.png) |
-| ![Plano 14](capturas/plano-14.png) | ![Plano 15](capturas/plano-15.png) |
+| ![Plano 14](capturas/plano-14.png) | ![El teléfono de la tienda](capturas/telefono.png) |
 
 ## Jugar en Windows
 

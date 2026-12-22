@@ -81,6 +81,7 @@ func _la_pregunta() -> void:
 
 ## Cierra los ojos, y el bosque entero se acuesta con ella.
 func _se_acuesta() -> void:
+	ui.mirilla(false)
 	await j.parpadear(1.0, 0.22)
 	dee.poner_pose("mejor_pijama")
 	dee.girar_cabeza(0, 0)
@@ -90,8 +91,12 @@ func _se_acuesta() -> void:
 	await j.parpadear(0.0, 0.4)
 	await esperar(1.6)
 	Sonido.efecto("se_acuesta", 0.85, null, 0.0)
-	j.fov = 72.0
-	j.mirar_a(j.cam.global_position + Vector3(-0.5, 0.42, -1.0), 2.2)
+	# unos pasos atrás, para que quepan los cinco y los árboles
+	var cab := dee.cabeza.global_position
+	j.fov = 80.0
+	j.deslizar(cab.x + 0.4, cab.z + 3.4, 2.8)
+	j.bajar_ojos(1.5, 2.4)
+	j.mirar_a(cab + Vector3(-0.6, 2.6, -4.0), 2.8)
 	# despacio primero, y después con todo su peso
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_method(func(v: float): mundo.aire.tumba = v, 0.0, 1.0, 5.4)
@@ -203,7 +208,15 @@ func _final() -> void:
 
 
 func plano(n: int) -> void:
-	if n == 19:
+	if dir.args.has("tumba"):       # el bosque a medio acostar: --captura=19 --tumba=0.5
+		var d := dee.cabeza.global_position
+		mundo.aire.tumba = float(dir.args.tumba)
+		dee.poner_pose("mejor_pijama")
+		dee.cara("dormida")
+		j.colocar(d.x + 0.4, d.z + 3.4, d + Vector3(-0.6, 2.6, -4.0), 1.5)
+		j.fov = 80.0
+		j.cam.fov = 80.0
+	elif n == 19:
 		var cab := dee.cabeza.global_position
 		j.colocar(cab.x + 1.05, cab.z + 0.75, cab + Vector3(-0.05, -0.12, 0.10), 1.0)
 		j.fov = 48.0

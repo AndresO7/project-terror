@@ -56,7 +56,7 @@ El autor pidió *low poly* de PlayStation 2 y más mundo: casas, letreros, suelo
 - **Los silencios.** El autopiloto mide el volumen de los ambientes. En el claro se cortan en 0,68 s, en el plano 11 en 0,58 s y en la escena 13 en 1,5 s. Los tres duran más de 20 s.
 - **Textos.** `python3 pruebas/verificar_textos.py` compara los dos guiones con `datos/dialogos.json` letra por letra: están los 60. Tres textos del juego no están en el guion: el aviso de los hongos (viene del diseño técnico), «A pino.» (olor de la piña) y la etiqueta «EL DE LA HAMACA».
 - **El único blanco puro son los hongos.** Se contaron los píxeles casi blancos (235 o más en los tres canales) de los veinte planos: solo aparecen en 04, 05, 07, 10, 11, 14, 17 y 18, los que tienen hongos blancos. El filtro de pantalla recorta a crema todo lo demás, pero solo se midieron los planos.
-- **Los veinte planos.** Se abrieron todos después del cambio del cielo. La prueba de mostrárselos a alguien que no haya jugado (el 11 en dos segundos, el 18 en cinco) **no se ha hecho**.
+- **Los veinte planos.** `carretera.png`, `telefono.png` y `bosque.png` son fotos extra. Se abrieron todos después del cambio del cielo. La prueba de mostrárselos a alguien que no haya jugado (el 11 en dos segundos, el 18 en cinco) **no se ha hecho**.
 - **Menú, opciones, pausa y pantalla final.** Fotografiados con `--pantalla=menu|seguir|noches|opciones|pausa|tarjeta|final`. Las tildes, «ñ», «¿» y «¡» salen bien.
 - **Exportación.** GitHub Actions genera la versión de Windows en cada subida. El `.exe` no se abrió: esta máquina es Linux.
 

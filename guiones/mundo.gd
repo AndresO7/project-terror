@@ -33,19 +33,14 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_energy = 1.0
-	env.ssao_enabled = true
-	env.ssao_radius = 0.6
-	env.ssao_intensity = 1.6
-	env.ssao_light_affect = 0.15
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sol = DirectionalLight3D.new()
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 42.0
-	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sol.shadow_blur = 1.2
-	sol.light_angular_distance = 0.6
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.shadow_blur = 0.0
 	sol.shadow_normal_bias = 3.0
 	sol.shadow_bias = 0.05
 	add_child(sol)

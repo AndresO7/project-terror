@@ -23,6 +23,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	get_window().size_changed.connect(_resolucion)
+	_resolucion()
 	ui = (load("res://escenas/interfaz.tscn") as PackedScene).instantiate()
 	add_child(ui)
 	j = (load("res://escenas/jugador.tscn") as PackedScene).instantiate()
@@ -44,6 +46,14 @@ func _ready() -> void:
 	else:
 		_modo_ventana()
 		_menu.call_deferred()
+
+
+## El 3D se dibuja a unas 480 líneas y se agranda en píxeles enteros, como una consola de la época. La interfaz va aparte.
+func _resolucion() -> void:
+	var v := get_viewport()
+	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	var k := maxi(1, roundi(get_window().size.y / 470.0))
+	v.scaling_3d_scale = 1.0 / float(args.get("pixel", k))
 
 
 func _modo_ventana() -> void:
@@ -181,7 +191,7 @@ func _paneo(ruta: String) -> void:
 	var alto := float(get_viewport().get_texture().get_size().y)
 	var paso := atan(2.0 * tan(deg_to_rad(j.cam.fov) * 0.5) / alto * float(args.paneo))
 	for modo in ["con", "sin"]:
-		j.tinta.set_shader_parameter("trama_fuerza", 1.0 if modo == "con" else 0.0)
+		j.filtro.set_shader_parameter("tramado", 1.0 if modo == "con" else 0.0)
 		for i in 5:
 			j.cam.basis = Basis.from_euler(Vector3(j.pitch, j.yaw, 0)) * Basis(Vector3.UP, paso * i)
 			for k in 2:

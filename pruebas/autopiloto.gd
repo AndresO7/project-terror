@@ -34,6 +34,19 @@ var _mudo_t := 0.0
 var _bajando := 0.0
 var _firma := ""
 var _repite := 0
+# --torpe=SEMILLA: juega como alguien que no sabe adónde ir. Se distrae, camina a cualquier lado y aprieta todo.
+var _azar: RandomNumberGenerator = null
+var _dist_t := 0.0             ## lo que queda de la distracción
+var _prox := 3.0               ## cuánto falta para la siguiente
+var _dist_rumbo := Vector2.ZERO
+var _dist_giro := Vector2.ZERO
+var _dist_tecla := 0.0
+var _ruta: Array[Vector3] = []   ## la última ruta que pidió la escena, por si hay que volver
+var _ruta_t := 0.0               ## cuánto lleva sin llegar a la siguiente parada
+var _ruta_mia := false           ## la puso el autopiloto para volver, no la escena
+var _ultima := Vector3.ZERO
+var _meta_vista: Interactivo = null
+var _metas: Array[String] = []   ## cada objetivo nuevo: a cuánto está y cuánto hay que girar para verlo
 
 
 func _ready() -> void:
@@ -47,6 +60,9 @@ func _ready() -> void:
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = Vector2i(800, 450)
 		get_viewport().disable_3d = true
+	if dir.args.has("torpe"):
+		_azar = RandomNumberGenerator.new()
+		_azar.seed = int(dir.args.torpe)
 	print("AUTOPILOTO empieza, rapidez x%s" % Engine.time_scale)
 
 
@@ -106,11 +122,15 @@ func _revisar_reglas() -> void:
 			print("AUTOPILOTO silencio en la escena %d: se corta en %.2f s y dura %.1f s" % [n, _corte.get(n, 0.0), _mudo.get(n, 0.0)])
 			if _mudo.get(n, 0.0) < 3.0:
 				_romper("escena %d: falta el silencio" % n)
+	if dir.args.has("metas"):
+		for m in _metas:
+			print("AUTOPILOTO meta ", m)
 	for r in _rotas:
 		print("AUTOPILOTO regla rota: ", r)
 
 
 func empieza(n: int) -> void:
+	_ruta.clear()
 	_mudo_t = 0.0
 	_escena = n
 	_t = 0.0
@@ -146,6 +166,39 @@ func _tecla(accion: String, si := true) -> void:
 	Input.parse_input_event(e)
 
 
+## Devuelve true mientras está distraído. Usa los mismos controles que una persona: nada que ella no pueda hacer.
+func _distraerse(dt: float) -> bool:
+	var j := dir.j
+	if _dist_t <= 0.0:
+		_prox -= dt
+		if _prox > 0.0:
+			return false
+		_dist_t = _azar.randf_range(0.6, 6.0)
+		_prox = _azar.randf_range(1.5, 9.0)
+		_dist_rumbo = Vector2.ZERO if _azar.randf() < 0.3 else Vector2.from_angle(_azar.randf() * TAU)
+		_dist_giro = Vector2(_azar.randf_range(-260, 260), _azar.randf_range(-90, 90)) if _azar.randf() < 0.8 else Vector2.ZERO
+	_dist_t -= dt
+	if j.puede_caminar:
+		j.piloto_mueve = _dist_rumbo
+	var m := InputEventMouseMotion.new()
+	m.relative = _dist_giro * dt
+	Input.parse_input_event(m)
+	_dist_tecla -= dt
+	if _dist_tecla <= 0.0:
+		_dist_tecla = _azar.randf_range(0.15, 1.2)
+		var a: String = ["interactuar", "interactuar", "arrastrar", "linterna", "reloj", "agacharse"][_azar.randi() % 6]
+		_tecla(a)
+		if a != "arrastrar" or _azar.randf() < 0.5:
+			_tecla(a, false)
+	if _dist_t <= 0.0:
+		_tecla("arrastrar", false)
+		_tecla("reloj", false)
+		if j.agachado:
+			_tecla("agacharse")
+			_tecla("agacharse", false)
+	return true
+
+
 func _process(dt: float) -> void:
 	if dir.escena == null or not dir.jugando:
 		return
@@ -170,6 +223,21 @@ func _process(dt: float) -> void:
 	var ui := dir.ui
 	var j := dir.j
 	j.piloto_mueve = Vector2.ZERO
+	if j.position.distance_to(_ultima) > 1.5:      # la escena lo cambió de sitio: la ruta vieja ya no sirve
+		_ruta.clear()
+		if _ruta_mia:
+			e.piloto_ruta.clear()
+		_ruta_mia = false
+	_ultima = j.position
+	if not e.piloto_ruta.is_empty() and (_ruta.is_empty() or _ruta[-1] != e.piloto_ruta[-1]):
+		_ruta = e.piloto_ruta.duplicate()
+	var m0: Interactivo = e.piloto_meta if is_instance_valid(e.piloto_meta) else null
+	if m0 != _meta_vista and m0:
+		var v := m0.global_position - j.cam.global_position
+		_metas.append("escena %d, %3.0f s: «%s» a %.1f m, hay que girar %.0f°" % [_escena, _t, m0.texto, Vector2(v.x, v.z).length(), rad_to_deg((-j.cam.global_basis.z).angle_to(v.normalized()))])
+	_meta_vista = m0
+	if _azar and ui.opciones_activas.is_empty() and _distraerse(dt):
+		return
 	# arrastrar
 	if e.piloto_arrastra != Vector2.ZERO:
 		if not j.arrastrando:
@@ -189,6 +257,8 @@ func _process(dt: float) -> void:
 			_repite = _repite + 1 if firma == _firma else 0
 			_firma = firma
 			var cual := int(dir.args.get("elige", ui.piloto_elige)) if _repite < 2 else 0
+			if _azar and _azar.randf() < 0.5:
+				cual = _azar.randi() % ui.opciones_activas.size()
 			ui.elegir_ya(clampi(cual, 0, ui.opciones_activas.size() - 1))
 		return
 	_op_t = 0.0
@@ -204,9 +274,19 @@ func _process(dt: float) -> void:
 		meta = e.piloto_ruta[0]
 		if Vector2(meta.x - j.position.x, meta.z - j.position.z).length() < 0.22:
 			e.piloto_ruta.pop_front()
+			_ruta_t = 0.0
+			return
+		_ruta_t += dt
+		if _azar and _ruta_t > 14.0 and not _ruta.is_empty():      # se cayó del camino: lo empieza otra vez
+			_ruta_t = 0.0
+			e.piloto_ruta = _ruta.duplicate()
 			return
 	elif o:
 		meta = o.global_position
+	elif _azar and not _ruta.is_empty() and j.puede_caminar and Vector2(_ruta[-1].x - j.position.x, _ruta[-1].z - j.position.z).length() > 0.5:
+		_ruta_mia = true
+		e.piloto_ruta = _ruta.duplicate()      # se alejó: vuelve por donde la escena lo había mandado
+		return
 	else:
 		return
 	var d := Vector2(meta.x - j.position.x, meta.z - j.position.z)

@@ -224,9 +224,11 @@ func _cosecha() -> void:
 			if not q.is_empty():
 				piloto_mira = cont.to_global(q[0].pos)
 			piloto_arrastra = Vector2(1, 0) if espera <= 0.0 else Vector2.ZERO
+			if piloto_ruta.is_empty() and Vector2(j.position.x - cama.x, j.position.z - cama.y).length() > 2.0:
+				piloto_ruta = [suelo(cama.x - 0.8, cama.y + 1.2)]
 		if j.arrastrando and espera <= 0.0:
 			var m := j.punto_mirado(cont.global_position.y)
-			if m.distance_to(j.position) > 2.6:
+			if m.distance_to(j.position) > 3.2:
 				continue
 			var n := cont.cortar_cerca(m, 0.21)
 			if n > 0:
@@ -238,6 +240,7 @@ func _cosecha() -> void:
 						en_cesta += 1
 	piloto_mira = null
 	piloto_arrastra = Vector2.ZERO
+	piloto_ruta.clear()
 	j.puede_usar = true
 	cont.cortar_todo()
 	Sonido.efecto("corte", 0.35)

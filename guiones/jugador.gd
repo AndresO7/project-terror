@@ -12,7 +12,7 @@ var ui: Interfaz
 var cam: Camera3D
 var linterna: SpotLight3D
 var rebote: OmniLight3D
-var tinta: ShaderMaterial
+var filtro: ShaderMaterial
 var yaw := 0.0
 var pitch := 0.0
 var puede_mirar := true
@@ -59,7 +59,6 @@ func _ready() -> void:
 	linterna.spot_angle_attenuation = 1.1
 	linterna.shadow_enabled = true
 	linterna.shadow_bias = 0.03
-	linterna.light_size = 0.02
 	linterna.position = Vector3(0.20, -0.22, 0.05)
 	linterna.rotation = Vector3(deg_to_rad(3.0), deg_to_rad(1.5), 0)
 	linterna.visible = false
@@ -74,10 +73,10 @@ func _ready() -> void:
 	var qm := QuadMesh.new()
 	qm.size = Vector2(2, 2)
 	q.mesh = qm
-	tinta = ShaderMaterial.new()
-	tinta.shader = load("res://materiales/tinta.gdshader")
-	tinta.render_priority = -100
-	q.material_override = tinta
+	filtro = ShaderMaterial.new()
+	filtro.shader = load("res://materiales/pantalla.gdshader")
+	filtro.render_priority = -100
+	q.material_override = filtro
 	q.extra_cull_margin = 16384
 	q.position.z = -1
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -97,18 +96,18 @@ func _ready() -> void:
 	cara.add_child(lcd)
 	brazo.visible = false
 	_poner_brazo(0.0)
-	Opciones.cambio.connect(func(): tinta.set_shader_parameter("brillo", Opciones.brillo))
-	tinta.set_shader_parameter("brillo", Opciones.brillo)
+	Opciones.cambio.connect(func(): filtro.set_shader_parameter("brillo", Opciones.brillo))
+	filtro.set_shader_parameter("brillo", Opciones.brillo)
 
 
 func parpado(v: float) -> void:
-	tinta.set_shader_parameter("parpado", v)
+	filtro.set_shader_parameter("parpado", v)
 	Contorno.parpado(v)
 
 
 func parpadear(meta: float, dur: float) -> void:
 	var tw := create_tween()
-	var ini: float = tinta.get_shader_parameter("parpado") if tinta.get_shader_parameter("parpado") != null else 0.0
+	var ini: float = filtro.get_shader_parameter("parpado") if filtro.get_shader_parameter("parpado") != null else 0.0
 	tw.tween_method(parpado, ini, meta, dur).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 

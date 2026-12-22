@@ -92,7 +92,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	if dir.args.has("fotos"):        # una imagen cada tanto, para mirar lo que vería quien juega
 		_foto_t -= dt
-		if _foto_t <= 0.0:
+		if _foto_t <= 0.0 and _t >= float(dir.args.get("desde", "0")):
 			_foto_t = float(dir.args.get("cada", "5"))
 			_foto()
 	if _t > limite:

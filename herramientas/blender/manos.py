@@ -43,7 +43,8 @@ def hacer(nombre):
     # manga de franela
     y0 = -0.075 if nombre != "reloj" else -0.118
     c = Campo(0.0042, 0.012)
-    c.capsula(v(0, y0 - 0.02, 0), v(0, -0.46, -0.03), 0.0475, 0.070, srgb("#ffffff"), aplasta=(N, 0.88))
+    largo = -0.86 if nombre.startswith("apoyada") else -0.46      # al estirarse no se tiene que ver dónde acaba el brazo
+    c.capsula(v(0, y0 - 0.02, 0), v(0, largo, -0.03), 0.0475, 0.070 if largo > -0.5 else 0.084, srgb("#ffffff"), aplasta=(N, 0.88))
     c.toro(v(0, y0 - 0.014, 0), v(0, 1, 0), 0.0415, 0.0095, srgb("#d8d8d8"), k=0.008)
     c.semiespacio(v(0, y0, 0), v(0, 1, 0), k=0.004)
     c.capsula(v(0, y0 - 0.010, 0), v(0, y0 + 0.05, 0), 0.0345, 0.0360, None, k=0.004, modo="resta", aplasta=(N, 0.86))

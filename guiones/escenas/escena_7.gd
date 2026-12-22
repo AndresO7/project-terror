@@ -184,14 +184,11 @@ func _despertarla() -> void:
 	j.congelar()
 	j.puede_linterna = false
 	var cab := dee.cabeza.global_position
-	var lado := (j.global_position - cab)
-	lado.y = 0
-	lado = lado.normalized()
-	if lado.dot(Vector3(1, 0, 0.6).normalized()) < 0.35:
-		lado = Vector3(0.8, 0, 0.6)
-	j.deslizar(cab.x + lado.x * 1.05, cab.z + lado.z * 1.05, 1.6)
-	j.bajar_ojos(0.95, 1.6)
-	await j.mirar_a(cab + Vector3(0.05, -0.02, 0.05), 1.6)
+	# del lado de la cara, el mismo lugar desde donde se mira el reloj en la escena 8
+	j.fov = 60.0
+	j.deslizar(cab.x + 0.85, cab.z + 0.62, 1.8)
+	j.bajar_ojos(0.88, 1.8)
+	await j.mirar_a(cab + Vector3(-0.02, -0.04, 0.10), 1.8)
 	await esperar(1.0)
 	dee.cara("neutra")
 	await esperar(1.0)

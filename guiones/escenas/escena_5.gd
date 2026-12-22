@@ -54,6 +54,8 @@ func jugar() -> void:
 	Reloj.velocidad = 1.0
 	Reloj.poner(3, 58, 0.0)
 	ui.avisar("")
+	if dir.piloto:
+		j.levantar_reloj(false)
 	await _guardia(lena)
 	if is_instance_valid(lena):
 		lena.quitar()
@@ -146,9 +148,11 @@ func _las_cuatro() -> void:
 	j.encender(false)
 	j.congelar()
 	j.puede_reloj = false
-	j.deslizar(1.42, -1.42, 0.9)
-	j.bajar_ojos(0.62, 0.9)
-	await j.mirar_a(cabeza + Vector3(-0.04, 0.02, 0), 0.9)
+	mundo.fuego(0.95, false)          # alguien tiene que verle la cara
+	j.fov = 40.0
+	j.deslizar(cabeza.x + 0.42, cabeza.z + 0.86, 1.1)
+	j.bajar_ojos(0.74, 1.1)
+	await j.mirar_a(cabeza + Vector3(-0.10, 0.02, 0.04), 1.1)
 	Sonido.efecto("tela", 0.35)
 	await esperar(0.5)
 	# abre los ojos con la cara de los once años
@@ -177,6 +181,7 @@ func _las_cuatro() -> void:
 	dee.cara("dormida")
 	Sonido.efecto("exhala", 0.4, cabeza)
 	Reloj.andando = true
+	j.fov = 60.0
 	await esperar(2.4)
 	await ui.fundir(1.0, 1.6)
 

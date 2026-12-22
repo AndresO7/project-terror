@@ -301,9 +301,9 @@ func sotobosque(centro: Vector2, radio: float, libre: Callable, densidad := 1.0)
 # ------------------------------------------------------------ luz
 const LUCES := {
 	# sol(color, energía, altura, rumbo), ambiente(color, energía), cielo, niebla(color, densidad)
-	"tarde": {"sol": [Color(1.0, 0.72, 0.42), 5.2, 17.0, -128.0], "amb": [Color(0.62, 0.60, 0.54), 1.25], "cielo": Color(1.0, 0.78, 0.48), "niebla": [Color(0.86, 0.62, 0.36), 0.013], "hongo": 0.24},
+	"tarde": {"sol": [Color(1.0, 0.72, 0.42), 5.2, 17.0, -128.0], "amb": [Color(0.64, 0.61, 0.54), 1.65], "cielo": Color(1.0, 0.78, 0.48), "niebla": [Color(0.86, 0.62, 0.36), 0.013], "hongo": 0.24},
 	"anochecer": {"sol": [Color(0.55, 0.50, 0.62), 0.45, 9.0, 80.0], "amb": [Color(0.34, 0.40, 0.56), 0.42], "cielo": Color(0.20, 0.22, 0.32), "niebla": [Color(0.13, 0.14, 0.21), 0.022], "hongo": 0.80},
-	"lluvia": {"sol": [Color(0.45, 0.55, 0.75), 0.22, 55.0, 30.0], "amb": [Color(0.28, 0.36, 0.50), 0.26], "cielo": Color(0.035, 0.045, 0.07), "niebla": [Color(0.03, 0.04, 0.06), 0.035], "hongo": 1.00},
+	"lluvia": {"sol": [Color(0.45, 0.55, 0.75), 0.42, 55.0, 30.0], "amb": [Color(0.28, 0.36, 0.50), 0.40], "cielo": Color(0.085, 0.110, 0.165), "niebla": [Color(0.04, 0.052, 0.078), 0.028], "hongo": 1.00},
 	"amanecer": {"sol": [Color(0.80, 0.82, 0.90), 1.9, 16.0, -50.0], "amb": [Color(0.52, 0.60, 0.70), 1.30], "cielo": Color(0.66, 0.72, 0.76), "niebla": [Color(0.46, 0.52, 0.57), 0.026], "hongo": 0.45},
 	"tarde_gris": {"sol": [Color(1.0, 0.88, 0.68), 2.6, 34.0, 40.0], "amb": [Color(0.62, 0.63, 0.58), 1.40], "cielo": Color(0.78, 0.74, 0.62), "niebla": [Color(0.58, 0.56, 0.47), 0.016], "hongo": 0.36},
 	"noche": {"sol": [Color(0.50, 0.62, 0.86), 0.62, 48.0, -35.0], "amb": [Color(0.24, 0.32, 0.48), 0.30], "cielo": Color(0.018, 0.024, 0.045), "niebla": [Color(0.014, 0.018, 0.032), 0.030], "hongo": 1.00},

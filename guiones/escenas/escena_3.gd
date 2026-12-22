@@ -54,7 +54,7 @@ func _llover() -> void:
 
 
 func _exit_tree() -> void:
-	for n in [lluvia, _brazo]:
+	for n in [lluvia, _brazo, _claridad]:
 		if is_instance_valid(n):
 			n.queue_free()
 
@@ -84,9 +84,7 @@ func _acostarse() -> void:
 	await j.parpadear(1.0, 0.35)
 	j.colocar(cama.x - 0.35, cama.y, suelo(cama.x + 1.0, cama.y, 0.5), 0.26)
 	j.yaw = 0.0
-	_brazo = Materiales.modelo("mano_apoyada_d")
-	j.cam.add_child(_brazo)
-	_brazo.visible = false
+	_tumbarse()
 	Sonido.escenario({"lluvia": 0.42, "lluvia_plastico": 0.7}, 0.6)
 	j.parpadear(0.0, 0.8)
 	var x := 0.62
@@ -122,6 +120,21 @@ func _acostarse() -> void:
 	Sonido.callar_ambientes(2.0)
 	await esperar(2.2)
 	_brazo.visible = false
+	_claridad.visible = false
+
+
+var _claridad: OmniLight3D
+func _tumbarse() -> void:
+	_brazo = Materiales.modelo("mano_apoyada_d")
+	j.cam.add_child(_brazo)
+	_brazo.visible = false
+	# lo justo para verse la mano y las ramas de cerca bajo la lluvia
+	_claridad = OmniLight3D.new()
+	_claridad.light_color = Color(0.56, 0.68, 0.92)
+	_claridad.light_energy = 0.75
+	_claridad.omni_range = 3.0
+	_claridad.position = Vector3(-0.35, 0.10, 0.25)
+	j.cam.add_child(_claridad)
 
 
 var _rol := 0.0
@@ -134,8 +147,9 @@ func _mirar_tumbado(dt: float) -> void:
 	j.pitch = lerpf(j.pitch, meta_pitch, k)
 	j.cam.rotation = Vector3(j.pitch, j.yaw, _rol)
 	_brazo.visible = elegida == 2
-	_brazo.position = _brazo.position.lerp(Vector3(-0.03, 0.17, -0.36), k)
-	_brazo.rotation = Vector3(0.5, 0.35, 1.9)
+	# cruza por delante de los ojos, la palma hacia la cara
+	_brazo.position = _brazo.position.lerp(Vector3(0.07, 0.115, -0.44), k)
+	_brazo.basis = Basis(Vector3.BACK, 0.22) * Basis(Vector3.RIGHT, -1.15) * Basis(Vector3.UP, 1.35)
 
 
 # ------------------------------------------------------------ amanece: de espaldas
@@ -354,6 +368,18 @@ func _noche_tronco() -> void:
 
 
 func plano(_n: int) -> void:
+	if dir.args.has("tumbado"):       # para mirar las tres posturas sin jugar: --captura=4 --tumbado=0|1|2
+		j.colocar(cama.x - 0.35, cama.y, suelo(cama.x + 1.0, cama.y, 0.5), 0.26)
+		j.yaw = 0.0
+		_tumbarse()
+		elegida = int(dir.args.tumbado)
+		ui.mostrar_opciones([Textos.ui("dormir")], false)
+		ui.quien.visible = false
+		ui.poner_linea("", Textos.ui(CLAVES[elegida]))
+		j.set_process(false)
+		for i in 60:
+			_mirar_tumbado(0.1)
+		return
 	lluvia.visible = false
 	cont = contorno(cama.x, cama.y, PI / 2)
 	cont.mostrar(dir.args.get("postura", "jugador_brazo"))

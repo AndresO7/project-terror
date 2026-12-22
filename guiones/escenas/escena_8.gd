@@ -22,7 +22,9 @@ func preparar() -> void:
 
 func _colocar() -> void:
 	var cab := dee.cabeza.global_position
-	j.colocar(cab.x + 0.85, cab.z + 0.62, cab + Vector3(0.05, -0.02, 0.05), 0.95)
+	j.colocar(cab.x + 0.85, cab.z + 0.62, cab + Vector3(-0.02, -0.04, 0.10), 0.88)
+	j.fov = 60.0
+	j.cam.fov = 60.0
 	j.encender(true, false)
 	j.congelar()
 	j.puede_reloj = false

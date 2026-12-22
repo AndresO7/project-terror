@@ -139,9 +139,16 @@ func _angulos(p: Vector3) -> Vector2:
 	return Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 
 
-## Lleva la mirada a un punto en «dur» segundos.
+var _fin_pos: Variant = null       ## adónde va el cuerpo si se está deslizando
+var _fin_ojos := -1.0
+
+## Lleva la mirada a un punto en «dur» segundos. Si el cuerpo se está moviendo, apunta desde donde va a quedar.
 func mirar_a(p: Vector3, dur := 0.8) -> void:
-	var a := _angulos(p)
+	var o := global_position
+	if _fin_pos != null:
+		o = Vector3(_fin_pos.x, mundo.altura(_fin_pos.x, _fin_pos.y), _fin_pos.y)
+	var v := p - (o + Vector3(0, _fin_ojos if _fin_ojos > 0.0 else ojos, 0))
+	var a := Vector2(atan2(-v.x, -v.z), atan2(v.y, Vector2(v.x, v.z).length()))
 	var y0 := yaw
 	var p0 := pitch
 	var dy := wrapf(a.x - yaw, -PI, PI)
@@ -155,17 +162,21 @@ func mirar_a(p: Vector3, dur := 0.8) -> void:
 ## Mueve los ojos a una altura (arrodillarse, sentarse, pararse).
 func bajar_ojos(h: float, dur := 0.7) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_fin_ojos = h
 	tw.tween_property(self, "altura_ojos", h, dur)
 	await tw.finished
+	_fin_ojos = -1.0
 
 
 func deslizar(x: float, z: float, dur := 0.7) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var ini := position
+	_fin_pos = Vector2(x, z)
 	tw.tween_method(func(t: float):
 		position.x = lerpf(ini.x, x, t)
 		position.z = lerpf(ini.z, z, t), 0.0, 1.0, dur)
 	await tw.finished
+	_fin_pos = null
 
 
 func congelar(si := true) -> void:

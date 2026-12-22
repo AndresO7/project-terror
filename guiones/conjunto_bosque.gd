@@ -33,6 +33,8 @@ func armar() -> void:
 			return false
 		if _dist_linea(caminos[0][0], p) < 1.1 + r:
 			return false
+		if Geometry2D.get_closest_point_to_segment(p, Vector2(7.6, -4.0), Vector2(0.5, 1.4)).distance_to(p) < 1.7 + r:      # lo que se ve al amanecer
+			return false
 		for b in libres:
 			if p.distance_to(b) < 1.25 + r:
 				return false

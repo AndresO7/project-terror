@@ -11,7 +11,10 @@ fallos=0
 
 aviso() { printf '\n== %s\n' "$*"; }
 
-if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null; then
+# Sin lavapipe (Vulkan por software) Godot cae a OpenGL sin avisar y la tinta no compila.
+tiene_vulkan() { ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 && ldconfig -p | grep -q libvulkan.so.1; }
+
+if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null || ! tiene_vulkan; then
   aviso "Paquetes del sistema"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
@@ -41,16 +44,17 @@ if ! command -v godot >/dev/null; then
   rm -rf "$tmp"
 fi
 
-if ! "$PY_BLENDER/bin/python" -c "import bpy" >/dev/null 2>&1; then
+if ! "$PY_BLENDER/bin/python" -c "import bpy, skimage, scipy, PIL" >/dev/null 2>&1; then
   aviso "Blender (bpy $BPY_VERSION, pide Python 3.13)"
   command -v uv >/dev/null || pip install -q uv
   uv venv --python 3.13 --clear "$PY_BLENDER" \
-    && uv pip install --python "$PY_BLENDER/bin/python" "bpy==$BPY_VERSION" numpy scipy pillow \
+    && uv pip install --python "$PY_BLENDER/bin/python" "bpy==$BPY_VERSION" numpy scipy pillow scikit-image \
     || { aviso "FALLÓ: bpy. Alternativa: apt-get install -y blender (versión más vieja)"; fallos=1; }
 fi
 
 aviso "Resultado"
 if command -v godot >/dev/null; then echo "godot   $(godot --headless --version)"; else echo "godot   NO ESTÁ"; fallos=1; fi
+if tiene_vulkan; then echo "vulkan  lavapipe"; else echo "vulkan  NO ESTÁ (las capturas no serían fieles)"; fallos=1; fi
 "$PY_BLENDER/bin/python" -c "import bpy; print('blender', bpy.app.version_string)" 2>/dev/null \
   || { echo "blender NO ESTÁ"; fallos=1; }
 exit "$fallos"

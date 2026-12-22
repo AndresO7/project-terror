@@ -41,6 +41,10 @@ viento={
 "type": "float",
 "value": 1.0
 }
+mojado={
+"type": "float",
+"value": 0.0
+}
 musgo_calma={
 "type": "float",
 "value": 0.0

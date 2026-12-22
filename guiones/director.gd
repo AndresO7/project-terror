@@ -227,6 +227,20 @@ func _pantalla() -> void:
 	OS.kill(OS.get_process_id())
 
 
+func _ojo(n: int) -> void:
+	var v := String(args.ojo).split(",")
+	var m: Mundo = escena.mundo
+	if args.has("luz"):
+		m.luz(String(args.luz))
+	j.set_process(false)
+	j.brazo.visible = false
+	var o := Vector3(float(v[0]), float(v[1]) + m.altura(float(v[0]), float(v[2])), float(v[2]))
+	j.cam.global_transform = Transform3D(Basis.IDENTITY, o).looking_at(Vector3(float(v[3]), float(v[4]), float(v[5])))
+	if v.size() > 6:
+		j.cam.fov = float(v[6])
+	print("OJO plano ", n, " en ", o)
+
+
 func _capturar() -> void:
 	seed(4)
 	get_window().mode = Window.MODE_WINDOWED
@@ -240,6 +254,8 @@ func _capturar() -> void:
 		await cargar(PLANOS[n], false)
 		j.congelar()
 		await escena.plano(n)
+		if args.has("ojo"):      # --ojo=x,y,z,mx,my,mz[,fov]: mirar desde donde sea, para revisar el escenario
+			_ojo(n)
 		ui.avisar("")
 		ui.velo.color.a = 0.0
 		for p in escena.find_children("*", "GPUParticles3D", true, false):
@@ -247,7 +263,9 @@ func _capturar() -> void:
 		for i in int(args.get("cuadros", "5")):
 			await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
-		var ruta := String(args.get("salida", "res://capturas/plano-%02d.png")) % n
+		var ruta := String(args.get("salida", "res://capturas/plano-%02d.png"))
+		if "%" in ruta:
+			ruta = ruta % n
 		im.convert(Image.FORMAT_RGB8)
 		im.save_png(ruta)
 		if args.has("paneo"):

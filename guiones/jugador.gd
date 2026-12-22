@@ -79,6 +79,7 @@ func _ready() -> void:
 	q.material_override = filtro
 	q.extra_cull_margin = 16384
 	q.position.z = -1
+	q.layers = Reflejo.CAPA_FUERA
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.add_child(q)
 	brazo = Node3D.new()
@@ -94,6 +95,8 @@ func _ready() -> void:
 	lcd.rotation.x = -PI / 2
 	lcd.material_override = Materiales.crear("lcd", {"textura": Reloj.textura, "grano_fuerza": 0.0, "rugosidad": 0.98, "emision": Color(1, 1, 1), "emision_fuerza": 0.0})
 	cara.add_child(lcd)
+	for h in brazo.find_children("*", "VisualInstance3D", true, false):
+		(h as VisualInstance3D).layers = Reflejo.CAPA_FUERA
 	brazo.visible = false
 	_poner_brazo(0.0)
 	Opciones.cambio.connect(func(): filtro.set_shader_parameter("brillo", Opciones.brillo))

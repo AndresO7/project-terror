@@ -101,11 +101,9 @@ static func _mat_tierra(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = Materiales.tex("suelo")
 	m.albedo_color = c
-	m.normal_enabled = true
-	m.normal_texture = Materiales.tex("suelo_n")
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * (1.0 / 1.7)
+	m.uv1_scale = Vector3.ONE * (1.0 / 2.2)
 	m.roughness = 1.0
 	return m
 

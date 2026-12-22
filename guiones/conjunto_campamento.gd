@@ -16,28 +16,38 @@ var carton: Node3D
 var letras: Label3D
 var camioneta: Node3D
 var agua: MeshInstance3D
+var orilla_: Carretera
 var _fuerza := 1.0
 var _meta_fuerza := 1.0
 
 
 func armar() -> void:
 	relieve = 0.30
-	limites = Rect2(-13, -25.5, 27, 41)
+	limites = Rect2(-13, -25.5, 27, 43)
+	carretera = {"linea": curva(PackedVector2Array([Vector2(-64, 5.0), Vector2(-34, 12.6), Vector2(-14, 15.1), Vector2(0, 15.3), Vector2(14, 15.0), Vector2(34, 11.4), Vector2(64, 1.0)])), "medio": 2.7, "y": 0.02}
 	caminos = [
-		[PackedVector2Array([Vector2(-50, 12.0), Vector2(-14, 13.4), Vector2(0, 13.2), Vector2(16, 13.8), Vector2(50, 12.4)]), 3.0],
+		[PackedVector2Array([Vector2(-7, 11.7), Vector2(0, 11.6), Vector2(9.5, 11.5)]), 2.0],
+		[PackedVector2Array([Vector2(-15, 20.4), Vector2(-9, 20.3), Vector2(-3, 19.9)]), 2.6],
+		[PackedVector2Array([Vector2(12.6, 18.5), Vector2(14.6, 22.0)]), 1.5],
 		[PackedVector2Array([Vector2(1.6, 12.0), Vector2(1.8, 6), Vector2(1.2, 2.2)]), 0.9],
 		[PackedVector2Array([Vector2(-1.5, -2.8), Vector2(-3.2, -8), Vector2(-3.0, -13), CLARO + Vector2(0.6, 6.2)]), 0.6]]
 	hondos = [{"c": CLARO, "r": 3.5, "h": 1.25, "plano": true}, {"c": Vector2(-5, -44), "r": 19.0, "h": 6.4}]
 	musgos = [{"c": CLARO, "r": 3.7, "f": 1.35}, {"c": Vector2(-7, 4), "r": 2.0, "f": 0.7}]
 	planos = [{"c": FUEGO, "r": 3.6, "y": 0.0}, {"c": PUESTO, "r": 2.6, "y": 0.0}, {"c": CAMION, "r": 3.4, "y": 0.0}, {"c": Vector2(-6.2, 3.6), "r": 2.0, "y": 0.05}, {"c": Vector2(5.4, 2.2), "r": 1.8, "y": 0.02}]
 	terreno(104, 0.5, Vector2(0, -12))
+	asfaltar()
 	# agua del lago
 	agua = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(90, 44)
 	agua.mesh = pm
 	agua.position = Vector3(-6, -1.45, -50)
-	agua.material_override = Materiales.crear("agua", {"tinte": Color(0.44, 0.50, 0.50), "rugosidad": 0.12, "especular": 0.7, "grano_fuerza": 0.25, "grano_tam": 9.0})
+	var ma := ShaderMaterial.new()
+	ma.shader = load("res://materiales/lago.gdshader")
+	ma.set_shader_parameter("grano", Materiales.tex("grano"))
+	reflejo.usar(ma)
+	agua.material_override = ma
+	agua.layers = Reflejo.CAPA_FUERA
 	add_child(agua)
 	# fogata
 	fogata = Materiales.modelo("fogata")
@@ -122,15 +132,20 @@ func armar() -> void:
 		var n := Materiales.modelo(c[0])
 		poner(n, c[1], c[2], c[3], 1.12)
 		obstaculos.append(Vector3(c[1], c[2], 1.15))
+	orilla_ = Carretera.new()
+	add_child(orilla_)
+	orilla_.armar(self)
 	var libre := func(x: float, z: float, r: float) -> bool:
 		var p := Vector2(x, z)
 		if p.distance_to(FUEGO) < 6.4 + r or p.distance_to(CLARO) < 5.6 + r:
 			return false
-		if absf(z - 13.4) < 3.4 + r or (z > 6.0 and z < 12.0 and x > -4.0 and x < 10.5):
+		if _dist_linea(carretera.linea, p) < 3.9 + r or (z > 6.0 and z < 12.0 and x > -4.0 and x < 10.5):
+			return false
+		if z > 17.5 and z < 21.6 and x > -17.0 and x < 0.0:      # el patio de la tienda, a la vista
 			return false
 		if z < -26.0 and z > -64.0 and absf(x + 6.0) < 40.0:
 			return false
-		if _dist_linea(caminos[1][0], p) < 1.4 + r or _dist_linea(caminos[2][0], p) < 1.7 + r:
+		if _dist_linea(caminos[3][0], p) < 1.4 + r or _dist_linea(caminos[4][0], p) < 1.7 + r:
 			return false
 		for o in obstaculos:
 			if p.distance_to(Vector2(o.x, o.y)) < o.z + r + 0.6:
@@ -138,26 +153,31 @@ func armar() -> void:
 		return p.distance_to(Vector2(-3.4, 6.6)) > 0.7 + r and p.distance_to(Vector2(-7.2, 7.6)) > 0.7 + r
 	# los dos troncos de la hamaca van fijos
 	for a in [Vector2(-3.0, 7.4), Vector2(-7.4, 6.2)]:
-		var t := Materiales.modelo("abeto_2")
-		poner(t, a.x, a.y, a.x, 0.72, 0.05)
-		obstaculos.append(Vector3(a.x, a.y, 0.34))
-		arboles.append(Vector3(a.x, a.y, 0.34))
+		arbol("abeto_2", a.x, a.y, a.x, 0.75)
 	bosque(128, Rect2(-40, -82, 80, 124), 2.9, libre, 24.0, Vector2(0, -8))
 	var bajo := func(x: float, z: float, r: float) -> bool:
 		var p := Vector2(x, z)
 		if p.distance_to(FUEGO) < 0.7 or p.distance_to(CLARO) < 4.6:
 			return false
 		for c in caminos:
-			if _dist_linea(c[0], p) < c[1] * 0.75:
+			if _dist_linea(c[0], p) < c[1] * 0.75 or _dist_linea(carretera.linea, p) < 3.0:
 				return false
 		return p.distance_to(FUEGO) > 3.2 or (r < 0.2 and rng.randf() < 0.22)
 	sotobosque(Vector2(0, 0), 13.0, bajo, 0.8)
 	sotobosque(CLARO + Vector2(0.5, 2.5), 9.5, bajo, 0.8)
+	sotobosque(Vector2(1.0, 21.0), 11.0, bajo, 0.45)
+	aire.bancos([Vector4(-14, -6, 15, 3.2), Vector4(12, -9, 16, 3.4), Vector4(-2, -15, 14, 2.6), Vector4(-12, -24, 18, 3.0), Vector4(9, -26, 18, 3.0), Vector4(-4, -34, 26, 2.6),
+		Vector4(14, 6, 13, 3.0), Vector4(-15, 14, 15, 2.6), Vector4(9, 19, 14, 2.6), Vector4(22, 15, 16, 2.8), Vector4(-6, 27, 18, 3.6), Vector4(-20, -1, 14, 3.4), Vector4(-16, -44, 30, 3.2), Vector4(10, -46, 30, 3.2)])
 	# helechos en el borde del claro
 	var orilla := func(x: float, z: float, _r: float) -> bool:
 		var d := Vector2(x, z).distance_to(CLARO)
-		return d > 4.6 and d < 6.4 and _dist_linea(caminos[2][0], Vector2(x, z)) > 1.0 and z > CLARO.y - 4.6
+		return d > 4.6 and d < 6.4 and _dist_linea(caminos[4][0], Vector2(x, z)) > 1.0 and z > CLARO.y - 4.6
 	esparcir(Materiales.malla("plantas", "helecho"), Materiales.crear("helecho"), 300, CLARO, 6.5, Vector2(0.6, 1.2), orilla, true, false)
+
+
+func _luces_de_noche(n: float) -> void:
+	if orilla_:
+		orilla_.encender(1.0 if n > 0.6 else 0.0)
 
 
 func reponer() -> void:
@@ -181,6 +201,10 @@ func escribir(t: String, tam := 260) -> void:
 
 
 func _process(dt: float) -> void:
+	# un solo plano de reflejo: el lago al bajar al claro, la carretera y los charcos arriba
+	var ojo := get_viewport().get_camera_3d()
+	if ojo:
+		reflejo.alto = agua.position.y if ojo.global_position.z < -7.0 else 0.0
 	_fuerza = move_toward(_fuerza, _meta_fuerza, dt * 0.35)
 	var t := Time.get_ticks_msec() * 0.001
 	var tiembla := 0.86 + 0.09 * sin(t * 9.1) + 0.05 * sin(t * 23.0 + 1.3) + 0.04 * sin(t * 4.3)

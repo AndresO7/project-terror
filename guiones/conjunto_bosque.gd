@@ -51,6 +51,7 @@ func armar() -> void:
 				return false
 		return true
 	sotobosque(Vector2(1.5, -4), 15.0, bajo)
+	aire.bancos([Vector4(-12, -14, 15, 3.4), Vector4(4, -20, 17, 3.6), Vector4(17, -14, 15, 3.4), Vector4(20, 2, 14, 3.2), Vector4(12, 11, 15, 3.2), Vector4(-3, 13, 15, 3.0), Vector4(-15, 5, 14, 3.2), Vector4(-17, -4, 14, 3.4), Vector4(-6, -27, 20, 4.0), Vector4(14, -28, 20, 4.0)])
 	carpa = Materiales.modelo("carpa_inundada")
 	poner(carpa, 5.2, -2.2, 0.7)
 	farol = Materiales.modelo("lampara_gas")

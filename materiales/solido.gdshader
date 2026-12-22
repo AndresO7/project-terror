@@ -3,16 +3,16 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 
 uniform vec3 tinte : source_color = vec3(1.0);
-uniform sampler2D textura : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D normal_uv : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D textura : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_uv : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float normal_fuerza = 0.0;
-uniform sampler2D patron : source_color, hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D patron : source_color, hint_default_transparent, filter_linear_mipmap, repeat_enable;
 uniform float patron_tam = 0.26;
 uniform float patron_fuerza = 0.0;
-uniform sampler2D tejido : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tejido : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float tejido_tam = 0.08;
 uniform float tejido_fuerza = 0.0;
-uniform sampler2D grano : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grano : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float grano_tam = 0.5;
 uniform float grano_fuerza = 0.25;
 uniform sampler2D musgo_tex : source_color, hint_default_black, filter_linear_mipmap, repeat_enable;
@@ -21,6 +21,7 @@ uniform float rugosidad = 0.85;
 uniform float especular = 0.25;
 uniform vec3 emision : source_color = vec3(0.0);
 uniform float emision_fuerza = 0.0;
+uniform float emision_mapa = 0.0;   // 1: brilla según su propia textura (ventanas con luz adentro)
 uniform float emision_grano = 0.0;  // brasas: grietas apagadas
 uniform float respira = 0.0;       // amplitud en metros
 uniform vec3 respira_centro = vec3(0.0);
@@ -105,7 +106,7 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = rugosidad;
 	SPECULAR = especular;
-	EMISSION = emision * emision_fuerza;
+	EMISSION = emision * emision_fuerza * mix(vec3(1.0), texture(textura, UV).rgb, emision_mapa);
 	if (emision_grano > 0.0) {
 		float g = tri(grano, op, n, 0.16).r;
 		float late = 0.85 + 0.15 * sin(TIME * 1.7 + op.x * 40.0);

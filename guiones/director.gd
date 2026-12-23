@@ -122,7 +122,10 @@ func usar_conjunto(nombre: String) -> Mundo:
 			m.name = nombre
 			m.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(m)
+			var antes := Time.get_ticks_msec()
 			m.armar()
+			if args.has("medir"):
+				print("MEDIR armar %s: %d ms, a los %d ms de abrir" % [nombre, Time.get_ticks_msec() - antes, antes])
 			conjuntos[nombre] = m
 		else:
 			add_child(conjuntos[nombre])

@@ -243,6 +243,8 @@ func _de_nuevo() -> void:
 	j.puede_camara = true
 	j.encender(true, false)
 	_z_antes = INF
+	await cuadro()
+	await cuadro()
 	_por_donde()
 	_salir_detras(10.0 + 2.0 * fallos)
 	await ui.fundir(0.0, 1.0)

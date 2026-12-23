@@ -80,7 +80,7 @@ Suben de a poco y no se repite el truco. **Fuerte** es con golpe de sonido; en O
 
 ## Controles nuevos
 
-Clic derecho o C, cámara. Con la cámara arriba, F prende la visión nocturna y la rueda acerca. Espacio, aguantar la respiración. Ctrl, agacharse. Las pilas se gastan; sin pilas se ve poco, pero nunca nada.
+Clic derecho o V, cámara. Con la cámara arriba, F prende la visión nocturna y la rueda acerca. Espacio, aguantar la respiración. C o Ctrl, agacharse. Las pilas se gastan; sin pilas se ve poco, pero nunca nada.
 
 La cámara es de 1993. La visión nocturna es un visor ruso de los que se vendían de sobra en esos años, pegado con cinta.
 

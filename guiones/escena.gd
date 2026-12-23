@@ -412,9 +412,13 @@ func a_escondidas(q: Quien, camas: Array, vuelve: Vector3, mira: Vector3, llego:
 		it.usado.connect(_fingir.bind(c, q))
 		its.append(it)
 	q.encontro.connect(func(): _agarro = true)
+	var t := 0.0
 	while not llego.call():
 		var dt := await cuadro()
+		t += dt
 		_tensar(q, dt)
+		if t > 190.0 and not _fingiendo and not _agarro and q.estado == Quien.RONDA and q.distancia() > 3.5:
+			break                  # ya tapó a todos: se va, para que nadie se quede atorado aquí
 		if dir.piloto:
 			var d := q.distancia()
 			piloto_agacha = true
@@ -463,6 +467,8 @@ func _otra_vez(q: Quien, vuelve: Vector3, mira: Vector3) -> void:
 		q.visible = fallos < 4            # al cuarto intento ya tapó a todos y se fue
 	j.congelar(false)
 	j.puede_camara = true
+	await cuadro()
+	await cuadro()
 	if dir.piloto:
 		piloto_ruta.assign(_ruta_entera if not _ruta_entera.is_empty() else ruta)
 		piloto_meta = meta

@@ -628,13 +628,20 @@ func menu_opciones(volver: Callable) -> void:
 	_casilla(v, "ventana", func(x):
 		Opciones.completa = x
 		get_window().mode = Window.MODE_FULLSCREEN if x else Window.MODE_WINDOWED, Opciones.completa)
-	var im: Button
-	im = boton(v, "%s: %s" % [Textos.ui("imagen"), Textos.d.imagenes[Opciones.imagen]], func():
-		Opciones.imagen = (Opciones.imagen + 1) % 3
-		Opciones.aplicar()
-		im.text = "%s: %s" % [Textos.ui("imagen"), Textos.d.imagenes[Opciones.imagen]], 36)
+	for o in [["imagen", "imagenes"], ["calidad", "calidades"], ["sustos", "sustos"]]:
+		_vuelta(v, o[0], Textos.d[o[1]])
 	_hueco(v, 24)
 	boton(v, Textos.ui("volver"), volver).grab_focus()
+
+
+## Un botón que pasa por varios valores.
+func _vuelta(v: Node, clave: String, nombres: Array) -> void:
+	var como := func() -> String: return "%s: %s" % [Textos.ui(clave), nombres[Opciones.get(clave)]]
+	var b: Button
+	b = boton(v, como.call(), func():
+		Opciones.set(clave, (Opciones.get(clave) + 1) % nombres.size())
+		Opciones.aplicar()
+		b.text = como.call(), 36)
 
 
 func _casilla(v: Node, clave: String, fn: Callable, valor: bool) -> void:

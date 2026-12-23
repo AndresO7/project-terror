@@ -320,6 +320,8 @@ func _te_encontro(q: Quien) -> void:
 	j.congelar(false)
 	j.puede_camara = true
 	j.encender(true, false)
+	await cuadro()
+	await cuadro()
 	piloto_ruta.assign(ruta)
 	await ui.fundir(0.0, 1.4)
 

@@ -44,12 +44,12 @@ func _ready() -> void:
 	add_child(we)
 	sol = DirectionalLight3D.new()
 	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 42.0
-	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.shadow_blur = 0.0
 	sol.shadow_normal_bias = 3.0
 	sol.shadow_bias = 0.05
 	add_child(sol)
+	_calidad()
+	Opciones.cambio.connect(_calidad)
 	reflejo = Reflejo.new()
 	add_child(reflejo)
 	aire = Ambiente.new(self)
@@ -75,15 +75,55 @@ func altura(x: float, z: float) -> float:
 		elif d < 1.6:
 			y -= float(h.h) * exp(-d * d * 2.2)
 			y += float(h.h) * 0.16 * exp(-pow((d - 1.05) / 0.28, 2.0))
-	for c in caminos:
+	for i in caminos.size():
+		if i < _cajas.size() and not _cajas[i].has_point(Vector2(x, z)):
+			continue
+		var c: Array = caminos[i]
 		var d := _dist_linea(c[0], Vector2(x, z))
 		if d < c[1] * 2.0:
 			y -= 0.05 * (1.0 - suave(c[1] * 0.5, c[1], d))
 	if not carretera.is_empty():
-		var d := _dist_linea(carretera.linea, Vector2(x, z))
+		var d := _dist_carretera(Vector2(x, z))
 		if d < carretera.medio * 2.2:
 			y = lerpf(carretera.y - 0.05, y, suave(carretera.medio + 0.5, carretera.medio * 2.2, d))
 	return y
+
+
+## Las cajas de los caminos y de la carretera: casi todo el suelo queda lejos de ellos y no hay que medir.
+var _cajas: Array[Rect2] = []
+var _caja_c := Rect2()
+var _xs := PackedFloat32Array()          ## las x de la carretera, si siempre avanza
+func _preparar_lineas() -> void:
+	_cajas.clear()
+	for c in caminos:
+		var r := Rect2(c[0][0], Vector2.ZERO)
+		for q in c[0]:
+			r = r.expand(q)
+		_cajas.append(r.grow(c[1] * 2.0 + 0.1))
+	_xs.clear()
+	if carretera.is_empty():
+		return
+	_caja_c = Rect2(carretera.linea[0], Vector2.ZERO)
+	for q in carretera.linea:
+		_caja_c = _caja_c.expand(q)
+		_xs.append(q.x)
+	_caja_c = _caja_c.grow(carretera.medio * 2.2 + 0.1)
+	for i in _xs.size() - 1:
+		if _xs[i + 1] <= _xs[i]:
+			_xs.clear()
+			break
+
+
+func _dist_carretera(p: Vector2) -> float:
+	var l: PackedVector2Array = carretera.linea
+	if _xs.is_empty():
+		return _dist_linea(l, p)
+	if not _caja_c.has_point(p):
+		return 1e9
+	var m := 1e9
+	for i in range(maxi(_xs.bsearch(p.x - 7.0) - 1, 0), mini(_xs.bsearch(p.x + 7.0) + 1, l.size() - 1)):
+		m = minf(m, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1])))
+	return m
 
 
 func _dist_linea(l: PackedVector2Array, p: Vector2) -> float:
@@ -153,39 +193,87 @@ func suelo_de(x: float, z: float, y := 0.0) -> String:
 
 
 # ------------------------------------------------------------ construir
-func terreno(tam := 84.0, paso := 0.5, centro := Vector2.ZERO) -> MeshInstance3D:
+## El suelo, en trozos de `TROZO` metros: solo se dibujan los que se ven. Las alturas se calculan en varios hilos.
+const TROZO := 14.0
+var _h := PackedFloat32Array()           ## las alturas de la malla ya hecha
+var _hn := 0
+var _hp := 0.5
+var _ho := Vector2.ZERO
+
+func terreno(tam := 84.0, paso := 0.5, centro := Vector2.ZERO) -> Node3D:
+	_preparar_lineas()
 	var n := int(tam / paso) + 1
-	var vs := PackedVector3Array(); vs.resize(n * n)
-	var ns := PackedVector3Array(); ns.resize(n * n)
-	var cs := PackedColorArray(); cs.resize(n * n)
-	var uv := PackedVector2Array(); uv.resize(n * n)
-	var ta := PackedFloat32Array(); ta.resize(n * n * 4)
-	var hs := PackedFloat32Array(); hs.resize(n * n)
-	for j in n:
+	var o := centro - Vector2.ONE * tam / 2
+	var filas := []
+	filas.resize(n)
+	var tarea := WorkerThreadPool.add_group_task(func(j: int):
+		var h := PackedFloat32Array()
+		var c := PackedColorArray()
+		h.resize(n)
+		c.resize(n)
 		for i in n:
-			var x := centro.x - tam / 2 + i * paso
-			var z := centro.y - tam / 2 + j * paso
-			hs[j * n + i] = altura(x, z)
-	for j in n:
-		for i in n:
-			var k := j * n + i
-			var x := centro.x - tam / 2 + i * paso
-			var z := centro.y - tam / 2 + j * paso
-			vs[k] = Vector3(x, hs[k], z)
-			var hx := hs[j * n + mini(i + 1, n - 1)] - hs[j * n + maxi(i - 1, 0)]
-			var hz := hs[mini(j + 1, n - 1) * n + i] - hs[maxi(j - 1, 0) * n + i]
-			ns[k] = Vector3(-hx, 2.0 * paso, -hz).normalized()
-			uv[k] = Vector2(x, z)
-			var t := Vector3(2.0 * paso, hx, 0).normalized()
-			ta[k * 4] = t.x; ta[k * 4 + 1] = t.y; ta[k * 4 + 2] = t.z; ta[k * 4 + 3] = -1.0
-			cs[k] = _color_suelo(x, z)
-	var idx := PackedInt32Array()
-	idx.resize((n - 1) * (n - 1) * 6)
+			h[i] = altura(o.x + i * paso, o.y + j * paso)
+			c[i] = _color_suelo(o.x + i * paso, o.y + j * paso)
+		filas[j] = [h, c], n, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(tarea)
+	var hs := PackedFloat32Array()
+	var cs := PackedColorArray()
+	for f in filas:
+		hs.append_array(f[0])
+		cs.append_array(f[1])
+	_h = hs
+	_hn = n
+	_hp = paso
+	_ho = o
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://materiales/terreno.gdshader")
+	for t in texturas:
+		mat.set_shader_parameter(t, Materiales.tex(texturas[t]))
+	reflejo.usar(mat)
+	var todo := Node3D.new()
+	todo.name = "terreno"
+	add_child(todo)
+	var k := maxi(4, int(TROZO / paso))
+	for bj in range(0, n - 1, k):
+		for bi in range(0, n - 1, k):
+			var mi := MeshInstance3D.new()
+			mi.mesh = _trozo(bi, bj, mini(k, n - 1 - bi), mini(k, n - 1 - bj), cs)
+			mi.material_override = mat
+			todo.add_child(mi)
+	return todo
+
+
+func _trozo(bi: int, bj: int, ni: int, nj: int, cs: PackedColorArray) -> ArrayMesh:
+	var w := ni + 1
+	var t := w * (nj + 1)
+	var vs := PackedVector3Array(); vs.resize(t)
+	var ns := PackedVector3Array(); ns.resize(t)
+	var co := PackedColorArray(); co.resize(t)
+	var uv := PackedVector2Array(); uv.resize(t)
+	var ta := PackedFloat32Array(); ta.resize(t * 4)
+	var n := _hn
 	var q := 0
-	for j in n - 1:
-		for i in n - 1:
-			var a := j * n + i
-			for v in [a, a + 1, a + n + 1, a, a + n + 1, a + n]:
+	for j in range(bj, bj + nj + 1):
+		for i in range(bi, bi + w):
+			var k := j * n + i
+			var x := _ho.x + i * _hp
+			var z := _ho.y + j * _hp
+			vs[q] = Vector3(x, _h[k], z)
+			var hx := _h[k + 1 if i < n - 1 else k] - _h[k - 1 if i > 0 else k]
+			var hz := _h[k + n if j < n - 1 else k] - _h[k - n if j > 0 else k]
+			ns[q] = Vector3(-hx, 2.0 * _hp, -hz).normalized()
+			uv[q] = Vector2(x, z)
+			var g := Vector3(2.0 * _hp, hx, 0).normalized()
+			ta[q * 4] = g.x; ta[q * 4 + 1] = g.y; ta[q * 4 + 2] = g.z; ta[q * 4 + 3] = -1.0
+			co[q] = cs[k]
+			q += 1
+	var idx := PackedInt32Array()
+	idx.resize(ni * nj * 6)
+	q = 0
+	for j in nj:
+		for i in ni:
+			var a := j * w + i
+			for v in [a, a + 1, a + w + 1, a, a + w + 1, a + w]:
 				idx[q] = v
 				q += 1
 	var arr := []
@@ -193,22 +281,32 @@ func terreno(tam := 84.0, paso := 0.5, centro := Vector2.ZERO) -> MeshInstance3D
 	arr[Mesh.ARRAY_VERTEX] = vs
 	arr[Mesh.ARRAY_NORMAL] = ns
 	arr[Mesh.ARRAY_TANGENT] = ta
-	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_COLOR] = co
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new()
-	mi.name = "terreno"
-	mi.mesh = m
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://materiales/terreno.gdshader")
-	for t in texturas:
-		mat.set_shader_parameter(t, Materiales.tex(texturas[t]))
-	reflejo.usar(mat)
-	mi.material_override = mat
-	add_child(mi)
-	return mi
+	return m
+
+
+## La altura leída de la malla del suelo, sin volver a calcularla. Fuera de la malla, la función de siempre.
+func sobre(x: float, z: float) -> float:
+	var u := (x - _ho.x) / _hp
+	var v := (z - _ho.y) / _hp
+	if _hn == 0 or u < 0.0 or v < 0.0 or u >= _hn - 1 or v >= _hn - 1:
+		return altura(x, z)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var k := j * _hn + i
+	var a := _h[k]
+	var d := _h[k + _hn + 1]
+	if u > v:
+		var b := _h[k + 1]
+		return a + u * (b - a) + v * (d - b)
+	var e := _h[k + _hn]
+	return a + v * (e - a) + u * (d - e)
 
 
 func _color_suelo(x: float, z: float) -> Color:
@@ -216,7 +314,10 @@ func _color_suelo(x: float, z: float) -> Color:
 	for g in musgos:
 		m = maxf(m, float(g.f) * (1.0 - suave(float(g.r) * 0.75, float(g.r) * 1.2, Vector2(x, z).distance_to(g.c))))
 	var k := 0.0
-	for c in caminos:
+	for i in caminos.size():
+		if i < _cajas.size() and not _cajas[i].has_point(Vector2(x, z)):
+			continue
+		var c: Array = caminos[i]
 		k = maxf(k, 1.0 - suave(c[1] * 0.45, c[1] * 0.95, _dist_linea(c[0], Vector2(x, z))))
 	var b := 0.0
 	for h in hondos:
@@ -334,7 +435,7 @@ func arbol(q: String, x: float, z: float, giro: float, escala := 1.0, sombra := 
 
 
 ## Esparce una malla pequeña por el suelo con MultiMesh.
-func esparcir(malla: Mesh, mat: Material, n: int, centro: Vector2, radio: float, escala: Vector2, libre := Callable(), sombra := false, acostar := true, sube := 0.0) -> MultiMeshInstance3D:
+func esparcir(malla: Mesh, mat: Material, n: int, centro: Vector2, radio: float, escala: Vector2, libre := Callable(), sombra := false, acostar := true, sube := 0.0) -> void:
 	var ts: Array[Transform3D] = []
 	for i in n:
 		var a := rng.randf() * TAU
@@ -346,23 +447,58 @@ func esparcir(malla: Mesh, mat: Material, n: int, centro: Vector2, radio: float,
 		var b := Basis(Vector3.UP, rng.randf() * TAU)
 		if acostar:
 			var h := 0.15
-			var no := Vector3(altura(x - h, z) - altura(x + h, z), 2 * h, altura(x, z - h) - altura(x, z + h)).normalized()
+			var no := Vector3(sobre(x - h, z) - sobre(x + h, z), 2 * h, sobre(x, z - h) - sobre(x, z + h)).normalized()
 			b = Basis(Quaternion(Vector3.UP, no)) * b
 			b = b * Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25)))
-		ts.append(Transform3D(b.scaled(Vector3.ONE * rng.randf_range(escala.x, escala.y)), Vector3(x, altura(x, z) + sube, z)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = malla
-	mm.instance_count = ts.size()
-	for i in ts.size():
-		mm.set_instance_transform(i, ts[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.layers = Reflejo.CAPA_FUERA
-	add_child(mi)
-	return mi
+		ts.append(Transform3D(b.scaled(Vector3.ONE * rng.randf_range(escala.x, escala.y)), Vector3(x, sobre(x, z) + sube, z)))
+	en_celdas(malla, ts, mat, sombra, self)
+
+
+## Hasta dónde se dibuja cada cosa chica. A 480 líneas, una hoja a veinticinco metros no llega a un píxel.
+const HASTA := {"hoja_0": 24.0, "hoja_1": 24.0, "hoja_2": 24.0, "hoja_3": 24.0, "hojarasca": 28.0, "rama_0": 32.0, "rama_1": 32.0, "piedra_0": 40.0, "piedra_1": 40.0, "piedra_2": 40.0, "pasto": 36.0, "pasto_seco": 36.0}
+const CELDA := 12.0
+const ALCANCE := [0.55, 0.8, 1.0]             ## según la calidad que se elija
+var _celdas: Array[MultiMeshInstance3D] = []
+
+
+func _calidad() -> void:
+	var c: int = Opciones.calidad
+	sol.directional_shadow_max_distance = [22.0, 32.0, 42.0][c]
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if c == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	for m in _celdas:
+		m.visibility_range_end = float(m.get_meta("hasta")) * ALCANCE[c]
+
+## Reparte copias en celdas: la tarjeta de video solo recibe las que están a la vista y cerca.
+func en_celdas(malla: Mesh, ts: Array[Transform3D], mat: Material, sombra: bool, padre: Node3D) -> void:
+	if ts.is_empty():
+		return
+	var caja := Rect2(ts[0].origin.x, ts[0].origin.z, 0, 0)
+	for t in ts:
+		caja = caja.expand(Vector2(t.origin.x, t.origin.z))
+	var lado := maxf(CELDA, sqrt(caja.get_area() * 26.0 / ts.size()))      # donde hay pocas, celdas grandes: menos llamadas
+	var celdas := {}
+	for t in ts:
+		celdas.get_or_add(Vector2i(((Vector2(t.origin.x, t.origin.z) - caja.position) / lado).floor()), []).append(t)
+	var hasta: float = HASTA.get(malla.resource_name.trim_prefix("plantas_"), 0.0)
+	for k in celdas:
+		var l: Array = celdas[k]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = malla
+		mm.instance_count = l.size()
+		for i in l.size():
+			mm.set_instance_transform(i, l[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		if mat:
+			mi.material_override = mat
+			mi.layers = Reflejo.CAPA_FUERA
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if hasta > 0.0:
+			mi.set_meta("hasta", hasta)
+			mi.visibility_range_end = hasta * ALCANCE[Opciones.calidad]
+			_celdas.append(mi)
+		padre.add_child(mi)
 
 
 ## Sotobosque completo alrededor de un punto. En manchas, no parejo: cada planta busca su ruido.

@@ -11,6 +11,9 @@ var materiales: Array[ShaderMaterial] = []
 static var pausa := false      ## las fotos del autopiloto: entre foto y foto no se dibuja nada
 
 
+var _turno := 0
+
+
 func _init() -> void:
 	size = Vector2i(480, 270)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -42,6 +45,9 @@ func encender(si: bool) -> void:
 
 func _process(_dt: float) -> void:
 	var toca := Opciones.reflejos and not pausa and (get_parent() as Node3D).is_visible_in_tree()
+	if toca and Opciones.calidad < 2:        # un cuadro sí y otro no: ondula igual y cuesta la mitad
+		_turno = (_turno + 1) % (2 if Opciones.calidad == 1 else 3)
+		toca = _turno == 0
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS if toca else SubViewport.UPDATE_DISABLED
 	if not toca:
 		return
@@ -49,9 +55,10 @@ func _process(_dt: float) -> void:
 	if c == null or c == cam:
 		return
 	var v := c.get_viewport().get_visible_rect().size
-	var ancho := clampi(int(270.0 * v.x / maxf(v.y, 1.0)), 120, 700)
-	if size.x != ancho:
-		size = Vector2i(ancho, 270)
+	var alto_px: int = [180, 230, 270][Opciones.calidad]
+	var ancho := clampi(int(alto_px * v.x / maxf(v.y, 1.0)), 120, 700)
+	if size.x != ancho or size.y != alto_px:
+		size = Vector2i(ancho, alto_px)
 	var t := c.global_transform
 	var e := func(a: Vector3) -> Vector3: return Vector3(a.x, -a.y, a.z)
 	# espejada queda zurda: se voltea su eje x y el shader lee la imagen al revés

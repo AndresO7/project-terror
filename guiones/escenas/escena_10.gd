@@ -129,9 +129,11 @@ func jugar() -> void:
 		if t > 9.0:
 			ui.avisar("")
 		if paso == 2 and dir.piloto:      # la cama libre
-			if not fingio and _finge == null:
+			if not fingio and not is_instance_valid(_finge):
 				_finge = _la_cama(0)
-			piloto_meta = _finge if not _fingiendo else null
+			piloto_meta = _finge if not _fingiendo and is_instance_valid(_finge) else null
+			if t > 200.0 or j.position.z > 7.0:      # pasó sin acostarse, o ya no hay de quién esconderse
+				fingio = true
 			if _fingiendo:
 				fingio = true
 			elif fingio:

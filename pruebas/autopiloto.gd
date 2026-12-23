@@ -67,6 +67,7 @@ func _ready() -> void:
 	if dir.args.has("torpe"):
 		_azar = RandomNumberGenerator.new()
 		_azar.seed = int(dir.args.torpe)
+		limite = 600.0      # se distraen, y a algunos los agarran varias veces
 	print("AUTOPILOTO empieza, rapidez x%s" % Engine.time_scale)
 
 
@@ -235,7 +236,8 @@ func _process(dt: float) -> void:
 		var x := dir.escena
 		var m: Interactivo = x.piloto_meta if is_instance_valid(x.piloto_meta) else null
 		print("AUTOPILOTO trabado en ", dir.j.position, " ruta=", x.piloto_ruta, " meta=", m.global_position if m else null, " activo=", m.activo if m else null,
-			" objetivo=", dir.j.objetivo == m, " camina=", dir.j.puede_caminar, " usa=", dir.j.puede_usar, " habla=", dir.ui.hablando, " hora=", Reloj.texto(), " quieto=", x.piloto_quieto, " vel=", dir.j._vel, " obst=", x.mundo.obstaculos.filter(func(o): return Vector2(o.x - dir.j.position.x, o.y - dir.j.position.z).length() < o.z + 0.6), " actores=", get_tree().get_nodes_in_group("actor").filter(func(a): return a.global_position.distance_to(dir.j.position) < 1.5).map(func(a): return [a.name, a.pose, a.get("estado"), a.get("alerta")]))
+			" objetivo=", dir.j.objetivo == m, " camina=", dir.j.puede_caminar, " usa=", dir.j.puede_usar, " habla=", dir.ui.hablando, " hora=", Reloj.texto(), " quieto=", x.piloto_quieto, " vel=", dir.j._vel, " obst=", x.mundo.obstaculos.filter(func(o): return Vector2(o.x - dir.j.position.x, o.y - dir.j.position.z).length() < o.z + 0.6), " actores=", get_tree().get_nodes_in_group("actor").filter(func(a): return a.global_position.distance_to(dir.j.position) < 1.5).map(func(a): return [a.name, a.pose, a.get("estado"), a.get("alerta")]),
+			" fallos=", x.fallos, " finge=", x._fingiendo, " quien=", get_tree().get_nodes_in_group("actor").filter(func(a): return a is Quien).map(func(a): return [a.position, a.estado, a.alerta, a.visible]))
 		get_tree().quit(1)
 		return
 	var e := dir.escena
@@ -316,7 +318,7 @@ func _process(dt: float) -> void:
 			_ruta_t = 0.0
 			return
 		_ruta_t += dt
-		if _azar and _ruta_t > 14.0 and not _ruta.is_empty():      # se cayó del camino: lo empieza otra vez
+		if _azar and _ruta_t > (26.0 if j.agachado else 14.0) and not _ruta.is_empty():      # se cayó del camino: lo empieza otra vez
 			_ruta_t = 0.0
 			e.piloto_ruta = _ruta.duplicate()
 			return

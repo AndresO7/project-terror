@@ -141,26 +141,15 @@ func _copiar(ts: Array[Transform3D], b: Basis, q: Vector2, sube: float, margen: 
 			var x: float = q.x + i * P
 			var z: float = q.y + k * P
 			if maxf(absf(x), absf(z)) < P / 2 + margen:
-				ts.append(Transform3D(b, Vector3(x, altura(x, z) + sube, z)))
+				ts.append(Transform3D(b, Vector3(x, sobre(x, z) + sube, z)))
 
 
 func _multi(malla: Mesh, ts: Array[Transform3D], sombra: bool, mat: Material = null) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if mat == null:         # los árboles traen dos materiales: se les ponen a la malla
 		malla = malla.duplicate()
 		for i in malla.get_surface_count():
 			malla.surface_set_material(i, Materiales.de(malla.surface_get_material(i)))
-	mm.mesh = malla
-	mm.instance_count = ts.size()
-	for i in ts.size():
-		mm.set_instance_transform(i, ts[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	if mat:
-		mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mosaico.add_child(mi)
+	en_celdas(malla, ts, mat, sombra, mosaico)
 
 
 ## Una taza más sobre el tocón, con su café.

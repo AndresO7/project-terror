@@ -28,7 +28,7 @@ La queja fue que las siluetas y la gente acostada daban risa. Era cierto: cuerpo
 - **Un susto por escena**, sin repetir el truco. La tabla está en `08-miedo.md`. En Opciones se les quita el golpe de sonido.
 - **El final cierra lo que abrió la escena 1:** alguien le sube la cobija a quien juega y la melodía por fin llega a la última nota.
 
-**Sonido.** Pasos nuevos (cinco por suelo), jadeo al correr, ramas y búhos lejos, y grillos que se callan cuando hay alguien cerca. La hora por teléfono la dice una voz que se entiende. Son 175 archivos, todos sintetizados.
+**Sonido.** Pasos nuevos (cinco por suelo), jadeo al correr, ramas y búhos lejos, y grillos que se callan cuando hay alguien cerca. La hora por teléfono la dice una voz que se entiende. Son 178 archivos, todos sintetizados.
 
 **Rendimiento.** Contado en ocho planos: de 8,0 a unos 3,2 millones de triángulos en total, con la misma imagen; las llamadas de dibujo suben cerca de una cuarta parte. El plano más pesado bajó de 1,6 millones a 0,7. El campamento se arma en 0,9 s en vez de 2,5. En Opciones hay **Calidad: baja, media o alta**.
 
@@ -102,7 +102,6 @@ El autor pidió *low poly* de PlayStation 2 y más mundo: casas, letreros, suelo
 - **La persecución no se anima:** el grupo se queda quieto mientras se lo mira. Da más miedo y evita ver caminar a siete muñecos.
 - **El cruce se ayuda solo:** cada vez que lo encuentra oye menos, a la cuarta se fue, y a los tres minutos se va igual.
 - **En el final, Dee ya no se apoya en un codo:** está tapada como todos, con los ojos abiertos. Sentada y en pijama daba risa.
-
 - **La segunda parte no inventa un final:** sigue el relato. Las pocas líneas que no están en él van marcadas con asterisco en su guion.
 - **El teléfono de la hora** es idea nueva. Dice la hora bien en las noches 3 y 8, y en la última repite «las cuatro en punto» hasta que se cuelga. No explica nada: solo se niega a avanzar.
 - **La demo termina igual** con `--hasta=8`. En el juego completo, la escena 8 cierra con el título y sigue.

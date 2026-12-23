@@ -25,10 +25,7 @@ func preparar() -> void:
 func _armar() -> void:
 	var c: Vector2 = mundo.CLARO
 	# Dee, adentro del contorno, dormida. Los hongos ya brotaron.
-	dee = actor("dee", "mejor_lugar", c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO, "dormida")
-	dee.position += Vector3(0.03, -0.02, 0.035)
-	dee.respirar(0.006)
-	inclinar(dee)
+	dee = tapado("dee", c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO)
 	cont = contorno(c.x + DORMIDA.x, c.y + DORMIDA.y, GIRO)
 	cont.holgura = 0.05
 	cont.mostrar("mejor_lugar", 1.0, 11)
@@ -72,6 +69,7 @@ func jugar() -> void:
 	j.congelar()
 	j.puede_reloj = false
 	j.puede_linterna = false
+	j.puede_camara = false
 	Sonido.escenario({"fogata": 0.12, "viento": 0.10}, 1.5)
 	await esperar(2.2)
 	# 1. la cafetera, el raspado, cuatro notas que no terminan
@@ -89,9 +87,11 @@ func jugar() -> void:
 	await esperar(3.0)
 	await _solo("e7_cinco")
 	_raspando = false
-	await esperar(1.2)
-	# 3. una segunda taza. Silencio.
+	await _te_tapan()
+	# 3. una segunda taza. El tarareo otra vez, más grave. Silencio.
 	Sonido.efecto("servir", 0.40, null, 0.04)
+	await esperar(2.6)
+	Sonido.efecto("tarareo_grave", 0.50, null, 0.0)
 	await esperar(3.4)
 	Sonido.callar_ambientes(1.2)
 	await esperar(2.2)
@@ -102,6 +102,35 @@ func jugar() -> void:
 		await esperar(0.35)      # ya no hace nada
 	await _levantarse()
 	await _buscar()
+
+
+## Entre sueños: alguien respira muy cerca, y no es Dee. Los ojos se abren apenas.
+func _te_tapan() -> void:
+	await esperar(1.4)
+	for i in 3:
+		Sonido.efecto("descalzo_%d" % (i + 1), 0.22 + 0.09 * i, null, 0.03)
+		await esperar(0.85)
+	Sonido.ambiente("respira_quien", 0.55, 0.8)
+	await esperar(1.6)
+	mundo.fuego(0.42)
+	j.puede_camara = false
+	j.colocar(1.30, -1.05, suelo(0.0, 0.42, 0.34), 0.30)
+	j.parpado(1.0)
+	ui.velo.color.a = 0.0
+	j.parpadear(0.42, 1.1)
+	await esperar(0.5)
+	await subir_cobija(3.0)
+	Sonido.efecto("golpe_sordo", 0.10, null, 0.0)      # dos palmaditas
+	await esperar(0.34)
+	Sonido.efecto("golpe_sordo", 0.08, null, 0.0)
+	await esperar(0.5)
+	await j.parpadear(1.0, 0.7)
+	ui.velo.color.a = 1.0
+	quitar_cobija()
+	mundo.fuego(0.0)
+	await esperar(0.8)
+	Sonido.ambiente("respira_quien", 0.0, 2.5)
+	await esperar(1.8)
 
 
 var _raspando := false
@@ -132,6 +161,7 @@ func _levantarse() -> void:
 	j.congelar(false)
 	j.puede_linterna = true
 	j.puede_reloj = true
+	j.puede_camara = true
 	ui.mirilla(true)
 	ui.avisar(Textos.ui("alumbrar"))
 
@@ -145,6 +175,7 @@ func _buscar() -> void:
 	it.usado.connect(func(): usado[0] = true)
 	var cortado := false
 	var t := 0.0
+	seguir_pasos(0.34)
 	while not usado[0]:
 		t += await cuadro()
 		if t > 5.0 and t < 5.3 or j.linterna.visible:
@@ -157,6 +188,7 @@ func _buscar() -> void:
 		j.fov = 46.0 if d < 3.6 and j.linterna.visible else 66.0
 		if not cortado and d < 5.4:
 			cortado = true
+			_siguen = false
 			Sonido.callar_ambientes(0.6)
 			create_tween().tween_method(func(v: float): RenderingServer.global_shader_parameter_set("viento", v), 1.0, 0.0, 0.6)
 		elif cortado and d > 9.0:
@@ -170,6 +202,9 @@ func _buscar() -> void:
 
 
 func _despertarla() -> void:
+	_siguen = false
+	j.puede_camara = false
+	j.subir_camara(false)
 	j.congelar()
 	j.puede_linterna = false
 	var cab := dee.cabeza.global_position
@@ -198,7 +233,14 @@ func _despertarla() -> void:
 
 func plano(n: int) -> void:
 	var c: Vector2 = mundo.CLARO
-	if n == 10:
+	if dir.args.has("tapan"):
+		mundo.fuego(0.42)
+		j.colocar(1.30, -1.05, suelo(0.0, 0.42, 0.34), 0.30)
+		j.parpado(0.42)
+		j.set_process(false)
+		subir_cobija(3.0)
+		await esperar(float(dir.args.tapan))
+	elif n == 10:
 		mundo.fuego(0.0)
 		j.colocar(0.98, -0.02, suelo(TAZAS.x + 0.22, TAZAS.y - 0.26, 0.10), 0.66)
 		j.fov = 42.0

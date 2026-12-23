@@ -1,5 +1,5 @@
 extends Escena
-## Pijamas. La escena cómica: todos caminan muy serios con la almohada bajo el brazo.
+## Pijamas. Todavía da un poco de risa; menos de la que debería. Dee presta la cámara.
 
 var gente: Array[Actor] = []
 var lyle: Actor
@@ -7,6 +7,9 @@ var dee: Actor
 var vistos := {}
 var ocupado := false
 var hamaca: Node3D
+var senora: Actor
+var tocon: Node3D
+var camara: Node3D
 const DEE := Vector2(-1.5, 1.9)
 
 
@@ -15,7 +18,7 @@ func _init() -> void:
 
 
 func preparar() -> void:
-	mundo.luz("atardecer")
+	mundo.mezclar_luz("atardecer", "anochecer", 0.30)
 	mundo.fuego(0.9)
 	mundo.escribir("\n".join(PackedStringArray(Textos.d.carton.categorias)), 86)
 	mundo.luz_gas.visible = true
@@ -36,25 +39,29 @@ func preparar() -> void:
 	var cu := Materiales.pieza("telas", "cuerdas")
 	poner(cu, -5.2, 6.8, deg_to_rad(15))
 	cu.scale = Vector3(1.0, 0.85, 1.0)
-	var h := actor("hamaca", "mira_abajo", -5.35, 5.55, deg_to_rad(188))
+	var h := actor("hamaca", "mira_abajo", -5.35, 5.55, deg_to_rad(8))
 	gente.append(h)
 	# contornos a la vista: dan risa y enseñan la regla
 	contorno(-3.4, -3.2, deg_to_rad(-30)).mostrar("matrimonial", 1.0, 3)
 	contorno(4.6, 6.1, deg_to_rad(70)).mostrar("borroso", 1.0, 5)
 	contorno(-7.0, 0.9, deg_to_rad(200)).mostrar("jugador_boca_arriba", 1.02, 9)
-	# los que caminan
-	for w in [["senora", [Vector2(-2.6, 0.6), Vector2(-4.4, -1.6), Vector2(-5.2, 1.6)]], ["barbudo", [Vector2(3.4, 3.8), Vector2(3.2, 0.6), Vector2(4.6, -1.0), Vector2(5.4, 0.2)]],
-			["flaco", [Vector2(-1.2, 4.6), Vector2(2.6, 5.0), Vector2(0.4, 6.6)]]]:
-		var pts: Array[Vector3] = []
-		for q in w[1]:
-			pts.append(suelo(q.x, q.y))
-		var a := actor(w[0], "camina_a", w[1][0].x, w[1][0].y)
-		_con_almohada(a)
-		a.pasear(pts, ["camina_a", "camina_b"], randf_range(0.55, 0.75))
-		gente.append(a)
-	var mu := actor("muchacho", "parado", 5.9, 5.2, deg_to_rad(50))
+	# los que ya están: bultos tapados hasta la oreja, que respiran a la vez
+	for w in [["flaco", -4.5, 0.4, 24.0], ["barbudo", 4.3, 0.1, -62.0]]:
+		tapado(w[0], w[1], w[2], deg_to_rad(w[3]))
+	# la de los ruleros no busca dónde dormir
+	senora = actor("senora", "camina_a", -3.6, 3.2, deg_to_rad(9), "seria")
+	gente.append(senora)
+	var mu := actor("muchacho", "parado", 5.4, -1.2, deg_to_rad(-5))
 	_con_almohada(mu)
 	gente.append(mu)
+	# la cámara, en un tocón al lado de donde Dee va a pararse
+	tocon = Materiales.pieza("plantas", "tocon")
+	poner(tocon, DEE.x + 0.95, DEE.y + 0.55, 0.7, -0.12)
+	mundo.obstaculos.append(Vector3(tocon.position.x, tocon.position.z, 0.34))
+	camara = Materiales.modelo("camara")
+	add_child(camara)
+	camara.position = tocon.position + Vector3(0, 0.46, 0)
+	camara.rotation.y = deg_to_rad(28)
 
 
 func _con_almohada(a: Actor) -> void:
@@ -74,15 +81,15 @@ func jugar() -> void:
 	await ui.fundir(0.0, 1.6)
 	_toser()
 	var puntos: Array[Interactivo] = []
-	for d in [["enorme", suelo(3.3, -2.5, 0.8), 2.3], ["matrimonial", suelo(-3.1, -3.2, 0.1), 2.6], ["borroso", suelo(4.6, 6.1, 0.1), 2.4],
+	for d in [["senora", senora.global_position + Vector3(0, 1.35, 0), 2.3], ["enorme", suelo(3.3, -2.5, 0.8), 2.3], ["matrimonial", suelo(-3.1, -3.2, 0.1), 2.6], ["borroso", suelo(4.6, 6.1, 0.1), 2.4],
 			["hamaca", suelo(-5.35, 5.7, 1.0), 2.3], ["lyle", mundo.camioneta.to_global(Vector3(-0.75, 1.25, -0.25)), 2.4]]:
-		var it := Interactivo.crear(self, d[1], Textos.ui("hablar" if d[0] in ["hamaca", "lyle"] else "mirar"), d[2], 20.0)
+		var it := Interactivo.crear(self, d[1], Textos.ui("hablar" if d[0] in ["senora", "hamaca", "lyle"] else "mirar"), d[2], 20.0)
 		it.usado.connect(_ver.bind(d[0], it))
 		puntos.append(it)
 	var tel := telefono()          # enfrente, en la tienda: por ahora dice bien la hora
 	await probar_telefono(tel)
 	var t := 0.0
-	while ((vistos.size() < 3 or ocupado) and t < 110.0) or al_telefono:
+	while ((vistos.size() < 3 or not vistos.has("senora") or ocupado) and t < 120.0) or al_telefono:
 		t += await cuadro()
 		piloto_meta = null
 		if not ocupado:
@@ -115,6 +122,15 @@ func _ver(clave: String, it: Interactivo) -> void:
 	it.activo = false
 	vistos[clave] = true
 	match clave:
+		"senora":
+			await _darse_vuelta(senora)
+			await ui.decir("e4_taparon")
+			await ui.elegir("e4_robaron")
+			await esperar(0.5)
+			await ui.decir("e4_noroban")
+			await esperar(0.7)
+			senora.rotation.y = deg_to_rad(9)       # otra vez hacia el bosque, como los demás
+			Sonido.efecto("paso_1", 0.25, senora.global_position)
 		"enorme":
 			gente[0].girar_cabeza(0, 8)
 			for i in 3:
@@ -147,6 +163,12 @@ func _ver(clave: String, it: Interactivo) -> void:
 			await esperar(0.5)
 			lyle.girar_cabeza(0, 0)
 	ocupado = false
+
+
+func _darse_vuelta(a: Actor) -> void:
+	Sonido.efecto("paso_2", 0.3, a.global_position)
+	_mirar_a_jugador(a)
+	await esperar(0.6)
 
 
 func _dee_llega(puntos: Array[Interactivo]) -> void:
@@ -207,8 +229,63 @@ func _dee_llega(puntos: Array[Interactivo]) -> void:
 	await ui.decir("e4_despiertame")
 	await ui.elegir("e4_paraque")
 	await ui.decir("e4_paraque")
-	await esperar(1.0)
+	await esperar(0.7)
+	await _la_camara()
 	j.puede_caminar = true
+
+
+## La videocámara de la hermana, con un visor ruso pegado con cinta.
+func _la_camara() -> void:
+	dee.girar_cabeza(30, -14)
+	await ui.decir("e4_camara")
+	dee.girar_cabeza(0, 0)
+	j.puede_caminar = true
+	await esperar_uso(camara.global_position, Textos.ui("tomar_camara"), 2.4, 30.0)
+	j.puede_caminar = false
+	camara.visible = false
+	j.dar_camara()
+	Sonido.efecto("camara_sube", 0.4, null, 0.0)
+	await ui.decir("e4_graba")
+	j.filtro.set_shader_parameter("aumento", 2.6)       # todavía hay luz
+	ui.avisar(Textos.ui("subir_camara"))
+	# alguien, atrás de Dee, entre los troncos. Solo sale en el visor, y nadie lo nombra.
+	var f := dee.global_position - j.global_position
+	f.y = 0
+	var lugar := hueco_a_la_vista(f.rotated(Vector3.UP, 0.10), f.length() + 11.0)
+	var q := quien_en(lugar.x, lugar.z)
+	q.callar()
+	q.visible = false
+	q.mirar_hacia(j.global_position, 10.0)
+	var t := 0.0
+	var arriba := 0.0
+	var dicho := false
+	var con_visor := 0.0
+	while t < 26.0 and con_visor < 3.4:
+		var dt := await cuadro()
+		t += dt
+		_mirar_a_jugador(dee)
+		piloto_camara = true
+		piloto_mira = dee.global_position + Vector3(0, 1.35, 0) if dir.piloto else null
+		q.visible = j._noc_t > 0.5
+		if j.camara_arriba:
+			arriba += dt
+			if j.nocturna:
+				con_visor += dt
+				ui.avisar("")
+			elif dicho and not ui.hablando:
+				ui.avisar(Textos.ui("visor"))
+			elif not dicho:
+				ui.avisar("")
+		if not dicho and arriba > 1.1 and _angulo_a(dee.global_position) < 22.0:
+			dicho = true
+			ui.decir("e4_amino")
+	ui.avisar("")
+	q.queue_free()
+	piloto_camara = false
+	piloto_mira = null
+	await esperar(0.8)
+	j.subir_camara(false)
+	await esperar(0.5)
 
 
 func _angulo_a(p: Vector3) -> float:
@@ -223,22 +300,35 @@ func _mirar_a_jugador(a: Actor) -> void:
 
 
 func plano(_n: int) -> void:
-	# plano general: seis personas con almohada, muy serias
-	for a in gente:
-		a.camino.clear()
-	var pos := {"enorme": [0.95, 2.1, 172.0], "senora": [-0.55, 3.1, 196.0], "barbudo": [2.15, 2.6, 158.0], "flaco": [-1.75, 2.0, 208.0], "muchacho": [2.75, 3.7, 150.0], "hamaca": [-2.45, 3.5, 200.0]}
+	# plano general: bultos junto a las carpas y gente de pie que no se mira
+	if dir.args.has("visor"):
+		dee = actor("dee", "pijama_cruzada", DEE.x, DEE.y)
+		j.colocar(-0.2, 3.7, dee.position + Vector3(0, 1.3, 0))
+		_mirar_a_jugador(dee)
+		j.dar_camara()
+		j.filtro.set_shader_parameter("aumento", 2.6)
+		var f := (dee.position - j.position).normalized()
+		var q := quien_en(dee.position.x + f.x * 11.0 + 1.2, dee.position.z + f.z * 11.0)
+		q.mirar_hacia(j.position, 10.0)
+		j.camara_arriba = true
+		j.nocturna = dir.args.visor == "1"
+		j._cam_t = 1.0
+		return
+	# todos miran al mismo lado, hacia el bosque
+	var pos := {"enorme": [2.3, -1.4, 6.0], "senora": [-3.0, 0.2, 14.0], "muchacho": [3.9, 1.6, -4.0], "hamaca": [-1.5, -2.2, 2.0]}
+	tocon.visible = false
+	camara.visible = false
 	for a in gente:
 		var q: Array = pos[a.quien]
 		a.position = suelo(q[0], q[1])
 		a.rotation.y = deg_to_rad(q[2])
 	gente[0].poner_pose("parado")
 	gente[1].poner_pose("parado")
+	for w in [["flaco", -0.9, 4.5, 78.0], ["enorme", 1.7, 4.2, -96.0], ["muchacho", 0.5, 2.5, 160.0]]:
+		tapado(w[0], w[1], w[2], deg_to_rad(w[3]))
 	for a in [gente[0], gente[1]]:
 		_con_almohada(a)
-	gente[2].poner_pose("camina_a")
-	gente[3].poner_pose("camina_b")
-	gente[4].poner_pose("camina_a")
-	j.colocar(0.35, 7.3, suelo(0.15, 0.0, 0.98))
+	j.colocar(0.35, 6.9, suelo(0.2, 0.0, 0.52))
 	j.fov = 58.0
 	j.cam.fov = 58.0
 
@@ -246,4 +336,5 @@ func plano(_n: int) -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(lyle):
 		lyle.queue_free()
+	mundo.reponer()
 	j.fov = 66.0

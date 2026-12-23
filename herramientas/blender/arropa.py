@@ -1,5 +1,5 @@
 """Lo que da miedo: la gente tapada hasta la oreja, quien la tapa, y la cámara con que se lo ve.
-Uso: arropa.py bulto:<quien> | quien:<pose|cabeza> | yo:sentado | cama | camara"""
+Uso: arropa.py bulto:<quien>[:postura:salida] | piernas:<media|sentada> | doblada | quien:<pose|cabeza> | yo:sentado | cama | camara | pov"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from persona import *
@@ -166,9 +166,10 @@ def ficha(n):
     return GENTE[n]
 
 
-def bulto(n):
+def bulto(n, postura="mejor_lugar", salida="arropada"):
     g = ficha(n)
-    pose = POSTURAS["mejor_lugar"]
+    pose = POSTURAS[postura]
+    lado = postura == "mejor_lugar"
     J = esqueleto(pose, g["alto"])
     gris = material("gris", "#808080")
     objs = [desde_campo("a", ropa_arriba(J, g["ancho"], g["panza"], 0.012, paso=0.011, pecho=g.get("pecho", 0)), gris, 5000),
@@ -187,20 +188,55 @@ def bulto(n):
     def borde(X, Y):       # llega al mentón por delante y a la nuca por detrás
         q = (X - C[0]) * -ab[0] + (Y - C[1]) * -ab[1]
         l = X - C[0]
-        return q - 0.055 + 0.10 * np.clip(l - 0.02, -0.2, 0.3) ** 1
+        return q - (0.055 if lado else 0.082) + (0.10 * np.clip(l - 0.02, -0.2, 0.3) if lado else -0.05 * np.clip(np.abs(l) - 0.05, 0, 0.2))
     manta("arriba", H, lo, paso, MANTAS[n], borde, semilla=len(n) + 2)
-    piel = srgb(g["cara"].piel) * v(1.0, 0.94, 0.90)
-    D, N, dedos = pose["mano_i"]
-    c = Campo(0.0030, 0.01)
-    mano(c, J["muneca_i"], D, N, "i", dedos, s=1.12 * J["s"], color=piel, grueso=0.8 + 0.25 * g["ancho"], unas=True, menique_largo=1.35)
-    d = unit(J["muneca_i"] - J["codo_i"])              # el puño que asoma
-    c.capsula(J["muneca_i"] - d * 0.10, J["muneca_i"] - d * 0.02, 0.040, 0.034, srgb("#8d8472"), k=0.01)
-    de_campo("mano_i", c, "piel", 620, 128, relajar=0, gasto=0.05)
+    if lado:
+        piel = srgb(g["cara"].piel) * v(1.0, 0.94, 0.90)
+        D, N, dedos = pose["mano_i"]
+        c = Campo(0.0030, 0.01)
+        mano(c, J["muneca_i"], D, N, "i", dedos, s=1.12 * J["s"], color=piel, grueso=0.8 + 0.25 * g["ancho"], unas=True, menique_largo=1.35)
+        d = unit(J["muneca_i"] - J["codo_i"])              # el puño que asoma
+        c.capsula(J["muneca_i"] - d * 0.10, J["muneca_i"] - d * 0.02, 0.040, 0.034, srgb("#8d8472"), k=0.01)
+        de_campo("mano_i", c, "piel", 620, 128, relajar=0, gasto=0.05)
     M = np.eye(4)
     M[:3, :3] = J["Bh"] * J["s"] * 1.05
     M[:3, 3] = J["craneo"]
     vacio("cabeza", M)
-    exportar(f"{n}_arropada")
+    exportar(f"{n}_{salida}")
+
+
+def piernas(que):
+    """La cobija que le queda sobre las piernas a Dee cuando se incorpora."""
+    import dee
+    g = ficha("dee")
+    J = esqueleto(dee.POSES[que][1], g["alto"])
+    gris = material("gris", "#808080")
+    objs = [desde_campo("b", ropa_abajo(J, g["ancho"], 0.012, paso=0.011), gris, 5000), desde_campo("c", pies(J, "medias", paso=0.010), gris, 1500)]
+    paso = 0.010
+    todo = np.concatenate([leer(o)[0] for o in objs])
+    lo = todo[:, :2].min(0) - 0.25
+    nn = np.ceil((todo[:, :2].max(0) + 0.25 - lo) / paso).astype(int)
+    H = rasterizar(objs, lo, nn, paso)
+    for o in objs:
+        bpy.data.objects.remove(o)
+    P = J["pelvis"]
+    ar = unit((P - (J["tobillo_i"] + J["tobillo_d"]) / 2)[:2])        # de los pies a la cadera
+    def borde(X, Y):       # caída en el regazo, sin orden
+        q, l = (X - P[0]) * ar[0] + (Y - P[1]) * ar[1], (X - P[0]) * ar[1] - (Y - P[1]) * ar[0]
+        return q + 0.13 + 0.05 * np.sin(l * 13) + 0.02 * np.sin(l * 31)
+    manta("cobija", H, lo, paso, MANTAS["dee"], borde, triangulos=620, tam=192, semilla=8, margen=0.045, grueso=0.075)
+    exportar("cobija_" + que)
+
+
+def doblada():
+    """La cobija de Dee, doblada en cuatro."""
+    paso = 0.008
+    lo = np.array([-0.36, -0.32]); nn = (90, 80)
+    X, Y = np.meshgrid(np.arange(nn[0]) * paso + lo[0], np.arange(nn[1]) * paso + lo[1])
+    d = np.maximum(np.abs(X) - 0.22, np.abs(Y) - 0.16)
+    H = np.where(d < 0, 0.085 + 0.012 * np.sin(Y * 9), -1.0)
+    manta("arriba", H, lo, paso, MANTAS["dee"], lambda x, y: np.full(x.shape, -9.0), triangulos=120, tam=96, semilla=4, margen=0.012, cierra=0.04)
+    exportar("cobija_doblada")
 
 
 # ------------------------------------------------------------ quien tapa
@@ -208,7 +244,9 @@ Q_ALTO = 2.06
 Q_MED = dict(brazo=0.350, antebrazo=0.325, muslo=0.440, pierna=0.440, torso=0.50, cuello=0.150, hombro=0.150, cadera=0.072)      # lo que estira dormir tanto
 Q_PIEL = "#a8957f"
 Q_CARA = Cara(piel=Q_PIEL, ancho=0.86, papada=0.0, nariz=1.15, edad=1.0, ceja="#6f675a", rubor=0.05, ojeras=1.0, menton=1.12, orejas=1.15)
-cab.EXPRESION["vacia"] = (0.0112, 0.004, -0.004, -0.0030, 0.0075)
+Q_CARA.ojos = {"vacios": True}
+cab.EXPRESION["vacia"] = (0.0066, 0.003, -0.004, -0.0010, 0.0)
+cab.BOSTEZO["vacia"] = 1.0
 cab.EXPRESION["duerme"] = (0.0, 0.002, -0.002, -0.0022, 0.0045)       # la boca un poco abierta
 
 zq = 0.885
@@ -420,6 +458,33 @@ def camara():
     exportar("camara")
 
 
+def pov():
+    """La cobija que alguien te sube hasta el mentón, y sus manos encima. Origen en el borde; -y hacia los pies."""
+    paso = 0.012
+    lo = np.array([-0.60, -1.10]); n = np.array([100, 100])
+    X, Y = np.meshgrid(np.arange(n[0]) * paso + lo[0], np.arange(n[1]) * paso + lo[1])
+    H = np.where((np.abs(X) < 0.56) & (Y < 0.0), 0.10 - 0.42 * X ** 2 - 0.05 * Y + 0.035 * np.exp(-((Y + 0.035) / 0.028) ** 2), -1.0)
+    manta("cobija", H, lo, paso, cuadros("#4a4336", "#2a2620", "#5b5140", 0.12), lambda a, b: np.maximum(np.abs(a) - 0.55, b + 0.005), triangulos=520, semilla=6, grueso=0.004, margen=0.0, cierra=0.03)
+    piel = srgb(Q_PIEL)
+    for l, sg in (("i", 1), ("d", -1)):       # quien tapa está enfrente: su izquierda queda a la derecha
+        W = v(sg * 0.235, -0.235, 0.150)
+        c = Campo(0.0028, 0.01)
+        mano(c, W, v(-sg * 0.14, 1, -0.16), v(0.0, -0.12, -1), l, con(MANO_LARGA, indice=(16, 26, 18, 3), medio=(18, 28, 18, 0), anular=(18, 28, 18, -3)), s=1.22, color=piel, grueso=0.88, unas=True, menique_largo=1.30)
+        D = unit(v(sg * 0.30, -0.80, 0.62))
+        c.capsula(W, W + D * 0.17, 0.027, 0.034, piel, k=0.02)
+        def sucia(p, n_, col, W=W):
+            q = np.linalg.norm(p - W, axis=1)
+            b = np.clip((q - 0.12) / 0.08 + 0.4 * ruido3(p, 0.012, 6), 0, 0.8)[:, None] * (p[:, 1] > W[1])[:, None]
+            return col * (1 - b) + srgb("#2a1f17") * b
+        de_campo("mano_" + l, c, "piel", 900, 128, sucia, relajar=0, gasto=0.05)
+        c = Campo(0.006, 0.02)
+        c.capsula(W + D * 0.14, W + D * 0.95, 0.052, 0.075, srgb("#8b8472"))
+        c.toro(W + D * 0.145, D, 0.044, 0.010, srgb("#6d6757"), k=0.006)
+        c.deformar(lambda p: 0.004 * ruido3(p, 0.06, 4) + 0.003 * np.sin((p @ D) * 60))
+        de_campo("brazo_" + l, c, "camison", 260, 64)
+    exportar("cobija_pov")
+
+
 def _poner_cabeza(archivo, cara_):
     antes = list(bpy.context.scene.objects)
     M = bpy.data.objects["cabeza"].matrix_world.copy()
@@ -435,10 +500,18 @@ if __name__ == "__main__":
     a = sys.argv[1].split(":")
     limpiar()
     if a[0] == "bulto":
-        bulto(a[1])
+        bulto(*a[1:])
         if not SIN_VISTA:
             _poner_cabeza(a[1] + "_cabeza", "dormida")
-            vista_previa(a[1] + "_arropada", ((180, 75), (100, 22)), tam=460, muestras=8)
+            vista_previa(a[1] + "_" + (a[3] if len(a) > 3 else "arropada"), ((180, 75), (100, 22)), tam=460, muestras=8)
+    elif a[0] == "piernas":
+        piernas(a[1])
+        if not SIN_VISTA:
+            vista_previa("cobija_" + a[1], ((180, 60), (100, 22)), tam=360, muestras=8)
+    elif a[0] == "doblada":
+        doblada()
+        if not SIN_VISTA:
+            vista_previa("cobija_doblada", ((30, 35),), tam=360, muestras=8)
     elif a[0] == "quien":
         if a[1] == "cabeza":
             quien_cabeza()
@@ -455,5 +528,7 @@ if __name__ == "__main__":
         yo(); SIN_VISTA or vista_previa("yo_sentado", ((180, 5), (120, 10)), tam=460, muestras=8)
     elif a[0] == "cama":
         cama(); SIN_VISTA or vista_previa("cama", ((20, 40),), tam=460, muestras=8)
+    elif a[0] == "pov":
+        pov(); SIN_VISTA or vista_previa("cobija_pov", ((180, 25), (150, 60)), tam=460, muestras=8)
     elif a[0] == "camara":
         camara(); SIN_VISTA or vista_previa("camara", ((-40, 20),), tam=460, muestras=8)

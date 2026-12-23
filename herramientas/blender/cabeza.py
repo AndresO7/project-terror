@@ -20,6 +20,9 @@ EXPRESION = {   # apertura del ojo, ceja (sube, enojo), comisura, boca abierta
 }
 
 
+BOSTEZO = {}        # expresión -> cuánto cae la mandíbula (0 a 1): un bostezo que no para donde debería
+
+
 class Cara:
     def __init__(self, piel="#c99a78", ancho=1.0, papada=0.0, nariz=1.0, edad=0.5, ceja="#4a3a2c",
                  barba=None, barba_larga=0.0, bigote=None, orejas=1.0, rubor=0.35, menton=1.0, ojeras=0.6):
@@ -122,7 +125,10 @@ def textura(nombre, k, expr, semilla=1):
     def linea_boca(d):
         pts = [(x, 0.1, -0.0598 - ab * 0.3 + com * (abs(x) / 0.026) ** 2 - 0.0008 * np.cos(x * 200)) for x in np.linspace(-0.027, 0.027, 21)]
         d.line(E2(pts), fill=255, width=7, joint="curve")
-        if ab:
+        if BOSTEZO.get(expr):
+            for q in np.linspace(0.6, 1, 4):
+                elip(d, (0, 0.1, -0.0605 - 0.032 * BOSTEZO[expr]), 0.0225 * q, (0.006 + 0.036 * BOSTEZO[expr]) * q)
+        elif ab:
             elip(d, (0, 0.1, -0.0608 - ab * 0.4), 0.014, ab * 0.9)
     capa(linea_boca, "#2a1512", 0.9, 0.6)
 
@@ -151,6 +157,7 @@ def mat_cara(nombre, ruta):
 def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
     """Devuelve [malla de la cara, ojos]. Un material con textura por expresión."""
     ap, cs, ce, com, ab = EXPRESION[expr]
+    bz = BOSTEZO.get(expr, 0.0)
     A = k.ancho
     c = Campo(paso, k=0.022)
     c.elipsoide(v(0, -0.014, 0.045), v(0.077 * (0.6 + 0.4 * A), 0.094, 0.084))
@@ -161,7 +168,10 @@ def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
         c.capsula(v(sg * 0.010, 0.089, 0.0285 + cs * 0.6), v(sg * 0.052, 0.070, 0.031 + cs * 0.6), 0.0085, 0.0095, k=0.018)
         c.elipsoide(v(sg * 0.0785 * (0.6 + 0.4 * A), -0.006, -0.002), v(0.010, 0.020, 0.032) * k.orejas, k=0.008)
         c.elipsoide(v(sg * 0.0865 * (0.6 + 0.4 * A), -0.002, 0.002), v(0.006, 0.010, 0.018) * k.orejas, k=0.004, modo="resta")
-    c.elipsoide(v(0, 0.062, -0.098), v(0.029 * A, 0.023, 0.020) * k.menton, k=0.026)
+    c.elipsoide(v(0, 0.062 - 0.008 * bz, -0.098 - 0.060 * bz), v(0.029 * A, 0.023, 0.020) * k.menton, k=0.026)
+    if bz:
+        for sg in (-1, 1):      # las mejillas estiradas hasta el mentón
+            c.capsula(v(sg * 0.046 * A, 0.036, -0.035), v(sg * 0.022 * A, 0.052, -0.098 - 0.056 * bz), 0.021, 0.016, k=0.03)
     if k.papada:
         c.elipsoide(v(0, 0.030, -0.112), v(0.048 * A, 0.044, 0.024) * (0.8 + k.papada * 0.4), k=0.03)
     # cuencas, nariz, boca
@@ -174,10 +184,12 @@ def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
         c.elipsoide(v(sg * 0.0065 * n, 0.106, -0.0335), v(0.0034, 0.005, 0.004) * n, k=0.002, modo="resta", color=None)
     c.elipsoide(v(0, 0.080, -0.058), v(0.034, 0.018, 0.022), k=0.014)
     c.capsula(v(-0.017, 0.0915, -0.0555 + com * 0.4), v(0.017, 0.0915, -0.0555 + com * 0.4), 0.0048, k=0.006)
-    c.capsula(v(-0.013, 0.0905, -0.0660 - ab * 0.7 + com * 0.2), v(0.013, 0.0905, -0.0660 - ab * 0.7 + com * 0.2), 0.0056, k=0.006)
+    c.capsula(v(-0.013, 0.0905 - 0.012 * bz, -0.0660 - ab * 0.7 + com * 0.2 - 0.066 * bz), v(0.013, 0.0905 - 0.012 * bz, -0.0660 - ab * 0.7 + com * 0.2 - 0.066 * bz), 0.0056, k=0.006)
     for sg in (-1, 1):
         c.elipsoide(v(sg * 0.027, 0.083, -0.0605 + com), v(0.004, 0.006, 0.003), k=0.004, modo="resta", color=None)
     c.capsula(v(-0.022, 0.0985, -0.0605 - ab * 0.3 + com * 0.3), v(0.022, 0.0985, -0.0605 - ab * 0.3 + com * 0.3), 0.0016 + ab * 0.5, k=0.003, modo="resta", color=None)
+    if bz:
+        c.elipsoide(v(0, 0.094, -0.0605 - 0.032 * bz), v(0.0205, 0.062, 0.006 + 0.034 * bz), k=0.006, modo="resta", color=None)
     # párpados
     for sg in (-1, 1):
         o = v(sg * OJO[0], OJO[1], OJO[2])
@@ -219,11 +231,11 @@ def cara(nombre, k, expr="neutra", semilla=1, triangulos=9000, paso=0.0026):
     hornear(ob, c, 256, "cara-" + nombre, "piel", piel, 0.75, luz=0.7, gasto=0.02, colores=80, uv_listo=True)
     objs = [ob]
     if ap > 0:
-        objs.append(ojos("ojos_" + expr, abajo=0.10 if expr != "susto" else 0.0))
+        objs.append(ojos("ojos_" + expr, abajo=0.10 if expr != "susto" else 0.0, **k.__dict__.get("ojos", {})))
     return objs
 
 
-def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
+def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160, vacios=False):
     vs, fs, cs = [], [], []
     for sg in (-1, 1):
         g = unit(v(-sg * 0.03, 1, -abajo))
@@ -232,6 +244,8 @@ def ojos(nombre, iris="#4a3320", abajo=0.1, r=0.0160):
         b0 = len(vs)
         anillos = [0, 13, 14, 29, 33, 60, 100, 180]
         cols = ["#0d0a09", "#0d0a09", iris, iris, "#241812", "#b5a894", "#8a7a66", "#6a5a4a"]
+        if vacios:
+            cols = ["#060505"] * 8
         N = 8
         for a, cc in zip(anillos, cols):
             for i in range(N):

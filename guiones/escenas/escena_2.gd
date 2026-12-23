@@ -75,6 +75,7 @@ func jugar() -> void:
 	if p.precio < 400:
 		p._i = 2
 		await p.cambiar_precio()
+	await _alguien()
 	dee = actor("dee", "billetes", 2.75, 12.1)
 	dee.rotation.y = atan2(dee.position.x - j.position.x, dee.position.z - j.position.z) - deg_to_rad(22)
 	dee.colgar("agarre_i", Materiales.pieza("cocina", "billetes"), Transform3D(Basis.from_euler(Vector3(0, 0, PI / 2)), Vector3(0.02, 0, 0)))
@@ -89,6 +90,48 @@ func jugar() -> void:
 	await ui.decir("e2_duerme")
 	await esperar(0.7)
 	await ui.fundir(1.0, 1.4)
+
+
+## Lyle mira por encima del hombro de quien juega, hacia la carretera.
+func _alguien() -> void:
+	var f: Vector3 = mundo.orilla_.bajo_la_farola()
+	var q := quien_en(f.x + 0.15, f.z)
+	q.callar()
+	q.mirar_hacia(j.global_position, 10.0)
+	await esperar(0.8)
+	p.lyle.girar_cabeza(-14, 4)
+	await esperar(1.5)
+	await ui.decir("e2_alguien")
+	await ui.elegir("e2_no")
+	await esperar(1.1)
+	await ui.decir("e2_ah")
+	p.lyle.girar_cabeza(0, -14)
+	Sonido.efecto("billete", 0.35, p.lyle.global_position + Vector3(0, 1.2, 0))
+	var t := 0.0
+	var visto := 0.0
+	while t < 6.5 and visto < 1.3:
+		var dt := await cuadro()
+		t += dt
+		if dir.piloto:
+			piloto_mira = q.global_position + Vector3(0, 1.3, 0)
+		if lejos_de_la_vista(q.global_position + Vector3(0, 1.3, 0)) < 22.0:
+			visto += dt
+			t = minf(t, 5.0)
+	if visto > 0.2:      # parpadea la lámpara; cuando vuelve, no hay nadie
+		for k in 2:
+			mundo.orilla_.farola_prendida(false)
+			Sonido.efecto("clic", 0.25, f)
+			await esperar(0.09)
+			mundo.orilla_.farola_prendida(true)
+			await esperar(0.16)
+		mundo.orilla_.farola_prendida(false)
+		q.visible = false
+		Sonido.efecto("golpe_sordo", 0.30, null, 0.0)
+		await esperar(0.85)
+		mundo.orilla_.farola_prendida(true)
+		await esperar(1.3)
+	q.queue_free()
+	piloto_mira = null
 
 
 func _sacar_de_cesta() -> void:
@@ -119,6 +162,12 @@ func _amanita(t: String) -> void:
 
 
 func plano(_n: int) -> void:
+	if dir.args.has("farola"):
+		var f: Vector3 = mundo.orilla_.bajo_la_farola()
+		var q := quien_en(f.x + 0.15, f.z)
+		j.colocar(0.9, 13.0, Vector3(f.x, 1.3, f.z))
+		q.mirar_hacia(j.global_position, 10.0)
+		return
 	for t in ["matsutake_a", "matsutake_b", "matsutake_roto"]:
 		p.poner_hongo(t)
 	p._aguja = p.peso

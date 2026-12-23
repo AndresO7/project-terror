@@ -165,6 +165,16 @@ func cargar(n: int, con_velo := true) -> void:
 	j.puede_linterna = true
 	j.encender(false, false)
 	j.congelar(false)
+	j.nocturna = false
+	j.filtro.set_shader_parameter("aumento", 13.0)
+	j.pila = 1.0
+	j.pilas = 2
+	j.puede_camara = true
+	j.puede_aguantar = true
+	j.tieso = false
+	j.dar_camara(n > 4)              # Dee la presta al final de la escena 4
+	ui.reproduce = false
+	ui.hora_video = -1.0
 	RenderingServer.global_shader_parameter_set("viento", 1.0)
 	escena = e
 	add_child(e)

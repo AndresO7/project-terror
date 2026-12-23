@@ -57,6 +57,14 @@ func _ready() -> void:
 			punto.draw_arc(Vector2.ZERO, 5.0 + 7.0 * _abre, 0.0, TAU, 28, Color(TINTA, 0.5 * _abre * _punto_a), 4.0, true)
 			punto.draw_arc(Vector2.ZERO, 5.0 + 7.0 * _abre, 0.0, TAU, 28, Color(CREMA, 0.85 * _abre * _punto_a), 1.8, true))
 	add_child(punto)
+	letra_v = load("res://fuentes/VT323_400Regular.ttf")
+	osd = Control.new()
+	osd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	osd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	osd.visible = false
+	osd.draw.connect(_pintar_osd)
+	add_child(osd)
+	move_child(osd, 0)
 	var abajo := VBoxContainer.new()
 	abajo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	abajo.offset_bottom = -54
@@ -126,10 +134,73 @@ func _etiqueta(padre: Node, f: Font, tam: int, color: Color) -> Label:
 	return l
 
 
+# ------------------------------------------------------------ el visor de la cámara de video
+var letra_v: Font
+var osd: Control
+var fecha_video := "OCT 11 1993"
+var reproduce := false         ## 1: es la cinta, no lo que se está viendo
+var hora_video := -1.0         ## la hora que se escribe; -1, la del reloj
+var _v := {"t": 0.0, "n": false, "pila": 1.0, "pilas": 0, "acerca": 0.0}
+
+func video(t: float, noche: bool, pila: float, pilas: int, acerca: float) -> void:
+	_v = {"t": t, "n": noche, "pila": pila, "pilas": pilas, "acerca": acerca}
+	osd.visible = t > 0.5
+	if osd.visible:
+		osd.queue_redraw()
+
+
+func _pintar_osd() -> void:
+	var w := osd.size.x
+	var h := osd.size.y
+	var m := h * 0.075
+	var c := Color(0.62, 0.80, 0.60, 0.85) if _v.n else Color(CREMA, 0.85)
+	var t := Time.get_ticks_msec()
+	var pon := func(pos: Vector2, texto: String, tam: int, col: Color, der := false) -> void:
+		var x := pos.x - (letra_v.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x if der else 0.0)
+		osd.draw_string(letra_v, Vector2(x + 3, pos.y + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0, 0, 0, 0.5))
+		osd.draw_string(letra_v, Vector2(x, pos.y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, col)
+	# las esquinas del encuadre
+	for e in [Vector2(m, m), Vector2(w - m, m), Vector2(m, h - m), Vector2(w - m, h - m)]:
+		var s := Vector2(signf(w * 0.5 - e.x), signf(h * 0.5 - e.y))
+		osd.draw_line(e, e + Vector2(s.x * 46, 0), Color(c, 0.5), 3.0)
+		osd.draw_line(e, e + Vector2(0, s.y * 34), Color(c, 0.5), 3.0)
+	if reproduce:
+		pon.call(Vector2(m + 26, m + 66), "PLAY", 60, c)
+		var a := Vector2(m + 142, m + 50)
+		osd.draw_colored_polygon(PackedVector2Array([a + Vector2(0, -16), a + Vector2(26, 0), a + Vector2(0, 16)]), c)
+	else:
+		if t % 1000 < 620:
+			osd.draw_circle(Vector2(m + 40, m + 48), 13.0, Color(0.72, 0.13, 0.09, 0.9))
+		pon.call(Vector2(m + 66, m + 66), "REC", 60, c)
+	var s_ := int(Reloj.hora if hora_video < 0.0 else hora_video)
+	pon.call(Vector2(m + 26, h - m - 74), "%s %d:%02d:%02d" % ["AM" if s_ % 86400 < 43200 else "PM", (s_ / 3600 + 11) % 12 + 1, s_ / 60 % 60, s_ % 60], 60, c)
+	pon.call(Vector2(m + 26, h - m - 24), fecha_video, 60, c)
+	if reproduce:
+		return
+	# la pila y las de repuesto
+	var b := Vector2(w - m - 126, m + 28)
+	var baja: bool = _v.pila < 0.18
+	if not baja or t % 700 < 420:
+		var cb := Color(0.75, 0.20, 0.12, 0.9) if baja else c
+		osd.draw_rect(Rect2(b, Vector2(88, 38)), cb, false, 3.0)
+		osd.draw_rect(Rect2(b + Vector2(88, 11), Vector2(8, 16)), cb)
+		for i in 4:
+			if _v.pila > i * 0.25:
+				osd.draw_rect(Rect2(b + Vector2(7 + i * 19.5, 7), Vector2(16, 24)), cb)
+	pon.call(Vector2(b.x - 16, m + 66), "+%d" % _v.pilas, 52, c, true)
+	if _v.n:
+		pon.call(Vector2(w - m - 26, h - m - 24), "VISOR", 60, c, true)
+	if _v.acerca > 0.01:
+		var z := Vector2(w * 0.5 - 130, h - m - 40)
+		osd.draw_rect(Rect2(z, Vector2(260, 14)), c, false, 2.0)
+		osd.draw_rect(Rect2(z + Vector2(2 + 236 * float(_v.acerca), 2), Vector2(20, 10)), c)
+
+
 var _abre := 0.0
 
 func _process(dt: float) -> void:
 	_abre = move_toward(_abre, 1.0 if _uso != "" else 0.0, dt * 6.0)
+	osd.modulate.a = 1.0 - velo.color.a
 	punto.modulate.a = 1.0 - smoothstep(0.3, 0.9, velo.color.a)      # sobre el negro no hay mirilla
 	punto.queue_redraw()
 
@@ -157,7 +228,7 @@ func _hacer_tecla(padre: Node, t: String, tam: int) -> PanelContainer:
 	return c
 
 
-const TECLAS := {"interactuar": ["E", "A"], "linterna": ["F", "Y"], "reloj": ["Q", "X"], "apurar": ["Mayús", "L3"], "agacharse": ["C", "B"], "arrastrar": ["Clic", "RT"], "caminar": ["WASD", "Palanca"]}
+const TECLAS := {"interactuar": ["E", "A"], "linterna": ["F", "Y"], "reloj": ["Q", "X"], "apurar": ["Mayús", "L3"], "agacharse": ["C", "B"], "arrastrar": ["Clic", "RT"], "camara": ["Clic derecho", "LT"], "respirar": ["Espacio", "LB"], "acercar": ["Rueda", "Cruceta"], "caminar": ["WASD", "Palanca"]}
 
 func nombre_tecla(accion: String) -> String:
 	return TECLAS[accion][1 if _mando else 0]

@@ -35,6 +35,7 @@ var _bajando := 0.0
 var _firma := ""
 var _repite := 0
 var _reloj := false
+var _aire := false
 # --torpe=SEMILLA: juega como alguien que no sabe adónde ir. Se distrae, camina a cualquier lado y aprieta todo.
 var _azar: RandomNumberGenerator = null
 var _dist_t := 0.0             ## lo que queda de la distracción
@@ -98,7 +99,7 @@ func _mirar_reglas(dt: float) -> void:
 			if _escena in [7, 8]:
 				continue
 			for a: Actor in get_tree().get_nodes_in_group("actor"):
-				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
+				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo", "arropada", "tabla_tapada"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
 					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
 			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
 				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)
@@ -143,6 +144,9 @@ func empieza(n: int) -> void:
 	_mudo_t = 0.0
 	_escena = n
 	_reloj = false
+	if _aire:
+		_aire = false
+		_tecla("respirar", false)
 	_t = 0.0
 	dir.ui.piloto_elige = 0
 
@@ -196,13 +200,14 @@ func _distraerse(dt: float) -> bool:
 	_dist_tecla -= dt
 	if _dist_tecla <= 0.0:
 		_dist_tecla = _azar.randf_range(0.15, 1.2)
-		var a: String = ["interactuar", "interactuar", "arrastrar", "linterna", "reloj", "agacharse"][_azar.randi() % 6]
+		var a: String = ["interactuar", "interactuar", "arrastrar", "linterna", "reloj", "agacharse", "camara", "respirar"][_azar.randi() % 8]
 		_tecla(a)
 		if a != "arrastrar" or _azar.randf() < 0.5:
 			_tecla(a, false)
 	if _dist_t <= 0.0:
 		_tecla("arrastrar", false)
 		_tecla("reloj", false)
+		_tecla("respirar", false)
 		if j.agachado:
 			_tecla("agacharse")
 			_tecla("agacharse", false)
@@ -266,7 +271,7 @@ func _process(dt: float) -> void:
 			var firma := str(ui.opciones_activas)
 			_repite = _repite + 1 if firma == _firma else 0
 			_firma = firma
-			var cual := int(dir.args.get("elige", ui.piloto_elige)) if _repite < 2 else 0
+			var cual := int(dir.args.get("elige", ui.piloto_elige)) if _repite < 2 else _repite % ui.opciones_activas.size()
 			if _azar and _azar.randf() < 0.5:
 				cual = _azar.randi() % ui.opciones_activas.size()
 			ui.elegir_ya(clampi(cual, 0, ui.opciones_activas.size() - 1))
@@ -277,6 +282,18 @@ func _process(dt: float) -> void:
 	if e.piloto_reloj != _reloj and j.puede_reloj:
 		_reloj = e.piloto_reloj
 		_tecla("reloj", _reloj)
+	if e.piloto_camara != j.camara_arriba and j.tiene_camara and j.puede_camara:
+		_tecla("camara")
+		_tecla("camara", false)
+	elif e.piloto_camara and not j.nocturna and j._cam_t > 0.35:
+		_tecla("linterna")
+		_tecla("linterna", false)
+	if e.piloto_aire != _aire:
+		_aire = e.piloto_aire
+		_tecla("respirar", _aire)
+	if e.piloto_agacha != j.agachado and j.puede_caminar:
+		_tecla("agacharse")
+		_tecla("agacharse", false)
 	_uso_t -= dt
 	if e.piloto_mira != null and j.puede_mirar:
 		j.encarar(e.piloto_mira)

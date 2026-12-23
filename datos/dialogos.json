@@ -16,10 +16,12 @@
     "de_nuevo": "Empezar de nuevo", "noches": "Noches", "invertir": "Invertir el ratón de arriba abajo", "reflejos": "Reflejos en el agua y el asfalto", "imagen": "Imagen",
     "llamarla": "Llamarla", "sacudirla": "Sacudirla", "sentarla": "Sentarla", "cosechar": "Mantén el clic y camina junto a la hilera", "llamar": "Llamar",
     "mano": "Darle la mano", "telefono": "Llamar a la hora", "colgar": "Colgar", "subir_cresta": "Subir", "bajar": "Bajar", "servirse": "Servirse café",
-    "apurar": "Mayús para apurar el paso", "seguir_ladera": "Ir con los demás"
+    "apurar": "Mayús para apurar el paso", "seguir_ladera": "Ir con los demás", "tocar": "Tocar", "tomar_camara": "Tomar la cámara", "subir_camara": "Clic derecho para subir la cámara",
+    "visor": "F para prender el visor", "aire": "Espacio para aguantar la respiración", "bajo": "C para agacharte", "fingir": "Fingir que duermes", "pararte": "Levantarte",
+    "sustos": "Sustos", "calidad": "Calidad"
   },
   "olor": {
-    "matsutake": "Canela y medias usadas.", "amanita": "A nada.", "blanco": "A almohada. A la parte donde uno respira.", "pina": "A pino.", "cafe": "Estaba bueno."
+    "matsutake": "Canela y medias usadas.", "amanita": "A nada.", "blanco": "A almohada. A la parte donde uno respira.", "pina": "A pino.", "cafe": "Estaba bueno.", "cama": "Está tibia.", "talla": "Es de tu talla."
   },
   "carton": {
     "precios": [280, 260, 310, 400, 240], "categorias": ["SIESTA 40", "NOCHE 200", "RESACA 350", "COMA (PREGUNTE)"], "pidas": "LO QUE PIDAS"
@@ -28,25 +30,38 @@
     "e1_bosque": ["DEE", "Este bosque es de todos."],
     "e1_siguiente": ["DEE", "¡Uno siempre piensa que la siguiente no!"],
     "e2_amanita": ["LYLE", "Esta véndesela a alguien que te caiga mal."],
+    "e2_alguien": ["LYLE", "¿Vino alguien contigo?"],
+    "e2_ah": ["LYLE", "Ah."],
     "e2_duerme": ["DEE", "Duerme bien."],
     "e3_ponlos": ["LYLE", "Ponlos tú."],
     "e3_donde": ["LYLE", "¿Dónde dormiste anoche?"],
     "e4_borroso": ["LYLE", "Este se mueve mucho. Se lo pago como champiñón."],
     "e4_hamaca": ["EL DE LA HAMACA", "Llevo cuatro días."],
     "e4_sentado": ["LYLE", "Once años durmiendo sentado. La espalda, uno se acostumbra."],
+    "e4_taparon": ["LA DE LOS RULEROS", "Anoche alguien entró a mi carpa."],
+    "e4_noroban": ["LA DE LOS RULEROS", "No. Me tapó. Hasta los pies."],
     "e4_turnos": ["DEE", "Uno duerme y el otro cuida. Mitad y mitad."],
     "e4_volteate": ["DEE", "Voltéate. Nadie ve este pijama."],
     "e4_nodigas": ["DEE", "No digas nada."],
     "e4_despiertame": ["DEE", "Despiértame a las cuatro."],
     "e4_paraque": ["DEE", "Para que me digas que todavía son las cuatro."],
+    "e4_camara": ["DEE", "Toma. Es de mi hermana. Con el visor se ve hasta sin luz."],
+    "e4_graba": ["DEE", "Si viene el que roba, lo grabas."],
+    "e4_amino": ["DEE", "A mí no. Al que venga."],
+    "e5_yocorto": ["EL MUCHACHO", "Yo solo corto. Yo no los tapo."],
     "e5_quehora": ["DEE", "¿Qué hora es?"],
     "e5_tengo": ["DEE", "¿Tengo que...?"],
     "e5_quebueno": ["DEE", "Qué bueno."],
     "e5_panaderia": ["DEE", "Once años en una panadería. Entraba a las cuatro y media."],
     "e5_peor": ["DEE", "Lo peor era soñar que ya te habías levantado. Llegabas a prender el horno, y ahí sonaba el despertador."],
     "e5_tabla": ["DEE", "Me sale una tabla. A Lyle le encantan. Fáciles de cortar."],
+    "e5_tuyo": ["DEE", "¿Eso de ahí es tuyo?"],
+    "e5_ah": ["DEE", "Ah."],
     "e6_mejor": ["DEE", "Es el mejor lugar del bosque."],
     "e6_nose": ["DEE", "No sé. Se quedó así."],
+    "e6_grabaste": ["DEE", "¿Grabaste algo?"],
+    "e6_quien": ["DEE", "¿Se ve quién es?"],
+    "e6_quebueno": ["DEE", "Qué bueno."],
     "e6_hoy": ["DEE", "Hoy duermes tú. Yo cuido."],
     "e7_quehora": ["DEE", "¿Qué hora es?"],
     "e7_quebueno": ["DEE", "Qué bueno."],
@@ -57,6 +72,11 @@
     "e9_quebueno": ["DEE", "Qué bueno."]
   },
   "opciones": {
+    "e2_no": ["No"],
+    "e4_robaron": ["¿Te robaron?"],
+    "e5_tuyo": ["No"],
+    "e6_cinta": ["Ver la cinta"],
+    "e6_nada": ["No se ve nada"],
     "e3_donde": ["Por ahí", "¿Por qué?", "No decir nada"],
     "e4_paraque": ["¿Para qué?"],
     "e5_cuatro": ["Las cuatro"],
@@ -72,9 +92,11 @@
   "fin_todo": "Estoy esperando a que den las cinco.",
   "noches": [["Primera noche", "Grado uno"], ["Segunda noche", "Tiene hombros"], ["Tercera noche", "Pijamas"], ["Cuarta noche", "Todavía son las cuatro"], ["Quinta noche", "El mejor lugar"], ["Sexta noche", "Cinco minutos más"], ["Séptima noche", "Uña"], ["Octava noche", "El cartón"], ["Última noche", ""]],
   "controles": {
-    "caminar": "Caminar", "apurar": "Apurar el paso", "agacharse": "Agacharse", "interactuar": "Usar", "arrastrar": "Arrastrar, cortar", "linterna": "Linterna",
+    "caminar": "Caminar", "apurar": "Apurar el paso", "agacharse": "Agacharse", "camara": "Cámara de video", "respirar": "Aguantar la respiración", "acercar": "Acercar con la cámara", "interactuar": "Usar", "arrastrar": "Arrastrar, cortar", "linterna": "Linterna",
     "reloj": "Mirar el reloj (mantener)"
   },
+  "sustos": ["callados", "con golpe"],
+  "calidades": ["baja", "media", "alta"],
   "imagenes": ["nítida", "de consola", "gruesa"],
   "hora": ["LA HORA", "Al oír el tono serán %s."]
 }

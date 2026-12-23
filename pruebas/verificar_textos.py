@@ -15,7 +15,7 @@ def cadenas(x):
         yield x
     elif isinstance(x, dict):
         for k, v in x.items():
-            if k not in ("ui", "controles", "imagenes", "noches"):      # menús
+            if k not in ("ui", "controles", "imagenes", "noches", "sustos", "calidades"):      # menús
                 yield from cadenas(v)
     elif isinstance(x, list):
         for v in x:

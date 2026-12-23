@@ -82,6 +82,12 @@ func soltar(vacio: String) -> void:
 		accesorios.erase(vacio)
 
 
+## Quien duerme se quita el gorro: tapado, solo se le ve el pelo.
+func sin_gorro(si := true) -> void:
+	for n in cabeza.find_children("gorr*", "MeshInstance3D", true, false):
+		n.visible = not si
+
+
 func cara(e: String) -> void:
 	expresion = e
 	for n in cabeza.find_children("*", "MeshInstance3D", true, false):
@@ -117,7 +123,7 @@ func pasear(puntos: Array[Vector3], cuadros := ["camina_a", "camina_b"], v := 0.
 
 
 func acostado() -> bool:
-	return pose in ["tabla", "media", "sentada", "mejor_lugar", "mejor_pijama", "codo", "volante", "al_volante"]
+	return pose in ["tabla", "media", "sentada", "mejor_lugar", "mejor_pijama", "codo", "volante", "al_volante", "arropada", "rodillas", "tapa"]
 
 
 func _process(dt: float) -> void:

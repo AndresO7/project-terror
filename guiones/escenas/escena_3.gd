@@ -117,10 +117,31 @@ func _acostarse() -> void:
 	dir.datos.postura = POSES[elegida]
 	await j.parpadear(1.0, 2.4)
 	ui.velo.color.a = 1.0
-	Sonido.callar_ambientes(2.0)
-	await esperar(2.2)
+	await _alguien_lo_acomoda()
 	_brazo.visible = false
 	_claridad.visible = false
+
+
+## A oscuras: alguien descalzo viene, se detiene, sube el plástico y lo acomoda. Se va.
+func _alguien_lo_acomoda() -> void:
+	var o := j.global_position + Vector3(0, 0.3, 0)
+	Sonido.escenario({"lluvia": 0.20, "lluvia_plastico": 0.42}, 2.5)
+	await esperar(2.6)
+	for i in 6:
+		Sonido.efecto("descalzo_%d" % (i % 4 + 1), 0.55, o + Vector3(0.6, 0, 4.4 - 0.72 * i), 0.04)
+		await esperar(0.72)
+	await esperar(1.7)
+	Sonido.efecto("plastico", 0.42, o + Vector3(0.5, 0, 0), 0.0)
+	await esperar(1.5)
+	Sonido.efecto("golpe_sordo", 0.14, null, 0.0)
+	await esperar(0.36)
+	Sonido.efecto("golpe_sordo", 0.10, null, 0.0)
+	await esperar(1.5)
+	for i in 3:
+		Sonido.efecto("descalzo_%d" % (i + 1), 0.40 - 0.1 * i, o + Vector3(0.6, 0, 1.2 + 0.9 * i), 0.04)
+		await esperar(0.75)
+	Sonido.callar_ambientes(1.4)
+	await esperar(1.5)
 
 
 var _claridad: OmniLight3D
@@ -326,6 +347,9 @@ func _desde_arriba() -> void:
 	sube.usado.connect(_subir.bind(t2))
 	if dir.args.has("subir"):
 		piloto_ruta = [suelo(cama.x + 1.6, cama.y + 0.3)]
+	var dicho := false
+	var pies_: Quien = null
+	var cerca := 0.0
 	while true:
 		var dt := await cuadro()
 		var alto := j.position.y > mundo.altura(j.position.x, j.position.z) + 0.8
@@ -342,12 +366,53 @@ func _desde_arriba() -> void:
 				if not visto:
 					visto = true
 					Sonido.escenario({"gotas": 0.25}, 2.5)
-		if arriba > 7.0:       # se queda el tiempo que quiera; para irse basta con bajar
+		if arriba > 1.8 and not dicho:
+			dicho = true
+			ui.nota(Textos.d.olor.talla, 3.0)
+		# dos pies descalzos llegan al borde y se detienen ahí, con las puntas hacia adentro
+		if arriba > 4.6 and pies_ == null and cerca == 0.0:
+			pies_ = quien_en(cama.x + 0.35, cama.y + 3.9)
+			pies_.callar()
+			pies_.oido = 0.0
+			pies_.andar = 0.85
+			pies_.rondar([suelo(cama.x + 0.05, cama.y + 1.02)] as Array[Vector3], {0: 99.0})
+			Sonido.escenario({}, 1.0)
+		if pies_:
+			if pies_.estado == Quien.TAPA:
+				pies_.estado = Quien.FIJO
+				pies_.poner_pose("parado")
+			if pies_.estado == Quien.FIJO:
+				pies_.mirar_hacia(suelo(cama.x, cama.y), dt)
+				cerca += dt
+			var subio := Vector2(pies_.position.x - j.position.x, pies_.position.z - j.position.z).length() < 6.0 and j.pitch > -0.36
+			if cerca > 3.2 or subio or not alto:
+				pies_ = await _se_apaga(pies_)
+				cerca = 99.0
+		if cerca > 50.0:       # se queda el tiempo que quiera; para irse basta con bajar
 			if not alto or dir.piloto:
 				break
 	piloto_mira = null
 	await esperar(0.8)
 	await ui.fundir(1.0, 2.0)
+
+
+## Justo cuando se le iba a ver la cara falla la linterna. Al volver no hay nadie.
+func _se_apaga(q: Quien) -> Quien:
+	Sonido.efecto("clic", 0.35, null, 0.0)
+	j.encender(false, false)
+	j.puede_linterna = false
+	await esperar(0.12)
+	j.encender(true, false)
+	await esperar(0.10)
+	j.encender(false, false)
+	susto("golpe_sordo", 0.7)
+	q.queue_free()
+	await esperar(1.5)
+	Sonido.efecto("linterna", 0.4, null, 0.0)
+	j.encender(true, false)
+	j.puede_linterna = true
+	Sonido.escenario({"gotas": 0.25}, 3.0)
+	return null
 
 
 func _subir(t2: Vector2) -> void:
@@ -389,6 +454,9 @@ func plano(_n: int) -> void:
 	if not dir.args.has("enteros"):
 		cont.cortar_todo()
 	_noche_tronco()
+	if dir.args.has("pies"):
+		var q := quien_en(cama.x + 0.05, cama.y + 1.02)
+		q.mirar_hacia(suelo(cama.x, cama.y), 10.0)
 	var t2: Vector2 = mundo.TRONCO
 	j.colocar(t2.x + 0.15, t2.y, suelo(cama.x, cama.y))
 	j.position.y = mundo.pisar(t2.x + 0.15, t2.y, 2.0)

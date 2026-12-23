@@ -9,6 +9,7 @@ var brillo := 1.0
 var completa := true
 var reflejos := true
 var invertir := false            ## el ratón, de arriba abajo
+var sustos := 1                  ## 1 con golpe de sonido, 0 sin
 var imagen := 1                  ## 0 nítida, 1 consola, 2 gruesa
 const RUTA := "user://opciones.cfg"
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 		reflejos = c.get_value("o", "reflejos", true)
 		invertir = c.get_value("o", "invertir", false)
 		imagen = c.get_value("o", "imagen", 1)
+		sustos = c.get_value("o", "sustos", 1)
 	aplicar(false)
 
 
@@ -32,6 +34,6 @@ func aplicar(guardar := true) -> void:
 	cambio.emit()
 	if guardar:
 		var c := ConfigFile.new()
-		for k in ["sensibilidad", "volumen", "subtitulos", "brillo", "completa", "reflejos", "invertir", "imagen"]:
+		for k in ["sensibilidad", "volumen", "subtitulos", "brillo", "completa", "reflejos", "invertir", "imagen", "sustos"]:
 			c.set_value("o", k, get(k))
 		c.save(RUTA)

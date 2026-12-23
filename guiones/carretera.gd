@@ -13,6 +13,7 @@ var _panel: Array[ShaderMaterial] = []
 var _luz_panel: OmniLight3D
 var _faros: Array[OmniLight3D] = []
 var _postes: Array[Node3D] = []
+var farola: SpotLight3D              ## la única que funciona
 var _de_noche: Array[Light3D] = []
 var telefono: Node3D             ## el de la hora: se usa en las escenas 4, 10 y 11
 var _segundero: Node3D
@@ -55,7 +56,7 @@ func armar(m: Mundo) -> void:
 		var q := _al_lado(p[0], 4.3)
 		_postes.append(_poner("poste_luz", q.x, q.z, PI + q.y + p[1], 0.3))
 	# solo funciona una de las lámparas
-	var farola := SpotLight3D.new()
+	farola = SpotLight3D.new()
 	farola.light_color = Color(1.0, 0.60, 0.26)
 	farola.light_energy = 26.0
 	farola.spot_range = 12.0
@@ -191,6 +192,17 @@ func _cables() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## El pie de la lámpara que funciona, y cómo se apaga y se prende.
+func bajo_la_farola() -> Vector3:
+	return _postes[1].find_child("lampara", true, false).global_position
+
+
+func farola_prendida(si: bool) -> void:
+	farola.light_energy = 26.0 if si else 0.0
+	for mt in _mios(_postes[1], "foco_calle"):
+		mt.set_shader_parameter("emision_fuerza", 4.0 if si else 0.0)
 
 
 ## De día las lámparas están apagadas.

@@ -12,6 +12,7 @@ var navaja: Node3D
 var cesta: Node3D
 var dee: Actor
 var hechos := 0
+var hecha: Interactivo      ## la cama que alguien tendió
 var pinas_fila := 0
 var ocupado := false
 var salir := false
@@ -58,6 +59,10 @@ func preparar() -> void:
 	cd.reparent(dee)
 	for i in 5:
 		echar(cd, "matsutake_b")
+	var h: Vector2 = mundo.HECHA
+	tender_cama(h.x, h.y, deg_to_rad(38))
+	hecha = Interactivo.crear(self, suelo(h.x, h.y, 0.15), Textos.ui("tocar"), 1.9, 34.0)
+	hecha.usado.connect(_tocar_cama)
 
 
 func _exit_tree() -> void:
@@ -118,6 +123,31 @@ func jugar() -> void:
 	Sonido.callar_ambientes(1.0)
 
 
+## Está tibia. Y en otra parte del bosque alguien tararea lo mismo que Dee silba.
+func _tocar_cama() -> void:
+	hecha.activo = false
+	ocupado = true
+	j.congelar()
+	Sonido.efecto("rodillas", 0.35)
+	j.bajar_ojos(0.72, 0.8)
+	await j.mirar_a(hecha.global_position, 0.8)
+	Sonido.efecto("tela", 0.4)
+	await esperar(0.7)
+	await ui.nota(Textos.d.olor.cama, 2.2)
+	# desde atrás, lejos
+	var atras := Vector3(sin(j.yaw), 0, cos(j.yaw))
+	var lugar := hueco_a_la_vista(atras, 15.0)
+	Sonido.efecto("tarareo_grave", 1.0, lugar + Vector3(0, 1.6, 0), 0.0)
+	j.bajar_ojos(Jugador.OJOS, 1.2)
+	await esperar(1.0)
+	j.congelar(false)
+	ocupado = false
+	if dir.piloto:
+		piloto_mira = lugar + Vector3(0, 1.3, 0)
+		get_tree().create_timer(4.0, false).timeout.connect(func(): piloto_mira = null)
+	asomar(lugar.x, lugar.z)
+
+
 func _tics() -> void:
 	for i in 3:
 		await esperar(1.0)
@@ -132,7 +162,7 @@ func _guiar_piloto(it: Interactivo) -> void:
 		if is_instance_valid(puntos[i]) and puntos[i].activo and puntos[i].usos == 0:
 			piloto_meta = puntos[i]
 			return
-	piloto_meta = it
+	piloto_meta = hecha if hecha.activo and hechos >= 3 else it
 
 
 ## Rejilla del suelo frente a la cámara: derecha y hacia adelante según la mirada.
@@ -381,7 +411,18 @@ func _hasta(raiz: Node3D, n: Node3D) -> Transform3D:
 
 
 func plano(n: int) -> void:
-	if n == 1:
+	if dir.args.has("cama"):       # la cama tendida, y quien mira desde los troncos
+		var h: Vector2 = mundo.HECHA
+		cesta.visible = false
+		if dir.args.cama == "lejos":
+			j.colocar(-4.7, 5.2, suelo(h.x, h.y, 0.1))
+			var l := hueco_a_la_vista(Vector3(sin(j.yaw), 0, cos(j.yaw)), 15.0)
+			var q := quien_en(l.x, l.z)
+			j.encarar(l + Vector3(0, 1.2, 0))
+			q.mirar_hacia(j.position, 10.0)
+		else:
+			j.colocar(-4.7, 5.2, suelo(h.x, h.y, 0.1))
+	elif n == 1:
 		mundo.luz("tarde")
 		j.colocar(0.0, 0.66, bultos[0].global_position + Vector3(0.0, 0.05, -0.10), 0.50)
 		_poner_manos(bultos[0], Vector2(0.17, 0.06))

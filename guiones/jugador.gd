@@ -1,11 +1,13 @@
 class_name Jugador
 extends Node3D
-## Primera persona: caminar, apurar el paso, agacharse y tres acciones (E, F, Q). Sin saltar.
+## Primera persona: caminar, apurar el paso, agacharse, usar, linterna, reloj y la cámara de video. Sin saltar.
+## Hace ruido al moverse y al respirar, y hay quien oye.
 
 signal mirando_reloj(si: bool)
 
 const OJOS := 1.60
 const OJOS_AGACHADO := 0.92
+const INFRA := 0.42
 
 var mundo: Mundo
 var ui: Interfaz
@@ -44,6 +46,29 @@ var _vel := Vector2.ZERO
 var _giro_pend := Vector2.ZERO
 var _atraso := Vector2.ZERO      ## la linterna va en la mano: llega un poco después que los ojos
 var fov := 66.0                  ## se cierra un poco cuando hay algo que mirar
+# la cámara de video
+signal grabando(si: bool)
+var tiene_camara := false
+var puede_camara := true
+var camara_arriba := false
+var nocturna := false
+var pila := 1.0
+var pilas := 2                   ## las de repuesto
+var acerca := 0.0                ## 0 a 1
+var falla := 0.0                 ## la cinta se arruga: las escenas la suben de golpe y baja sola
+var infra: OmniLight3D
+var _cam_t := 0.0
+var _noc_t := 0.0
+var _noc_puesto := -1.0
+# el ruido que se hace, y el aire
+var ruido := 0.0                 ## 0 nada, 1 a la carrera. Quien arropa oye esto
+var aire := 1.0
+var aguanta := false
+var tieso := false               ## acostado haciéndose el dormido: mover la cabeza también suena
+var puede_aguantar := true
+var _golpe := 0.0                ## un ruido suelto (una rama, un respiro) que se va apagando
+var _lat := 0.0
+var sacudida := 0.0
 
 
 func _ready() -> void:
@@ -72,6 +97,14 @@ func _ready() -> void:
 	rebote.omni_range = 1.6
 	rebote.position = Vector3(0.05, -0.16, 0.02)
 	cam.add_child(rebote)
+	infra = OmniLight3D.new()           # lo que alumbra el visor. Redonda: un foco justo en la cámara el motor lo corta por la mitad
+	infra.light_color = Color(0.9, 1.0, 0.9)
+	infra.light_energy = INFRA
+	infra.omni_range = 22.0
+	infra.omni_attenuation = 1.15
+	infra.shadow_enabled = false
+	infra.visible = false
+	cam.add_child(infra)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(2, 2)
@@ -214,8 +247,15 @@ func _input(e: InputEvent) -> void:
 		arrastrando = true
 	elif e.is_action_released("arrastrar"):
 		arrastrando = false
+	elif e.is_action_pressed("camara") and tiene_camara and puede_camara:
+		subir_camara(not camara_arriba)
+	elif e.is_action_pressed("linterna") and camara_arriba and _cam_t > 0.3:
+		ver_de_noche(not nocturna)
 	elif e.is_action_pressed("linterna") and puede_linterna:
 		encender(not linterna.visible)
+	elif camara_arriba and (e.is_action_pressed("acercar") or e.is_action_pressed("alejar")):
+		acerca = clampf(acerca + (0.2 if e.is_action_pressed("acercar") else -0.2), 0.0, 1.0)
+		Sonido.efecto("zoom", 0.16, null, 0.03)
 	elif e.is_action_pressed("reloj") and puede_reloj:
 		levantar_reloj(true)
 	elif e.is_action_released("reloj") and puede_reloj:
@@ -232,6 +272,94 @@ func _unhandled_input(e: InputEvent) -> void:
 			objetivo = null
 			o.usar()
 			get_viewport().set_input_as_handled()
+
+
+# ------------------------------------------------------------ la cámara
+func subir_camara(si: bool, sonar := true) -> void:
+	if si == camara_arriba:
+		return
+	camara_arriba = si
+	if si and reloj_arriba:
+		levantar_reloj(false)
+	if sonar:
+		Sonido.efecto("camara_sube" if si else "camara_baja", 0.4, null, 0.0)
+	if not si:
+		acerca = 0.0
+	Sonido.ambiente("cinta_video", 0.16 if si else 0.0, 0.3)
+	Sonido.ambiente("visor", 0.10 if si and nocturna else 0.0, 0.25)
+	grabando.emit(si)
+
+
+func ver_de_noche(si: bool) -> void:
+	nocturna = si
+	Sonido.efecto("visor_prende" if si else "clic", 0.35, null, 0.0)
+	Sonido.ambiente("visor", 0.10 if si and camara_arriba else 0.0, 0.25)
+
+
+func dar_camara(si := true) -> void:
+	tiene_camara = si
+	if not si:
+		subir_camara(false, false)
+		_cam_t = 0.0
+		_noc_t = 0.0
+		_poner_video()
+
+
+func _poner_video() -> void:
+	filtro.set_shader_parameter("video", _cam_t)
+	filtro.set_shader_parameter("nocturna", _noc_t)
+	if _noc_t != _noc_puesto:
+		_noc_puesto = _noc_t
+		RenderingServer.global_shader_parameter_set("visor", _noc_t)
+	filtro.set_shader_parameter("pila", pila)
+	filtro.set_shader_parameter("falla", falla)
+	infra.visible = _noc_t > 0.01
+	infra.light_energy = INFRA * _noc_t * lerpf(0.25, 1.0, smoothstep(0.0, 0.12, pila))
+	Contorno.de_noche(_noc_t)
+
+
+func _camara(dt: float) -> void:
+	_cam_t = move_toward(_cam_t, 1.0 if camara_arriba else 0.0, dt / 0.22)
+	_noc_t = 1.0 if camara_arriba and nocturna and _cam_t > 0.6 else 0.0
+	falla = maxf(0.0, falla - dt * 1.4)
+	if _noc_t > 0.0:
+		pila = maxf(0.0, pila - dt / 210.0)
+		if pila <= 0.0 and pilas > 0:
+			pilas -= 1
+			pila = 1.0
+			falla = 0.8
+			Sonido.efecto("visor_prende", 0.35, null, 0.0)
+	_poner_video()
+	if ui:
+		ui.video(_cam_t, nocturna, pila, pilas, acerca)
+
+
+# ------------------------------------------------------------ el ruido y el aire
+## Un ruido suelto, de 0 a 1: pisar una rama, soltar el aire.
+func sonar(fuerza: float) -> void:
+	_golpe = maxf(_golpe, fuerza)
+
+
+func _respirar(dt: float, giro: float) -> void:
+	var quiere := puede_aguantar and Input.is_action_pressed("respirar") and aire > 0.0
+	if quiere and not aguanta and aire > 0.15:
+		aguanta = true
+		Sonido.efecto("toma_aire", 0.32, null, 0.03)
+	elif aguanta and not quiere:
+		aguanta = false
+		var ahogo := 1.0 - aire
+		Sonido.efecto("suelta_aire", 0.22 + 0.45 * ahogo, null, 0.03)
+		sonar(0.12 + 0.75 * ahogo * ahogo)
+	aire = clampf(aire - dt / 13.0 if aguanta else aire + dt / 6.0, 0.0, 1.0)
+	Sonido.ahogo = 0.55 if aguanta else 0.0
+	Sonido.ambiente("latido", clampf((1.0 - aire) * 0.75, 0.0, 0.6) if aguanta or aire < 0.8 else 0.0, 0.5)
+	_golpe = maxf(0.0, _golpe - dt * 0.9)
+	var pasos := clampf(_vel.length() / maxf(velocidad, 0.1), 0.0, 1.6)
+	var r := pasos * (0.16 if agachado else 0.46) + 0.34 * apuro * minf(pasos, 1.0)
+	if tieso:
+		r = clampf(giro * 9.0, 0.0, 0.8)
+	r += 0.0 if aguanta else 0.10
+	ruido = lerpf(ruido, maxf(r, _golpe), 1.0 - exp(-dt * 8.0))
 
 
 func levantar_reloj(si: bool) -> void:
@@ -299,7 +427,11 @@ func _process(dt: float) -> void:
 	if _paso_t > 0.68 + 0.22 * apuro:
 		_paso_t = 0.0
 		Sonido.efecto("%s_%d" % [mundo.suelo_de(position.x, position.z, position.y), randi_range(1, 3)], (0.30 + 0.10 * apuro) * lerpf(1.0, 0.35, pesadez))
-	cam.fov = lerpf(cam.fov, fov + 3.0 * apuro, 1.0 - exp(-dt * 1.6))
+	_camara(dt)
+	_respirar(dt, g.length() / maxf(dt, 0.0001) * 0.016)
+	var cerrar := lerpf(1.0, lerpf(0.86, 0.30, acerca), _cam_t)
+	cam.fov = lerpf(cam.fov, (fov + 3.0 * apuro) * cerrar, 1.0 - exp(-dt * (7.0 if _cam_t > 0.0 else 1.6)))
+	sacudida = maxf(0.0, sacudida - dt * 1.8)
 	ojos = lerpf(ojos, altura_ojos, 1.0 - exp(-dt * 9.0))
 	_aplicar()
 	# reloj
@@ -318,7 +450,10 @@ func _process(dt: float) -> void:
 func _aplicar() -> void:
 	var b := minf(_vel.length() / velocidad, 1.4)
 	cam.position = Vector3(0.012 * sin(_vaiven * 4.6) * b, ojos + 0.016 * sin(_vaiven * 9.2) * b, 0)
-	cam.rotation = Vector3(pitch, yaw, 0)
+	var ti := Time.get_ticks_msec() * 0.001
+	var mano := 0.0035 * _cam_t + 0.030 * sacudida * sacudida      # el pulso
+	cam.rotation = Vector3(pitch + mano * (sin(ti * 2.3) + 0.6 * sin(ti * 5.1 + 1.0) + sacudida * sin(ti * 41.0)),
+		yaw + mano * (sin(ti * 1.7 + 2.0) + 0.5 * sin(ti * 4.3) + sacudida * sin(ti * 37.0 + 1.0)), 0.6 * mano * sin(ti * 1.3))
 
 
 func _buscar_objetivo() -> void:

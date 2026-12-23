@@ -2,6 +2,13 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 uniform float fuerza = 1.0;
+global uniform float visor;       // lo que va después del filtro también tiene que verse verde
+
+vec3 en_visor(vec3 c, float gana) {
+	float n = 1.0 - exp(-dot(c, vec3(0.42, 0.44, 0.14)) * gana);
+	return mix(c, vec3(0.62, 1.0, 0.64) * n * 0.55 + vec3(0.01, 0.03, 0.015), visor);
+}
+
 
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -27,6 +34,6 @@ void fragment() {
 	float centro = smoothstep(0.22, 0.30, d);
 	vec3 c = mix(vec3(0.86, 0.26, 0.05), vec3(0.95, 0.62, 0.20), centro);
 	c = mix(c, vec3(0.93, 0.76, 0.42), smoothstep(0.45, 0.55, d));
-	ALBEDO = c * 0.80;
+	ALBEDO = en_visor(c * 0.80, 4.0);
 	ALPHA = cuerpo * 0.92;
 }

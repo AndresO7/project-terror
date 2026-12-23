@@ -4,6 +4,7 @@ extends Mundo
 const TRONCO := Vector2(9.5, -7.0)      ## centro del tronco caído
 const CAMA := Vector2(9.2, -5.35)       ## el musgo donde duerme el jugador (al sur del tronco)
 const SALIDA := Vector2(-9.0, 9.0)      ## el sendero a la carretera
+const HECHA := Vector2(-3.6, 6.9)       ## donde alguien dejó una cama tendida, a un lado del sendero
 var farol: Node3D
 var luz_farol: OmniLight3D
 var carpa: Node3D
@@ -14,7 +15,7 @@ func armar() -> void:
 	limites = Rect2(-13, -20, 31, 32)
 	caminos = [[PackedVector2Array([Vector2(-2, 3.0), Vector2(-6, 6.5), SALIDA, Vector2(-16, 15), Vector2(-30, 24)]), 0.75]]
 	musgos = [{"c": CAMA, "r": 2.0, "f": 1.0}, {"c": Vector2(-5, -9), "r": 2.4, "f": 0.75}, {"c": Vector2(4, 5), "r": 2.0, "f": 0.7}, {"c": Vector2(3, -14), "r": 2.6, "f": 0.8}]
-	planos = [{"c": CAMA, "r": 1.7, "y": 0.0}, {"c": Vector2(0, 0), "r": 1.2, "y": 0.02}]
+	planos = [{"c": CAMA, "r": 1.7, "y": 0.0}, {"c": HECHA, "r": 1.4, "y": 0.02}, {"c": Vector2(0, 0), "r": 1.2, "y": 0.02}]
 	terreno(84, 0.5, Vector2(2, -4))
 	var t := Materiales.modelo("tronco_caido")
 	poner(t, TRONCO.x, TRONCO.y, 0.10, 1.0, 0.0)
@@ -27,11 +28,11 @@ func armar() -> void:
 	plataformas.append({"tipo": "disco", "c": Vector2(TRONCO.x + 2.05, TRONCO.y + 0.62), "r": 0.50, "y": s.position.y + 0.50})
 	var libre := func(x: float, z: float, r: float) -> bool:
 		var p := Vector2(x, z)
-		if p.distance_to(CAMA) < 3.0 + r or p.distance_to(Vector2.ZERO) < 2.2 + r:
+		if p.distance_to(CAMA) < 3.0 + r or p.distance_to(Vector2.ZERO) < 2.2 + r or p.distance_to(HECHA) < 3.0 + r:
 			return false
 		if absf(x - TRONCO.x) < 4.4 and absf(z - TRONCO.y) < 1.5 + r:
 			return false
-		if _dist_linea(caminos[0][0], p) < 1.1 + r:
+		if _dist_linea(caminos[0][0], p) < 2.3 + r:
 			return false
 		if Geometry2D.get_closest_point_to_segment(p, Vector2(7.6, -4.0), Vector2(0.5, 1.4)).distance_to(p) < 1.7 + r:      # lo que se ve al amanecer
 			return false
@@ -42,7 +43,7 @@ func armar() -> void:
 	bosque(118, Rect2(-34, -40, 74, 72), 2.7, libre, 24.0, Vector2(2, -4))
 	var bajo := func(x: float, z: float, r: float) -> bool:
 		var p := Vector2(x, z)
-		if p.distance_to(CAMA) < 1.55 or _dist_linea(caminos[0][0], p) < 0.6:
+		if p.distance_to(CAMA) < 1.55 or p.distance_to(HECHA) < 1.0 or _dist_linea(caminos[0][0], p) < 0.6:
 			return false
 		if absf(x - TRONCO.x) < 3.6 and absf(z - TRONCO.y) < 0.62:
 			return false

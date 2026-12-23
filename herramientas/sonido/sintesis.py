@@ -1,5 +1,5 @@
 """Todos los sonidos de la demo, sintetizados. Nada grabado, nada externo.
-Uso: /opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres...]   (sin nombres: todos)
+Uso: /opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres...]   (sin nombres: todos; «miedo»: los de miedo.py)
 Escribe sonidos/<nombre>.ogg y una tabla con duración, pico y volumen medio."""
 import os, subprocess, sys, zlib
 import numpy as np
@@ -874,28 +874,32 @@ def guardar(nombre):
     fn, pico, lazo = TODOS[nombre]
     r = np.random.default_rng(zlib.crc32(nombre.encode()))
     x = np.nan_to_num(fn(r))
+    canales = 1 if x.ndim == 1 else x.shape[1]
     if lazo:                                  # el final se funde con el principio
         k = S(lazo)
         u = np.linspace(0, np.pi / 2, k)
+        u = u if canales == 1 else u[:, None]
         cab, cola = x[:k] * np.sin(u), x[-k:] * np.cos(u)
         x = np.concatenate([cab + cola, x[k:-k]])
     elif nombre != "radio":
         k = min(S(0.006), len(x) // 4)
-        x[-k:] *= np.linspace(1, 0, k)
-    x = x - x.mean()
+        x[-k:] *= np.linspace(1, 0, k) if canales == 1 else np.linspace(1, 0, k)[:, None]
+    x = x - x.mean(0)
     x *= pico / np.abs(x).max()
     os.makedirs(SALIDA, exist_ok=True)
-    p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(FS), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
+    p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(FS), "-ac", str(canales), "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
                         os.path.join(SALIDA, nombre + ".ogg")], input=x.astype(np.float32).tobytes(), capture_output=True)
     if p.returncode:
         sys.exit(p.stderr.decode())
     rms = 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
-    corte = abs(x[0] - x[-1]) / (np.abs(np.diff(x)).max() + 1e-9) if lazo or nombre == "radio" else 0
+    corte = np.abs(x[0] - x[-1]).max() / (np.abs(np.diff(x, axis=0)).max() + 1e-9) if lazo or nombre == "radio" else 0
     print(f"[sonido] {nombre:16s} {len(x) / FS:6.2f} s  pico {np.abs(x).max():.2f}  medio {rms:6.1f} dB" + (f"  salto del lazo {corte:.2f}" if corte else ""))
 
 
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
-    que = sys.argv[1:] or sorted(TODOS)
+    sys.path.insert(0, AQUI)
+    import sintesis, miedo                    # miedo.py agrega los suyos y rehace algunos ambientes
+    que = sorted(miedo.MIEDO) if sys.argv[1:] == ["miedo"] else sys.argv[1:] or sorted(sintesis.TODOS)
     with ProcessPoolExecutor(4) as ex:
-        list(ex.map(guardar, que))
+        list(ex.map(sintesis.guardar, que))

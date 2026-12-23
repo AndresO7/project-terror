@@ -8,12 +8,15 @@ Juego de terror en primera persona (Godot 4.8 + Blender por script). La demo (es
 3. Antes de tocar una escena, lee su parte en `docs/02-guion-demo.md` (1 a 8) o `docs/07-guion-segunda-parte.md` (9 a 13). El relato completo (`docs/01-relato.md`) da el tono.
 
 ## Quién manda si dos documentos se contradicen
-Guion → diseño técnico → arte → plan. Si el guion pide algo que no se puede hacer, propón el cambio en `ESTADO.md` y sigue con lo demás.
+Miedo (`docs/08-miedo.md`) → guion → diseño técnico → arte → plan. Si el guion pide algo que no se puede hacer, propón el cambio en `ESTADO.md` y sigue con lo demás.
 
 ## Lo que no se negocia
+- **El rumbo del miedo es *Fears to Fathom* y *Outlast 2*** (pedido de quien dirige, diciembre de 2026). Está en `docs/08-miedo.md` y manda sobre lo anterior: sí hay sustos, alguien que se acerca, esconderse y una bajada corriendo. **La historia sigue siendo de Lovecraft y Junji Ito**: escala, tiempo, posturas que se contagian, cuerpos que cambian con calma.
 - **Los hongos brotan al levantarse.** La única vez que eso parece fallar es la escena 7. Un error que los haga brotar antes arruina el juego.
-- **Nunca se explica la causa.** Sin notas, diarios, grabaciones ni un personaje que aclare.
-- **Sin** sustos de volumen, persecuciones, enemigos, combate, sangre, cultos, tentáculos, figuras en el bosque ni «todo era un sueño».
+- **Nunca se explica la causa.** Sin notas, diarios ni un personaje que aclare. La cinta de la cámara muestra; no explica.
+- **Quien arropa** no tiene nombre en pantalla, no ve, oye, y no hace daño: acuesta y tapa. Nunca más de tres segundos a plena luz.
+- **Sin** combate, sangre, armas, cultos, tentáculos ni «todo era un sueño».
+- **La gente dormida va tapada.** Nada de cuerpos enteros en fila a la luz: da risa.
 - **El humor va en serio:** los personajes nunca saben que son graciosos.
 - **El único blanco puro en pantalla son los hongos.**
 - **Se ve como un juego de PlayStation 2** (no de la 1): pocos polígonos, texturas de 64 a 256 px con el detalle pintado, 480 líneas. Detalles en `docs/04-arte-y-sonido.md`.

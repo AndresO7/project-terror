@@ -334,10 +334,6 @@ def _paso(r):
     return x
 
 
-for _i in (1, 2, 3):
-    TODOS["paso_%d" % _i] = (lambda r: _paso(r), 0.5, 0.0)
-
-
 @sonido(0.5)
 def rodillas(r):
     x = np.zeros(S(0.8))
@@ -759,21 +755,6 @@ def colgar(r):
     return x
 
 
-@sonido(0.45)
-def voz_hora(r):
-    """Una voz grabada por teléfono: se le entiende la música, no las palabras."""
-    x = np.zeros(S(3.4))
-    vocal = [(700, 1200, 2500), (480, 1900, 2600), (330, 2200, 2900), (500, 950, 2500), (360, 800, 2400)]
-    tt = 0.05
-    for k, (v, u, f) in enumerate(zip([0, 2, 3, 3, 1, 0, 3, 0, 4, 0, 1, 3, 4, 3], [.13, .11, .16, .12, .17, .14, .12, .15, .14, .24, .13, .13, .15, .30], [205, 210, 215, 212, 208, 206, 214, 210, 220, 236, 214, 206, 200, 182])):
-        s = formantes(glotis(np.linspace(f, f * 0.96, S(u)), u, r, 0.10), vocal[v]) * campana(u, 0.45)
-        poner(x, s / np.abs(s).max(), tt, 0.8)
-        if k % 3 == 1:
-            poner(x, grano(0.05, 1800, 5000, r, 0.02), tt - 0.03, 0.25)
-        tt += u + (0.12 if k in (3, 7) else 0.035)
-    return _telefono(x + 0.02 * blanco(3.4, r)[:len(x)])
-
-
 @sonido(0.4)
 def tono(r):
     t = T(0.85)
@@ -837,36 +818,6 @@ def notas_lentas(r):
         s = sum(np.sin(2 * np.pi * f * h * T(u) * (1 + 0.0007 * (h % 3)) + h) / h ** 1.9 for h in range(1, 7))
         poner(x, s * campana(u, 1.3) + 0.10 * banda(rosa(u, r), f * 0.9, f * 2.2) * campana(u, 1.6), i * 7.0)
     return sala(bajo(x, 420), r, 3.0, 0.6, 700)[:S(d)]
-
-
-def _paso_en(r, que):
-    x = np.zeros(S(0.40))
-    if que == "asfalto":
-        poner(x, bajo(blanco(0.07, r), 320) * env(0.07, 0.002, 0.012), 0, 2.6)
-        poner(x, grano(0.05, 1200, 6500, r, 0.010), 0.004, 0.8)
-        poner(x, banda(rosa(0.12, r, 0.3), 1800, 7000) * campana(0.12), 0.05, 0.10)
-    elif que == "musgo":
-        poner(x, bajo(blanco(0.16, r), 110) * env(0.16, 0.015, 0.045), 0, 3.4)
-        poner(x, banda(rosa(0.22, r), 250, 1500) * campana(0.22, 1.5), 0.02, 0.10)
-    elif que == "ceniza":
-        poner(x, bajo(blanco(0.10, r), 170) * env(0.10, 0.006, 0.025), 0, 2.2)
-        poner(x, banda(rosa(0.26, r, 0.4), 1500, 9000) * env(0.26, 0.02, 0.06), 0, 0.34)
-        for t in r.uniform(0, 0.18, 7):
-            poner(x, grano(0.012, 1500, 7000, r), t, r.uniform(0.3, 0.9))
-    elif que == "roca":
-        poner(x, bajo(blanco(0.05, r), 500) * env(0.05, 0.001, 0.008), 0, 2.4)
-        for t in r.uniform(0.0, 0.22, 12):
-            poner(x, grano(r.uniform(0.004, 0.02), 1300, 8000, r), t, r.uniform(0.2, 1.0) * np.exp(-t / 0.10))
-    else:                            # tablas del porche
-        poner(x, bajo(blanco(0.12, r), 220) * env(0.12, 0.002, 0.030), 0, 3.0)
-        poner(x, np.sin(fase(150 - 200 * T(0.14))) * env(0.14, 0.002, 0.035), 0, 0.6)
-        poner(x, grano(0.04, 700, 3500, r, 0.008), 0, 0.6)
-    return x
-
-
-for _q in ("asfalto", "musgo", "ceniza", "roca", "tablas"):
-    for _i in (1, 2, 3):
-        TODOS["paso_%s_%d" % (_q, _i)] = ((lambda q: lambda r: _paso_en(r, q))(_q), 0.5, 0.0)
 
 
 # ------------------------------------------------------------

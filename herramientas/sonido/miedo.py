@@ -279,6 +279,126 @@ def buho(r):
     return sala(x, r, 2.4, 0.9, 1400)
 
 
+# ------------------------------------------------------------ los pasos de quien juega: lo que más se oye en todo el juego
+def _apoyo(r, que, g):
+    """Un contacto del zapato con el suelo: el peso abajo y lo que se quiebra arriba."""
+    x = np.zeros(S(0.42))
+    peso = {"hojas": (120, 0.030, 2.6), "asfalto": (260, 0.011, 2.4), "musgo": (95, 0.050, 3.2), "ceniza": (150, 0.028, 2.0), "roca": (420, 0.008, 2.3), "tablas": (190, 0.034, 2.9)}[que]
+    poner(x, bajo(blanco(0.16, r), peso[0]) * env(0.16, 0.004 if que in ("asfalto", "roca", "tablas") else 0.010, peso[1]), 0, peso[2] * g)
+    if que == "hojas":
+        n = int(r.integers(18, 34))
+        for t in np.sort(r.exponential(0.050, n)):
+            if t < 0.32:
+                poner(x, grano(r.uniform(0.002, 0.013), r.uniform(700, 1600), r.uniform(3200, 8500), r), t, r.uniform(0.15, 0.9) * np.exp(-t / 0.11) * g)
+        poner(x, banda(rosa(0.24, r, 0.3), 900, 5200) * env(0.24, 0.02, 0.055), 0.0, 0.20 * g)       # la hoja que se aplasta
+        if r.random() < 0.4:
+            poner(x, grano(0.012, 500, 3800, r, 0.003), r.uniform(0.01, 0.08), 1.1 * g)              # una ramita
+    elif que == "asfalto":
+        poner(x, grano(0.05, 1100, 6500, r, 0.009), 0.003, 0.75 * g)
+        poner(x, banda(rosa(0.12, r, 0.3), 1800, 7000) * campana(0.12), 0.04, 0.10 * g)
+        for t in r.uniform(0.0, 0.10, 4):
+            poner(x, grano(0.006, 2000, 8000, r), t, 0.3 * g)
+        poner(x, banda(rosa(0.10, r), 500, 2600) * campana(0.10, 2), 0.02, 0.16 * g)                # está mojado
+    elif que == "musgo":
+        poner(x, banda(rosa(0.26, r), 220, 1300) * campana(0.26, 1.6), 0.01, 0.16 * g)
+        for t in r.uniform(0.04, 0.24, 5):                                                        # el agua que suelta
+            f = r.uniform(380, 900)
+            poner(x, np.sin(fase(np.linspace(f, f * 1.5, S(0.018)))) * campana(0.018), t, r.uniform(0.05, 0.16) * g)
+    elif que == "ceniza":
+        poner(x, banda(rosa(0.26, r, 0.4), 1300, 7500) * env(0.26, 0.018, 0.06), 0, 0.32 * g)
+        for t in r.uniform(0, 0.18, 7):
+            poner(x, grano(0.012, 1200, 6500, r), t, r.uniform(0.3, 0.9) * g)
+    elif que == "roca":
+        for t in r.uniform(0.0, 0.20, 11):
+            poner(x, grano(r.uniform(0.004, 0.02), 1100, 7500, r), t, r.uniform(0.2, 1.0) * np.exp(-t / 0.09) * g)
+    else:
+        f = r.uniform(128, 158)
+        poner(x, np.sin(fase(f - 180 * T(0.14))) * env(0.14, 0.002, 0.040), 0, 0.65 * g)
+        poner(x, grano(0.04, 700, 3500, r, 0.008), 0, 0.55 * g)
+        if r.random() < 0.35:                                                                     # la tabla que se queja
+            u = 0.26
+            q = np.sign(np.sin(fase(np.linspace(210, 290, S(u))))) * aspero(u, r, 38, 0.9)
+            poner(x, banda(q, 300, 2200) * campana(u, 1.4), 0.10, 0.10 * g)
+    return x
+
+
+def _pisada(que):
+    def f(r):
+        x = np.zeros(S(0.58))
+        poner(x, _apoyo(r, que, 1.0), 0.0)                                      # el talón
+        poner(x, _apoyo(r, que, r.uniform(0.42, 0.66)), r.uniform(0.085, 0.125))    # la punta
+        poner(x, banda(rosa(0.20, r, 0.4), 900, 4200) * campana(0.20, 1.5), 0.10, 0.045)      # el pantalón
+        k = np.percentile(np.abs(x), 99.2)
+        return np.tanh(x / max(k, 1e-6) * 0.9)                                  # parejos entre sí: ninguno salta
+    return f
+
+
+for _q, _n in (("hojas", "paso"), ("asfalto", "paso_asfalto"), ("musgo", "paso_musgo"), ("ceniza", "paso_ceniza"), ("roca", "paso_roca"), ("tablas", "paso_tablas")):
+    for _i in range(1, 6):
+        TODOS["%s_%d" % (_n, _i)] = (_pisada(_q), 0.5, 0.0)
+
+
+@sonido(0.55, 0.25)
+def jadeo(r):
+    """Quien juega, sin aire después de correr. Solo aire, sin voz: puede ser cualquiera."""
+    x = np.zeros(S(9.6))
+    t0 = 0.05
+    while t0 < 9.0:
+        e, s = r.uniform(0.34, 0.44), r.uniform(0.42, 0.55)
+        a = formantes(rosa(e, r, 0.2), (760, 1550, 2900), (330, 430, 700)) * campana(e, 1.2)
+        b = formantes(rosa(s, r, 0.45), (560, 1250, 2500), (260, 380, 650)) * np.clip(T(s) / 0.05, 0, 1) * np.exp(-T(s) / 0.17)
+        g = r.uniform(0.8, 1.05)
+        poner(x, a / np.abs(a).max(), t0, 0.55 * g)
+        poner(x, b / np.abs(b).max(), t0 + e + 0.03, 0.85 * g)
+        t0 += e + s + r.uniform(0.02, 0.10)
+    return x
+
+
+# ------------------------------------------------------------ la hora por teléfono
+def _decir(texto, vel=118, tono=38):
+    """Una voz de máquina de verdad (espeak-ng, si está instalado). Así sonaban: pedazos sueltos, pegados."""
+    import shutil, io, wave
+    if not shutil.which("espeak-ng"):
+        return None
+    w = subprocess.run(["espeak-ng", "-v", "es-419+f2", "-s", str(vel), "-p", str(tono), "-g", "2", "--stdout", texto], capture_output=True).stdout
+    q = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", str(FS), "-"], input=w, capture_output=True).stdout
+    x = np.frombuffer(q, np.float32).astype(float)
+    k = np.where(np.abs(x) > 0.01)[0]
+    return x[k[0]:k[-1] + 1] if len(k) else x
+
+
+HORAS = "la una,las dos,las tres,las cuatro,las cinco,las seis,las siete,las ocho,las nueve,las diez,las once,las doce".split(",")
+MINUTOS = ("en punto,uno,dos,tres,cuatro,cinco,seis,siete,ocho,nueve,diez,once,doce,trece,catorce,quince,dieciséis,diecisiete,dieciocho,diecinueve,"
+           "veinte,veintiuno,veintidós,veintitrés,veinticuatro,veinticinco,veintiséis,veintisiete,veintiocho,veintinueve").split(",") + ["treinta", "cuarenta", "cincuenta"]
+
+
+def _pedazo(texto, vel, tono_, g=1.0):
+    """Un pedazo de la cinta de la hora: el empalme, la voz, y el filtro del teléfono."""
+    def f(r):
+        y = _decir(texto, vel, tono_)
+        if y is None:
+            raise SystemExit("Para la voz de la hora hace falta espeak-ng: bash herramientas/instalar-nube.sh")
+        n = len(y)
+        t = np.arange(n) / FS
+        lloro = np.cumsum(1 + 0.006 * np.sin(2 * np.pi * 0.9 * t + len(texto)) + 0.003 * np.sin(2 * np.pi * 7.3 * t))      # la cinta, gastada
+        y = np.interp(lloro, np.arange(n), y, right=0)
+        x = np.zeros(n + S(0.10))
+        poner(x, grano(0.010, 900, 3000, r), 0, 0.22)
+        poner(x, y / np.abs(y).max(), 0.03, g)
+        x = banda(np.tanh(x * 1.7), 340, 3200, 3)
+        return x / np.abs(x).max() + 0.018 * banda(blanco(len(x) / FS + 0.01, r)[:len(x)], 300, 3200)
+    f.__module__ = __name__
+    return f
+
+
+for _n, _a in {"voz_al": ("Al oír el tono", 128, 42), "voz_seran": ("serán", 124, 40), "voz_y": ("y", 118, 36)}.items():
+    TODOS[_n] = (_pedazo(*_a), 0.5, 0.0)
+for _i, _w in enumerate(HORAS):
+    TODOS["voz_h%d" % (_i + 1)] = (_pedazo(_w, 104, 32), 0.5, 0.0)
+for _i, _w in enumerate(MINUTOS):
+    TODOS["voz_m%d" % (_i if _i < 30 else (_i - 27) * 10)] = (_pedazo(_w, 114, 35), 0.5, 0.0)
+
+
 # ------------------------------------------------------------ golpes y tensión
 @sonido(0.95)
 def golpe(r):

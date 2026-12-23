@@ -136,7 +136,7 @@ func _ladron() -> void:
 	piloto_linterna = false
 	ladron.pasear([suelo(8.6, -10.5), suelo(12.0, -18.0), suelo(16.0, -26.0)] as Array[Vector3], ["huye"], 2.7)
 	for i in 15:
-		Sonido.efecto("paso_%d" % randi_range(1, 3), 0.35, ladron.global_position)
+		Sonido.paso("paso", 0.24, ladron.global_position)
 		await esperar(0.20)
 	Sonido.efecto("rama_1", 0.4, ladron.global_position)
 	ladron.queue_free()

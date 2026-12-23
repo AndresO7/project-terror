@@ -601,13 +601,12 @@ func _llamar(it: Interactivo, t: Node3D, trabada: bool) -> void:
 	var habla := func() -> void:
 		var cae := 0.0
 		while sigue[0]:
-			var h := "las cuatro en punto" if trabada else Textos.hora(Reloj.hora + 10.0)
-			var p: AudioStreamPlayer = Sonido.efecto("voz_hora", 0.40, null, 0.0)
-			if p:
-				p.pitch_scale = 1.0 - cae
+			var seg := 4.0 * 3600.0 if trabada else Reloj.hora + 10.0
+			var h := Textos.hora(seg)
+			var dura := Sonido.decir_hora(int(seg / 3600.0), int(seg / 60.0) % 60, 0.40, cae)
 			ui.poner_linea(Textos.d.hora[0], Textos.d.hora[1] % h)
 			ui.quien.visible = true
-			await esperar(3.7)
+			await esperar(dura + 0.35)
 			if not sigue[0]:
 				break
 			Sonido.efecto("tono", 0.35, null, 0.0)
@@ -617,9 +616,10 @@ func _llamar(it: Interactivo, t: Node3D, trabada: bool) -> void:
 				cae = minf(cae + 0.05, 0.35)
 			await esperar(0.9)
 	habla.call()
-	await esperar(5.2 if trabada else 3.0)
+	await esperar(6.2 if trabada else 4.0)
 	await ui.elegir_de([Textos.ui("colgar")])
 	sigue[0] = false
+	Sonido.callar_voz()
 	ui.poner_linea("", "")
 	Sonido.efecto("colgar", 0.5, null, 0.0)
 	tubo.visible = true

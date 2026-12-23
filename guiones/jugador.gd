@@ -65,6 +65,7 @@ var pila_linterna := 1.0         ## lo que alumbra la linterna: las escenas la b
 var ruido := 0.0                 ## 0 nada, 1 a la carrera. Quien arropa oye esto
 var aire := 1.0
 var aguanta := false
+var cansancio := 0.0            ## de correr
 var tieso := false               ## acostado haciéndose el dormido: mover la cabeza también suena
 var puede_aguantar := true
 var _golpe := 0.0                ## un ruido suelto (una rama, un respiro) que se va apagando
@@ -354,12 +355,15 @@ func _respirar(dt: float, giro: float) -> void:
 	aire = clampf(aire - dt / 13.0 if aguanta else aire + dt / 6.0, 0.0, 1.0)
 	Sonido.ahogo = 0.55 if aguanta else 0.0
 	Sonido.ambiente("latido", clampf((1.0 - aire) * 0.75, 0.0, 0.6) if aguanta or aire < 0.8 else 0.0, 0.5)
+	# correr cansa: el jadeo sube en unos segundos, tarda en irse y también se oye
+	cansancio = clampf(cansancio + dt * (apuro * _vel.length() / maxf(velocidad, 0.1) / 9.0 if apuro > 0.5 else -1.0 / 11.0), 0.0, 1.0)
+	Sonido.ambiente("jadeo", 0.0 if aguanta or cansancio < 0.28 else 0.34 * smoothstep(0.25, 1.0, cansancio), 0.7)
 	_golpe = maxf(0.0, _golpe - dt * 0.9)
 	var pasos := clampf(_vel.length() / maxf(velocidad, 0.1), 0.0, 1.6)
 	var r := pasos * (0.16 if agachado else 0.46) + 0.34 * apuro * minf(pasos, 1.0)
 	if tieso:
 		r = clampf(giro * 9.0, 0.0, 0.8)
-	r += 0.0 if aguanta else 0.10
+	r += 0.0 if aguanta else 0.10 + 0.10 * smoothstep(0.4, 1.0, cansancio)
 	ruido = lerpf(ruido, maxf(r, _golpe), 1.0 - exp(-dt * 8.0))
 
 
@@ -427,7 +431,7 @@ func _process(dt: float) -> void:
 		position.y = lerpf(position.y, mundo.pisar(position.x, position.z, position.y), 1.0 - exp(-dt * 11.0))
 	if _paso_t > 0.68 + 0.22 * apuro:
 		_paso_t = 0.0
-		Sonido.efecto("%s_%d" % [mundo.suelo_de(position.x, position.z, position.y), randi_range(1, 3)], (0.30 + 0.10 * apuro) * lerpf(1.0, 0.35, pesadez))
+		Sonido.paso(mundo.suelo_de(position.x, position.z, position.y), (0.20 + 0.12 * apuro) * lerpf(1.0, 0.35, pesadez) * (0.5 if agachado else 1.0))
 	_camara(dt)
 	_respirar(dt, g.length() / maxf(dt, 0.0001) * 0.016)
 	var cerrar := lerpf(1.0, lerpf(0.86, 0.30, acerca), _cam_t)

@@ -175,6 +175,7 @@ func cargar(n: int, con_velo := true) -> void:
 	j.puede_camara = true
 	j.puede_aguantar = true
 	j.pila_linterna = 1.0
+	j.cansancio = 0.0
 	j.tieso = false
 	j.dar_camara(n > 4)              # Dee la presta al final de la escena 4
 	ui.reproduce = false

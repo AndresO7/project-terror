@@ -77,7 +77,7 @@ func ambiente(nombre: String, vol: float, dur := 1.5) -> void:
 		var p := AudioStreamPlayer.new()
 		p.stream = s
 		p.volume_db = -80
-		p.bus = &"Cerca" if nombre in ["latido", "visor", "cinta_video", "cinta_rapida"] else &"Ambiente"
+		p.bus = &"Cerca" if nombre in ["latido", "jadeo", "visor", "cinta_video", "cinta_rapida"] else &"Ambiente"
 		add_child(p)
 		_amb[nombre] = p
 		_meta[nombre] = 0.0
@@ -112,14 +112,60 @@ func volumen_de(nombre: String) -> float:
 	return db_to_linear(_amb[nombre].volume_db) if _amb.has(nombre) else 0.0
 
 
+## La noche tiene vida: una rama, un búho, algo que pisa hojas, lejos y cada tanto. Nunca es nada.
+## Pero cuando hay alguien cerca, los grillos se callan. Quien preste atención lo aprende.
+var _vida_t := 12.0
+var _callan := 0.0
+var _mira_t := 0.0
+func _noche(dt: float) -> void:
+	var g: float = _meta.get("grillos", 0.0)
+	if g <= 0.0:
+		return
+	_mira_t -= dt
+	var c := get_viewport().get_camera_3d()
+	if c == null:
+		return
+	if _mira_t <= 0.0:
+		_mira_t = 0.4
+		var cerca := false
+		for a in get_tree().get_nodes_in_group("actor"):
+			if a is Quien and a.is_visible_in_tree() and a.global_position.distance_to(c.global_position) < 15.0:
+				cerca = true
+		_callan = 1.0 if cerca else 0.0
+	_vida_t -= dt
+	if _vida_t > 0.0 or _callan > 0.0:
+		return
+	_vida_t = randf_range(13.0, 32.0)
+	var en := c.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(14.0, 30.0)
+	match randi() % 7:
+		0, 1:
+			efecto("buho", randf_range(0.30, 0.5), en + Vector3(0, 9, 0), 0.03)
+		2, 3:
+			efecto("rama_%d" % randi_range(1, 3), randf_range(0.35, 0.7), en, 0.08)
+		4:
+			efecto("madera", 0.4, en + Vector3(0, 5, 0), 0.12)
+		_:
+			for i in randi_range(2, 4):
+				if not is_inside_tree():
+					return
+				efecto("hojarasca_%d" % randi_range(1, 4), randf_range(0.3, 0.5), en + Vector3(i * 0.5, 0, 0), 0.08)
+				await get_tree().create_timer(randf_range(0.25, 0.6)).timeout
+
+
 func _process(dt: float) -> void:
 	_brote_t -= dt
+	_noche(dt)
 	for n in _amb:
 		var p: AudioStreamPlayer = _amb[n]
 		var ya := db_to_linear(p.volume_db)
-		if ya == _meta[n] or (_meta[n] <= 0.0 and p.stream_paused):
+		var meta: float = _meta[n]
+		var vel: float = _vel[n]
+		if n == "grillos" and meta > 0.0:
+			meta *= 1.0 - 0.94 * _callan
+			vel = maxf(vel, 0.35 if _callan > 0.0 else 0.03)      # se callan de golpe y vuelven de a poco
+		if ya == meta or (meta <= 0.0 and p.stream_paused):
 			continue
-		var v := move_toward(ya, _meta[n], _vel[n] * dt)
+		var v := move_toward(ya, meta, vel * dt)
 		p.volume_db = linear_to_db(maxf(v, 0.0001))
 		p.stream_paused = v <= 0.0002 and _meta[n] <= 0.0
 	_ahogo_ya = lerpf(_ahogo_ya, ahogo, 1.0 - exp(-dt * 6.0))
@@ -168,6 +214,48 @@ func efecto(nombre: String, vol := 1.0, en: Variant = null, tono := 0.06) -> Nod
 	p.play()
 	_ocupados[p] = s.get_length() / p.pitch_scale + 0.3
 	return p
+
+
+## Una pisada: cinco por suelo, y nunca la misma dos veces seguidas.
+var _pie := 0
+func paso(suelo: String, vol: float, en: Variant = null) -> void:
+	_pie = (_pie + randi_range(1, 4)) % 5
+	efecto("%s_%d" % [suelo, _pie + 1], vol, en, 0.07)
+
+
+## La hora por teléfono, pegada con pedazos de cinta, como la de verdad. Devuelve cuánto dura.
+func decir_hora(h: int, m: int, vol: float, lento := 0.0) -> float:
+	var partes: Array[String] = ["voz_al", "voz_seran", "voz_h%d" % (posmod(h - 1, 12) + 1)]
+	if m == 0:
+		partes.append("voz_m0")
+	elif m <= 30 or m in [40, 50]:
+		partes.append_array(["voz_y", "voz_m%d" % m])
+	else:
+		partes.append_array(["voz_y", "voz_m%d" % (m / 10 * 10), "voz_y", "voz_m%d" % (m % 10)])
+	var t := 0.0
+	_llamada += 1
+	var esta := _llamada
+	for i in partes.size():
+		var s := _stream(partes[i])
+		if s == null:
+			continue
+		get_tree().create_timer(maxf(t, 0.01), false).timeout.connect(func():
+			if esta != _llamada:
+				return
+			var p: AudioStreamPlayer = efecto(partes[i], vol, null, 0.0)
+			if p:
+				p.pitch_scale = 1.0 - lento)
+		t += s.get_length() / (1.0 - lento) + [0.10, 0.02, 0.10, 0.0, 0.0, 0.0, 0.0][i]
+	return t
+
+
+## Calla la voz de la hora, si está a media frase.
+var _llamada := 0
+func callar_voz() -> void:
+	_llamada += 1
+	for p in _ocupados:
+		if p is AudioStreamPlayer and p.stream and p.stream.resource_path.get_file().begins_with("voz_"):
+			p.stop()
 
 
 ## Cinta que se despega: muy suave, muchas veces.

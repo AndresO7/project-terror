@@ -14,12 +14,12 @@ aviso() { printf '\n== %s\n' "$*"; }
 # Sin lavapipe (Vulkan por software) Godot cae a OpenGL sin avisar y el juego se ve distinto.
 tiene_vulkan() { ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1 && ldconfig -p | grep libvulkan.so.1 >/dev/null; }   # sin -q: con pipefail fallaba a ratos
 
-if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null || ! tiene_vulkan; then
+if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v espeak-ng >/dev/null || ! tiene_vulkan; then
   aviso "Paquetes del sistema"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends \
-    xvfb xauth unzip curl ffmpeg fontconfig \
+    xvfb xauth unzip curl ffmpeg espeak-ng fontconfig \
     libgl1 libegl1 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools \
     libx11-6 libxi6 libxrender1 libxfixes3 libxxf86vm1 libxkbcommon0 \
     libsm6 libice6 libxcursor1 libxinerama1 libxrandr2 libxext6 \

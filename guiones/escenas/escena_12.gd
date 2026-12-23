@@ -37,7 +37,7 @@ func jugar() -> void:
 	j.congelar()
 	ui.fundir(1.0, 0.5)
 	for i in 6:
-		Sonido.efecto("paso_roca_%d" % randi_range(1, 3), 0.5)
+		Sonido.paso("paso_roca", 0.32)
 		await esperar(0.29)
 	await _correr()
 
@@ -148,8 +148,7 @@ func _salir_detras(dist: float) -> void:
 	_corren = true
 	_mirados = 0.0
 	_acomodar()
-	Sonido.ambiente("persecucion", 0.55, 1.2)
-	Sonido.ambiente("tension", 0.35, 2.0)
+	Sonido.ambiente("persecucion", 0.14, 2.0)
 
 
 ## El grupo va por el sendero, a `a` metros de quien juega.
@@ -187,7 +186,11 @@ func _perseguir(dt: float) -> void:
 	a += _z_antes - antes if _z_antes != INF else 0.0
 	_z_antes = antes
 	a = clampf(a - v * dt, 0.0, 16.0)
-	Sonido.ambiente("persecucion", 0.0 if ve else lerpf(0.85, 0.40, clampf(a / 12.0, 0.0, 1.0)), 0.12 if ve else 0.35)
+	# empiezan lejos y son cada vez más; al voltear, se callan todos a la vez
+	var sube := smoothstep(15.0, 95.0, _bajado())
+	var cerca_ := 1.0 - clampf((a - 1.0) / 11.0, 0.0, 1.0)
+	Sonido.ambiente("persecucion", 0.0 if ve else clampf(0.16 + 0.42 * sube + 0.45 * cerca_, 0.0, 0.95), 0.12 if ve else 0.6)
+	Sonido.ambiente("tension", 0.55 if ve else 0.22 + 0.30 * sube + 0.25 * cerca_, 0.5)
 	if ve:       # clavados donde estaban
 		for q in grupo:
 			q.set_meta("a", a)

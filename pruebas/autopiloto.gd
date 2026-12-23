@@ -37,6 +37,7 @@ var _repite := 0
 var _reloj := false
 var _aire := false
 var _corre := false
+var _graba: AudioEffectRecord
 # --torpe=SEMILLA: juega como alguien que no sabe adónde ir. Se distrae, camina a cualquier lado y aprieta todo.
 var _azar: RandomNumberGenerator = null
 var _dist_t := 0.0             ## lo que queda de la distracción
@@ -64,6 +65,10 @@ func _ready() -> void:
 		get_window().size = Vector2i(800, 450)
 		get_viewport().disable_3d = true
 		Reflejo.pausa = true
+	if dir.args.has("grabar"):        # lo que se oye, en tiempo real: --grabar=ruta.wav (sin --fixed-fps y con --rapidez=1)
+		_graba = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(0, _graba)
+		_graba.set_recording_active(true)
 	if dir.args.has("torpe"):
 		_azar = RandomNumberGenerator.new()
 		_azar.seed = int(dir.args.torpe)
@@ -163,6 +168,9 @@ func termina(n: int) -> void:
 
 
 func fin() -> void:
+	if _graba:
+		_graba.set_recording_active(false)
+		_graba.get_recording().save_to_wav(dir.args.grabar)
 	_revisar_reglas()
 	var desde := int(dir.args.get("escena", "1"))
 	var bien := completas.size() == dir.hasta() + 1 - desde and reg.errores.is_empty() and _rotas.is_empty()

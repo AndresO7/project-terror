@@ -13,6 +13,8 @@
 
 No es PlayStation 1: las texturas no tiemblan y los vértices no saltan.
 
+**La cámara de video** es la otra manera de ver: cinta de 1993, líneas que tiemblan, color corrido y, con **F**, un visor nocturno verde y sucio. Los ojos ven oscuro; la cámara ve lo que ellos no. Los letreros de la cámara usan VT323.
+
 **Qué reemplaza.** La primera idea era una foto con las sombras dibujadas en trama de tinta. Se construyó, funcionaba, y se cambió por esta a pedido del autor.
 
 ## Lo que evita el aspecto genérico
@@ -20,7 +22,9 @@ No es PlayStation 1: las texturas no tiemblan y los vértices no saltan.
 - Nada de bosque azul con niebla y linterna temblorosa todo el tiempo. La mitad de la demo pasa con luz de tarde.
 - Nada de árboles repetidos en cuadrícula. Trece modelos de seis clases: abetos de Douglas con raíz ancha, pinos ralos, arces con hojas naranjas, troncos secos, renuevos. El suelo tiene helechos, arándanos, pasto y hojarasca por manchas.
 - **La orilla de la carretera está habitada, no embrujada:** una tienda cerrada, una cabaña con luz, una casa rodante con el televisor prendido, otros puestos a lo lejos. Nada de eso se usa y nada insinúa la causa.
-- Nada de viñeta fuerte, grano exagerado ni aberración cromática.
+- Nada de viñeta fuerte, grano exagerado ni aberración cromática, salvo dentro de la cámara.
+- **La gente dormida va tapada.** Asoman el pelo y una mano. Noche a noche son un poco más largos: 3 % en la escena 5, 20 % en la última.
+- **Quien arropa** casi nunca recibe luz de frente. Si son varios, ninguno es copia: cambian la ropa, la altura, la postura y la cabeza (`Quien.otro`).
 - Los personajes no son maniquíes lisos. Llevan proporciones algo exageradas, ojeras dibujadas en la textura, ropa con volumen y una silueta propia.
 
 ## Modelos (scripts de Blender)
@@ -56,10 +60,14 @@ Todo sale de síntesis en `herramientas/sonido/` (Python). Si se usa algo extern
 - **Manos:** hojarasca, corte, raspado de navaja, balanza, cafetera, café servido.
 - **La melodía de Dee:** cuatro notas originales que nunca resuelven. En la escena 1 las silba; en la 7 las tararea.
 - **Brotar:** cinta que se despega, muy suave, muchas veces.
-- **El silencio es el susto.** En el claro y en el plano 11 el ambiente se corta en menos de un segundo. No hay golpes, violines ni graves de tráiler.
+- **El silencio avisa.** En el claro y en el plano 11 el ambiente se corta en menos de un segundo. **Los grillos se callan cuando alguien anda cerca**: es la única alarma del juego, y nadie la explica.
+- **Los golpes son pocos** (escenas 5, 8, 10 y cuando lo encuentran), y en Opciones se pueden callar. Van ásperos, entre 30 y 80 golpes por segundo.
+- **La noche tiene vida:** cada 13 a 32 segundos, una rama, un búho o algo que pisa hojas, lejos. Nunca es nada.
+- **La voz de la hora** se arma con pedazos de cinta, como la de verdad, y dice la hora que es. En la última noche siempre dice las cuatro, cada vez más lento.
+- **Respirar:** aguantar el aire ahoga todo lo demás y deja el corazón. Correr deja un jadeo, que también se oye.
 - **El soplo:** un grave de once segundos que entra y sale, a la vez que todos los árboles. Cuando se corta, en la cresta, se nota más que cuando sonaba.
 - **El bosque que se acuesta** (escena 13): crujidos bajos y largos, sin golpe final.
-- **Pisadas por suelo:** hojarasca, asfalto, musgo, ceniza, roca y tablas.
+- **Pisadas por suelo:** hojarasca, asfalto, musgo, ceniza, roca y tablas, cinco de cada una, talón y punta. Descalzo suena distinto.
 - No hay música, salvo la radio de Lyle, muy baja, con algo original que suene a *country* de madrugada.
 
 ## Letra

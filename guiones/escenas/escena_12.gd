@@ -198,7 +198,7 @@ func _perseguir(dt: float) -> void:
 		for q in grupo:
 			q.set_meta("a", a)
 		_acomodar()
-	j.pila_linterna = lerpf(0.16, 1.0, smoothstep(1.5, 11.0, a))
+	j.pila_linterna = lerpf(0.34, 1.0, smoothstep(1.5, 11.0, a))
 	if a < 0.9:
 		_agarrado = true
 
@@ -316,7 +316,7 @@ func plano(_n: int) -> void:
 		j.colocar(mundo.eje(z), z, suelo(mundo.eje(z + (6.0 if a >= 0.0 else -8.0)), z + (6.0 if a >= 0.0 else -8.0), 1.35))
 		if a >= 0.0:
 			_salir_detras(a)
-			j.pila_linterna = lerpf(0.16, 1.0, smoothstep(1.5, 11.0, a))
+			j.pila_linterna = lerpf(0.34, 1.0, smoothstep(1.5, 11.0, a))
 		else:
 			_los_de_delante()
 			mundo.mezclar_luz("noche", "dia_enorme", smoothstep(LARGO - 34.0, LARGO - 4.0, -a))

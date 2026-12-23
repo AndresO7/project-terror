@@ -34,15 +34,18 @@ Miedo (`docs/08-miedo.md`) → guion → diseño técnico → arte → plan. Si 
 ## Comandos
 - Instalar: `bash herramientas/instalar-nube.sh`
 - Modelo: `/opt/blender-py/bin/python herramientas/blender/<modelo>.py [pieza]` (con `--sin-vista` se salta la vista previa)
-- Sonidos: `/opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres]`
+- Sonidos: `/opt/blender-py/bin/python herramientas/sonido/sintesis.py [nombres]` (`miedo`: los de `miedo.py`)
+- Lo que se oye, grabado: `godot --headless --audio-driver Dummy --path . --max-fps 60 -- --autopiloto --rapidez=1 --escena=12 --hasta=12 --grabar=ruta.wav`
 - Importar: `godot --headless --path . --import` (después de cambiar un `.glb`, un sonido o una textura)
 - Todo sin manos: `godot --headless --path . -- --autopiloto`; solo la demo: `--hasta=8`
 - Lo mismo en 10 s y más fiel: `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`
 - Una escena: `--escena=5 --hasta=5`; todas por separado y a la vez: `herramientas/autopiloto.sh`
 - Las otras respuestas de los diálogos: `--elige=1`, `--elige=2`
-- Diez personas torpes que se distraen y se pierden: `herramientas/torpes.sh 1 10`; solo la segunda parte: `herramientas/torpes.sh 1 10 9 13`; una sola, `--torpe=9`. Distancia y ángulo de cada objetivo: `--metas`
+- Diez personas torpes que se distraen y se pierden: `herramientas/torpes.sh 1 10`; solo la segunda parte: `herramientas/torpes.sh 1 10 9 13`; una sola, `--torpe=9`. Distancia y ángulo de cada objetivo: `--metas`; dónde va cada diez segundos: `--traza`
 - Captura: `xvfb-run -a godot --path . -- --captura=11`; varias: `herramientas/capturar.sh 04 11` (borrador rápido: `RES=960x540`)
 - Mirar el escenario desde donde sea: `--captura=3 --ojo=x,alto,z,miraX,miraY,miraZ --luz=noche --salida=ruta.png`; tamaño del píxel: `--pixel=N`
+- Triángulos, llamadas y carga de un plano: `--captura=NN --medir`
+- Momentos que no son un plano: `--captura=18 --corre=3.2`, `15 --orilla=0.9,12.9,128`, `15 --ronda=1`, `17 --vuelta=2`, `8 --cinta=3`, `12 --cara=vacia`, `19 --tumba=0.6 --manta=-0.1`, `20 --tapan=1`
 - Texturas del mundo: `/opt/blender-py/bin/python herramientas/blender/texturas_ps2.py [nombres]`
 - Menú, seguir, noches, opciones, pausa, tarjeta o final: `--pantalla=menu --salida=ruta.png`
 - Fotos de lo que ve quien juega: `herramientas/fotos.sh carpeta escena cada_cuantos_segundos`

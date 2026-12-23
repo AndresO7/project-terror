@@ -581,7 +581,7 @@ func _controles() -> void:
 	g.grow_vertical = Control.GROW_DIRECTION_BOTH
 	g.offset_right = -190
 	g.offset_left = -190
-	for a in ["caminar", "apurar", "agacharse", "interactuar", "arrastrar", "linterna", "reloj"]:
+	for a in ["caminar", "apurar", "agacharse", "respirar", "interactuar", "arrastrar", "linterna", "reloj", "camara", "acercar"]:
 		var k := _hacer_tecla(g, nombre_tecla(a), 26)
 		k.size_flags_horizontal = Control.SIZE_SHRINK_END
 		var l := _etiqueta(g, letra, 31, CREMA.darkened(0.10))

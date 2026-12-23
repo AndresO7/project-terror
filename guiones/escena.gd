@@ -176,18 +176,21 @@ func susto(cual := "golpe", fuerza := 1.0) -> void:
 	Sonido.efecto(cual, (0.85 if Opciones.sustos == 1 else 0.16) * fuerza, null, 0.0)
 
 
+const LARGOS := {5: 1.03, 7: 1.05, 9: 1.08, 10: 1.12, 11: 1.16, 13: 1.20}
 ## Alguien tapado hasta la oreja. Asoman el pelo y una mano.
 func tapado(nombre: String, x: float, z: float, giro := 0.0, almohada := true) -> Actor:
 	var a := actor(nombre, "arropada", x, z, giro, "dormida")
 	a.sin_gorro()
 	inclinar(a)
 	a.respirar(0.013)
+	# quien duerme mucho se alarga. Una noche con otra no se nota; de la cuarta a la última, sí
+	a.cuerpos["arropada"].scale.z = LARGOS.get(dir.numero, 1.0)
 	if almohada:
 		var al := Materiales.pieza("cocina", "almohada")
 		a.cuerpos["arropada"].add_child(al)
 		al.position = Vector3(0.13, -0.075, -0.70)
 		al.rotation.y = deg_to_rad(-8.0)
-		al.scale = Vector3(0.92, 0.62, 0.92)
+		al.scale = Vector3(0.92, 0.62, 0.92 / a.cuerpos["arropada"].scale.z)
 	return a
 
 

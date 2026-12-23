@@ -1,19 +1,36 @@
 # Estado
 
-**El juego se juega entero, de la primera noche a la última.** Las ocho escenas de la demo siguen como estaban en el guion; después vienen cinco más, con tres lugares nuevos. Los hitos 0 a 5 están hechos.
+**El juego se juega entero, de la primera noche a la última, y ahora va por *Fears to Fathom* y *Outlast 2*** (pedido de quien dirige, diciembre de 2026), con la historia de siempre: Lovecraft y Junji Ito. El rumbo está en `docs/08-miedo.md`.
 
-**Lo que falta es de personas, no de código:** nadie lo ha jugado con ratón y teclado, nadie ha oído los sonidos y nadie lo ha visto correr en una tarjeta gráfica. Empieza por ahí.
+**Lo que falta es de personas, no de código:** nadie lo ha jugado de principio a fin, nadie ha oído los sonidos y nadie lo ha visto correr en una tarjeta gráfica. **Si asusta o no, todavía no se sabe.** Empieza por ahí.
 
 | Hito | Estado | Cómo se comprobó |
 | --- | --- | --- |
-| 0. Herramientas | Hecho | `instalar-nube.sh` corrido varias veces: la primera tarda unos 20 s, las demás 1 s |
+| 0. Herramientas | Hecho | `instalar-nube.sh` corrido varias veces. La línea nueva de `espeak-ng` se instaló a mano; el script completo no se volvió a correr |
 | 1. El contorno se lee | Hecho | Planos 04 y 11 abiertos: se distinguen rodilla, mano y meñique |
 | 2. Demo entera | Hecho | El autopiloto completa las ocho escenas: 0 errores, 0 reglas rotas |
-| 3. Modelos, luz y sonido | Hecho, sonido sin oír | Los planos en `capturas/`, a 1920×1080, mirados uno por uno contra el storyboard |
+| 3. Modelos, luz y sonido | Hecho, sonido sin oír | Los planos en `capturas/`, a 1920×1080, mirados uno por uno |
 | 4. Entrega | Hecho, sin abrir en Windows | GitHub Actions exporta y deja `demo-windows`; el `.exe` no se ha abierto en un PC |
-| 5. Segunda parte | Hecho | El autopiloto completa las trece escenas: 0 errores, 0 reglas rotas, 19,8 minutos de juego |
+| 5. Segunda parte | Hecho | El autopiloto completa las trece escenas de corrido: 0 errores, 0 reglas rotas, 23,4 minutos |
+| 6. El miedo | Hecho, sin probar con nadie | Lo mismo, más las capturas de cada susto. Ver abajo |
 
 Versiones: Godot 4.8 estable, Blender 5.3.1 (como `bpy`), Python 3.13.
+
+## El miedo (diciembre de 2026)
+
+La queja fue que las siluetas y la gente acostada daban risa. Era cierto: cuerpos enteros, tiesos, en fila y con luz. Lo que cambió:
+
+- **Los dormidos van tapados hasta la oreja**, y nadie dice quién los tapó. Noche a noche son un poco más largos.
+- **Hay alguien que tapa.** Alto, descalzo, dormido de pie. No ve, oye. No mata: acuesta, tapa, y donde uno quedó brota su forma.
+- **Una cámara de video de 1993 con visor nocturno**, desde la escena 4. Hay cosas que solo se ven por ella.
+- **Se juega distinto:** agacharse, aguantar la respiración, hacerse el dormido en una cama libre (10), y bajar corriendo con muchos pies descalzos detrás (12). Si voltea, están quietos; en cada parpadeo de la linterna están más cerca.
+- **Los contornos son huecos** hundidos y con hongos en racimos, no una línea de tiza.
+- **Un susto por escena**, sin repetir el truco. La tabla está en `08-miedo.md`. En Opciones se les quita el golpe de sonido.
+- **El final cierra lo que abrió la escena 1:** alguien le sube la cobija a quien juega y la melodía por fin llega a la última nota.
+
+**Sonido.** Pasos nuevos (cinco por suelo), jadeo al correr, ramas y búhos lejos, y grillos que se callan cuando hay alguien cerca. La hora por teléfono la dice una voz que se entiende. Son 175 archivos, todos sintetizados.
+
+**Rendimiento.** Contado en ocho planos: de 8,0 a unos 3,2 millones de triángulos en total, con la misma imagen; las llamadas de dibujo suben cerca de una cuarta parte. El plano más pesado bajó de 1,6 millones a 0,7. El campamento se arma en 0,9 s en vez de 2,5. En Opciones hay **Calidad: baja, media o alta**.
 
 ## La segunda parte
 
@@ -46,35 +63,45 @@ El autor pidió *low poly* de PlayStation 2 y más mundo: casas, letreros, suelo
 
 ## Qué se comprobó y cómo
 
-- **Todo de corrido.** `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`: 0 errores, 0 reglas rotas, 19,8 minutos de juego. El autopiloto aprieta las teclas y mueve el ratón con eventos de entrada, pero sabe adónde ir: no prueba que una persona lo entienda.
-- **Las otras opciones.** Con `--elige=1` y `--elige=2` el autopiloto escoge la segunda o la tercera respuesta en cada diálogo y duerme en las otras dos posturas. Las trece escenas terminan bien las dos veces.
-- **Jugadores torpes.** Seis personas simuladas terminan la demo, entre 13,4 y 14,4 minutos, y dieciséis la segunda parte, en unos 11,5 (`herramientas/torpes.sh`). Se distraen, se pierden, aprietan teclas de más y miran a otro lado. Encontraron dos sitios sin salida, ya arreglados: la cosecha de la ladera y el reloj de la cresta ahora terminan solos si nadie hace nada. Prueba que nadie queda atascado; no prueba que se diviertan.
-- **Teclado y ratón de verdad, por primera vez.** `herramientas/teclado.sh` abre la ventana y aprieta teclas del sistema, sin autopiloto. Funcionan el menú, «Continuar», mirar, caminar, apurar, linterna, reloj, pausa, apartar la hojarasca, levantar un hongo y olerlo. Encontró un error grave que también tenía la demo: **«Volver al menú» a mitad de una escena colgaba el juego**. Está arreglado y vuelto a probar.
+- **Todo de corrido.** `godot --headless --path . --fixed-fps 60 -- --autopiloto --rapidez=1`: 0 errores, 0 reglas rotas, 23,4 minutos de juego. El autopiloto aprieta las teclas y mueve el ratón con eventos de entrada, pero sabe adónde ir: no prueba que una persona lo entienda.
+- **Las otras opciones.** Con `--elige=1` y `--elige=2` escoge la segunda o la tercera respuesta y duerme en las otras posturas. Las trece escenas terminan bien las dos veces.
+- **Jugadores torpes.** Seis terminan el juego completo, en unos 31 minutos; otros seis, la demo sola, entre 15 y 18. Además, doce repitieron el cruce del campamento y doce la bajada corriendo. A varios los atrapan, y todos llegan. Encontraron tres errores, ya arreglados: hongos brotados bajo alguien acostado dos veces en el mismo sitio, y dos rutas donde la prueba se atoraba. Prueba que nadie queda atascado; no prueba que asuste.
+- **Teclado y ratón de verdad.** `herramientas/teclado.sh` aprieta teclas del sistema, sin autopiloto. Esta vez: cámara, visor, acercar, agacharse, aguantar el aire, correr y pausa. Antes: menú, «Continuar», linterna, reloj, recolectar y volver al menú.
+- **La mezcla, medida.** Se grabó lo que suena en las escenas 3, 6, 8 y 12 (`--grabar`): ningún recorte, y la persecución sube de a poco unos 8 dB. No es lo mismo que oírla.
 - **La partida guardada.** Se guardó, se cerró, y «Continuar · octava noche» entra en la escena 10. No se probó dentro del `.exe`.
 - **Las llamadas opcionales al teléfono.** Las de las escenas 4 y 10 se probaron con `--telefono=1`. La de la 11 es obligatoria y la hace siempre el autopiloto.
-- **Los hongos brotan al levantarse.** El autopiloto mira el juego diez veces por segundo y falla si hay hongos crecidos donde alguien sigue acostado (salvo la escena 7 y lo que queda de ella en la 8). Se comprobó que la prueba sirve: en una copia con el error puesto a propósito, falla.
+- **Los hongos brotan al levantarse.** El autopiloto mira el juego diez veces por segundo y falla si hay hongos crecidos donde alguien sigue acostado, quien juega incluido (salvo la escena 7 y lo que queda de ella en la 8). Se comprobó que la prueba sirve: en una copia con el error puesto a propósito, falla.
 - **Los silencios.** El autopiloto mide el volumen de los ambientes. En el claro se cortan en 0,68 s, en el plano 11 en 0,58 s y en la escena 13 en 1,5 s. Los tres duran más de 20 s.
-- **Textos.** `python3 pruebas/verificar_textos.py` compara los dos guiones con `datos/dialogos.json` letra por letra: están los 60. Tres textos del juego no están en el guion: el aviso de los hongos (viene del diseño técnico), «A pino.» (olor de la piña) y la etiqueta «EL DE LA HAMACA».
-- **El único blanco puro son los hongos.** Se contaron los píxeles casi blancos (235 o más en los tres canales) de los veinte planos: solo aparecen en 04, 05, 07, 10, 11, 14, 17 y 18, los que tienen hongos blancos. El filtro de pantalla recorta a crema todo lo demás, pero solo se midieron los planos.
-- **Los veinte planos.** `carretera.png`, `telefono.png` y `bosque.png` son fotos extra. Se abrieron todos después del cambio del cielo. La prueba de mostrárselos a alguien que no haya jugado (el 11 en dos segundos, el 18 en cinco) **no se ha hecho**.
+- **Textos.** `python3 pruebas/verificar_textos.py` compara los dos guiones con `datos/dialogos.json` letra por letra: están los 79. Tres textos del juego no están en el guion: el aviso de los hongos (viene del diseño técnico), «A pino.» (olor de la piña) y la etiqueta «EL DE LA HAMACA».
+- **El único blanco puro son los hongos.** Se contaron los píxeles casi blancos (235 o más en los tres canales) de los veinte planos: solo aparecen en 04, 05, 07, 10, 11, 14, 17 y 18, los que tienen hongos blancos. En las fotos extra, solo en `persecucion`, por la fila. El filtro de pantalla recorta a crema todo lo demás, pero solo se midieron los planos.
+- **Los veinte planos.** Capturados otra vez y abiertos todos. `carretera`, `telefono`, `bosque`, `persecucion`, `faros`, `visor` y `cinta` son fotos extra; `telefono` y `bosque` son de antes de este cambio. La prueba de mostrárselos a alguien que no haya jugado (el 11 en dos segundos, el 18 en cinco) **no se ha hecho**.
 - **Menú, opciones, pausa y pantalla final.** Fotografiados con `--pantalla=menu|seguir|noches|opciones|pausa|tarjeta|final`. Las tildes, «ñ», «¿» y «¡» salen bien.
 - **Exportación.** GitHub Actions genera la versión de Windows en cada subida. El `.exe` no se abrió: esta máquina es Linux.
 
 ## Quedó flojo
 
-1. **Los sonidos.** Son 85, todos sintetizados. Solo se midieron pico, volumen medio y salto al repetir. El soplo del bosque, la voz de la hora y el bosque que se acuesta cargan media segunda parte y nadie los ha oído. La melodía de Dee, los murmullos y la risa son los que más pueden sonar falsos.
-2. **El rendimiento.** Aquí se dibuja por software, así que no se sabe a cuántos cuadros corre. Lo contado por cuadro, sumando sombras y reflejo: entre 230 000 y 1 600 000 triángulos y de 50 a 1 500 llamadas de dibujo; lo más pesado es la camioneta en la carretera (16). Si va lento, lo primero es apagar los reflejos en Opciones y bajar el pasto en `Mundo.sotobosque`.
-3. **La recolección.** Funciona, pero nadie ha sentido si da gusto arrastrar la hojarasca y cortar.
-4. **La duración.** La demo dura 12 minutos con autopiloto y unos 14 con un jugador torpe; la segunda parte, unos 8 y 11,5. El plan pedía de 12 a 15 para la demo.
-5. **Orientación.** En la escena 1, la carretera queda a 25 m y detrás de quien juega (127°). En la 4 hay objetivos a más de 120°. Los torpes los encuentran, pero una persona puede dudar.
-6. **Recolectores.** Cambian de talla, cabeza y pijama, pero comparten la manera de estar parados.
-7. **Las texturas repiten** si se mira el suelo de lejos y con calma.
-8. **El mando** está asignado, pero nunca se probó.
-9. **El sendero que no termina (11).** Para salir hay que dejar la fila y subir por las piedras iluminadas. Los torpes salen, pero una persona puede dar más vueltas de la cuenta; las piedras se iluminan más en cada una.
-10. **La cosecha (9).** Es larga a propósito. Si cansa, se baja `META` en `escena_9.gd`. La tarde se acaba sola a los cuatro minutos.
-11. **Plano 10.** Se entiende, pero es el más oscuro. En un monitor mal calibrado las tazas pueden perderse; el brillo se ajusta en Opciones.
+1. **Si da miedo.** Está hecho con lo que se sabe de los dos juegos, pero el miedo solo se prueba con alguien jugando, a oscuras y con audífonos.
+2. **Los sonidos.** Nadie los ha oído. Los que más riesgo tienen de sonar falsos: el tarareo, el jadeo, la risa de Dee y la respiración de quien arropa.
+3. **El rendimiento real.** Aquí se dibuja por software: hay menos trabajo por cuadro, pero no se sabe a cuántos cuadros corre. Si va lento: Calidad en baja y reflejos apagados.
+4. **La dificultad del cruce (10).** Afinada con jugadores simulados. Los números están en `quien.gd` (`oido`, `andar`, `venir`) y en `_tensar`/`a_escondidas` de `escena.gd`.
+5. **La gente de pie sigue algo tiesa.** De espaldas y a oscuras funciona; de frente y con luz (07, 16) todavía parece muñeco.
+6. **Lo oscuro.** La bajada (12) y el final (13) son casi negros a propósito. En un monitor malo se pueden perder; está el brillo en Opciones.
+7. **La recolección.** Funciona, pero nadie ha sentido si da gusto arrastrar la hojarasca y cortar.
+8. **La duración.** La demo dura 13 minutos con autopiloto y entre 15 y 18 con un jugador torpe; la segunda parte, 10 y unos 16. El plan pedía de 12 a 15 para la demo.
+9. **Orientación.** En la escena 1, la carretera queda a 25 m y detrás de quien juega (127°). En la 4 hay objetivos a más de 120°. Los torpes los encuentran, pero una persona puede dudar.
+10. **Recolectores.** Cambian de talla, cabeza y pijama, pero comparten la manera de estar parados.
+11. **Las texturas repiten** si se mira el suelo de lejos y con calma.
+12. **El mando** está asignado, pero nunca se probó.
+13. **El sendero que no termina (11).** Para salir hay que dejar la fila y subir por las piedras iluminadas. Los torpes salen, pero una persona puede dar más vueltas de la cuenta; las piedras se iluminan más en cada una.
+14. **La cosecha (9).** Es larga a propósito. Si cansa, se baja `META` en `escena_9.gd`. La tarde se acaba sola a los cuatro minutos.
+15. **Plano 10.** Se entiende, pero es el más oscuro. En un monitor mal calibrado las tazas pueden perderse; el brillo se ajusta en Opciones.
 
 ## Decisiones tomadas
+
+- **Quien arropa no mata ni persigue por maldad.** Perder es que te acuesten y te tapen. Así hay peligro sin romper el relato, y sin sangre.
+- **La persecución no se anima:** el grupo se queda quieto mientras se lo mira. Da más miedo y evita ver caminar a siete muñecos.
+- **El cruce se ayuda solo:** cada vez que lo encuentra oye menos, a la cuarta se fue, y a los tres minutos se va igual.
+- **En el final, Dee ya no se apoya en un codo:** está tapada como todos, con los ojos abiertos. Sentada y en pijama daba risa.
 
 - **La segunda parte no inventa un final:** sigue el relato. Las pocas líneas que no están en él van marcadas con asterisco en su guion.
 - **El teléfono de la hora** es idea nueva. Dice la hora bien en las noches 3 y 8, y en la última repite «las cuatro en punto» hasta que se cuelga. No explica nada: solo se niega a avanzar.

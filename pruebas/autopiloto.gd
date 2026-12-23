@@ -100,7 +100,7 @@ func _mirar_reglas(dt: float) -> void:
 			if _escena in [7, 8]:
 				continue
 			for a: Actor in get_tree().get_nodes_in_group("actor"):
-				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo", "arropada", "tabla_tapada"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
+				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo", "codo_tapada", "arropada", "tabla_tapada"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
 					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
 			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
 				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)

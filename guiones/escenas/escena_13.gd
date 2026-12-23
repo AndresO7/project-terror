@@ -4,6 +4,7 @@ extends Escena
 var fila := {}
 var dee: Actor
 var mano: Node3D
+var mia: Node3D             ## la cama que sobra
 var _fuego: AudioStreamPlayer3D
 
 
@@ -23,9 +24,11 @@ func preparar() -> void:
 	Reloj.poner(4, 0, 12.0)
 	fila = durmientes(mundo.CLARO)
 	dee = fila["dee"]
-	dee.poner_pose("codo")
+	if dir.args.has("codo"):
+		dee.poner_pose("codo_tapada")
 	dee.respirar(0.007)
-	dee.cara("susto")
+	dee.cara("despierta")
+	mia = tender_cama(mundo.CLARO.x + LUGAR_LIBRE.x, mundo.CLARO.y + LUGAR_LIBRE.y, deg_to_rad(5.0))
 
 
 func jugar() -> void:
@@ -52,8 +55,8 @@ func _la_pregunta() -> void:
 	j.puede_linterna = false
 	var cab := dee.cabeza.global_position
 	j.fov = 58.0
-	j.deslizar(cab.x + 0.72, cab.z + 1.05, 1.1)
-	j.bajar_ojos(0.98, 1.1)
+	j.deslizar(cab.x + 0.62, cab.z + 0.72, 1.1)
+	j.bajar_ojos(0.80, 1.1)
 	await j.mirar_a(cab, 1.1)
 	Sonido.callar_ambientes(1.5)
 	await esperar(0.7)
@@ -83,10 +86,11 @@ func _la_pregunta() -> void:
 func _se_acuesta() -> void:
 	ui.mirilla(false)
 	await j.parpadear(1.0, 0.22)
-	dee.poner_pose("mejor_pijama")
+	dee.poner_pose("arropada")
 	dee.girar_cabeza(0, 0)
 	dee.cara("dormida")
 	Sonido.efecto("musgo", 0.5)
+	Sonido.efecto("cobija_2", 0.5)
 	await esperar(0.3)
 	await j.parpadear(0.0, 0.4)
 	await esperar(1.6)
@@ -100,13 +104,56 @@ func _se_acuesta() -> void:
 	# despacio primero, y después con todo su peso
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_method(func(v: float): mundo.aire.tumba = v, 0.0, 1.0, 5.4)
-	await esperar(4.6)
+	await esperar(2.6)
+	# y a todos, árboles y gente, alguien les sube la noche
+	Sonido.efecto("cobija_1", 1.0, null, 0.0)
+	_noche_encima(3.0)
+	await esperar(2.0)
+	Sonido.efecto("cobija_3", 0.9, null, 0.0)
 	var tw2 := create_tween()
 	tw2.tween_method(func(v: float):
 		j.apagar_color(v)
 		Contorno.ganancia(0.27 * (1.0 - v)), 0.0, 1.0, 0.9)
 	await tw2.finished
 	ui.velo.color.a = 1.0
+
+
+var _manta: MeshInstance3D
+## El borde de una cobija, grande como el cielo, que sube desde los pies.
+func _noche_encima(dur: float) -> void:
+	_manta = MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 40
+	for i in n + 1:
+		var x := -1.1 + 2.2 * i / n
+		var y := 0.030 * sin(x * 5.0 + 0.6) + 0.012 * sin(x * 17.0)
+		for f in [[y, 0.055, 0.0], [y - 0.035, 0.040, 0.06], [y - 0.05, 0.014, 0.10], [y - 1.6, 0.004, 1.6]]:
+			var c: float = f[1] * (0.75 + 0.35 * sin(x * 11.0 + f[2]))
+			st.set_color(Color(c, c * 0.93, c * 1.05))
+			st.add_vertex(Vector3(x, f[0], 0))
+	for i in n:
+		for k in 3:
+			var a := i * 4 + k
+			for q in [a, a + 4, a + 1, a + 1, a + 4, a + 5]:
+				st.add_index(q)
+	_manta.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = false
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_fog = true
+	_manta.material_override = m
+	_manta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_manta.layers = Reflejo.CAPA_FUERA
+	j.cam.add_child(_manta)
+	tree_exiting.connect(func(): if is_instance_valid(_manta): _manta.queue_free())
+	_manta.position = Vector3(0, -0.62, -0.45)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_manta, "position:y", -0.16, dur * 0.42)
+	tw.tween_interval(dur * 0.14)
+	tw.tween_property(_manta, "position:y", 0.55, dur * 0.44)
 
 
 ## A tientas: solo el sonido de las brasas dice dónde está la fogata.
@@ -121,6 +168,9 @@ func _a_tientas() -> void:
 	for k in fila:
 		fila[k].queue_free()
 	fila.clear()
+	mia.queue_free()
+	if is_instance_valid(_manta):
+		_manta.queue_free()
 	await esperar(3.6)
 	Sonido.escenario({"aliento": 0.55}, 5.0)
 	_fuego = fuente("fogata", mundo.fogata, 1.4, 60.0)
@@ -201,24 +251,55 @@ func _final() -> void:
 	ui.centro.add_theme_font_size_override("font_size", 46)
 	await ui.titulo(Textos.d.fin_todo, 0.1, 1.6, 0.0)
 	await esperar(3.5)
-	create_tween().tween_property(mundo, "brasas", 0.10, 9.0)
-	ui.fundir(1.0, 9.0)
-	await esperar(5.0)
+	create_tween().tween_property(mundo, "brasas", 0.16, 7.0)
+	await esperar(4.0)
+	await _te_tapan()
+	ui.velo.color.a = 1.0
+	await esperar(1.5)
 	await reloj_final()
+
+
+## Los ojos se cierran un momento. Al abrirlos ya está acostado, y alguien le sube la cobija.
+## Las cuatro notas de siempre, y esta vez la que faltaba.
+func _te_tapan() -> void:
+	await j.parpadear(1.0, 1.5)
+	await esperar(0.8)
+	_acostado_junto_al_fuego()
+	create_tween().tween_property(mundo, "brasas", 0.60, 3.5)
+	await j.parpadear(0.16, 1.8)
+	await esperar(1.0)
+	Sonido.efecto("descalzo_2", 0.35, j.global_position + Vector3(0.6, 0, 1.4))
+	await esperar(0.9)
+	Sonido.efecto("tarareo_fin", 0.75, null, 0.0)
+	await subir_cobija(4.4, true)
+	await esperar(2.2)
+	await j.parpadear(1.0, 2.6)
+
+
+func _acostado_junto_al_fuego() -> void:
+	if is_instance_valid(mano):
+		mano.queue_free()
+	j.fov = 62.0
+	j.colocar(-1.05, -1.35, Vector3(0.1, 0.26, 0.0), 0.20)
 
 
 func plano(n: int) -> void:
 	if dir.args.has("tumba"):       # el bosque a medio acostar: --captura=19 --tumba=0.5
 		var d := dee.cabeza.global_position
 		mundo.aire.tumba = float(dir.args.tumba)
-		dee.poner_pose("mejor_pijama")
+		dee.poner_pose("arropada")
 		dee.cara("dormida")
 		j.colocar(d.x + 0.4, d.z + 3.4, d + Vector3(-0.6, 2.6, -4.0), 1.5)
 		j.fov = 80.0
 		j.cam.fov = 80.0
+		if dir.args.has("manta"):
+			_noche_encima(0.01)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			create_tween().tween_property(_manta, "position:y", float(dir.args.manta), 0.0)
 	elif n == 19:
 		var cab := dee.cabeza.global_position
-		j.colocar(cab.x + 1.05, cab.z + 0.75, cab + Vector3(-0.05, -0.12, 0.10), 1.0)
+		j.colocar(cab.x + 0.62, cab.z + 0.62, cab + Vector3(-0.06, -0.04, 0.06), 0.80)
 		j.fov = 48.0
 		j.cam.fov = 48.0
 	else:
@@ -226,6 +307,11 @@ func plano(n: int) -> void:
 		mundo.orilla_.visible = false
 		mundo.fuego(0.0)
 		mundo.brasas = 0.55
+		if dir.args.has("tapan"):
+			mundo.brasas = 0.6
+			_acostado_junto_al_fuego()
+			subir_cobija(0.01, true)
+			return
 		j.colocar(-0.10, -1.45, Vector3(0.45, 0.30, 0.1), 0.95)
 		_poner_taza()
 

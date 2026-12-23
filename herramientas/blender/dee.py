@@ -170,9 +170,14 @@ def construir(nombre):
     return J
 
 
+# despierta y sin querer que se note: los párpados a medias y la boca apenas abierta
+import cabeza as _cab
+_cab.EXPRESION["despierta"] = (0.0068, 0.0045, -0.0035, -0.0030, 0.0035)
+
+
 def cabeza_completa(solo=None):
     cs = []
-    for i, e in enumerate(("dormida", "neutra", "susto", "sonrisa")):
+    for i, e in enumerate(("dormida", "neutra", "susto", "sonrisa", "despierta")):
         if solo is None or e == solo:
             cs += cara("dee_" + e, CARA, e, semilla=5, triangulos=1500)
     pelo("pelo", "#6a5442", 0.10)

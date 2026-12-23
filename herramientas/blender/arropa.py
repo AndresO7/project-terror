@@ -168,7 +168,11 @@ def ficha(n):
 
 def bulto(n, postura="mejor_lugar", salida="arropada"):
     g = ficha(n)
-    pose = POSTURAS[postura]
+    if postura in POSTURAS:
+        pose = POSTURAS[postura]
+    else:                       # las de Dee: dee_codo, dee_media…
+        import dee
+        pose = dee.POSES[postura[4:]][1]
     lado = postura == "mejor_lugar"
     J = esqueleto(pose, g["alto"])
     gris = material("gris", "#808080")

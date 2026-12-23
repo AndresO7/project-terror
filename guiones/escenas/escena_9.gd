@@ -167,9 +167,7 @@ func _intentar(que: String, sirve: bool) -> void:
 	elif que == "sentarla":
 		await j.parpadear(1.0, 0.18)
 		Sonido.efecto("tela", 0.5, cab)
-		dee.poner_pose("codo")       # solo llega a apoyar un codo: nunca se levanta
-		if dee.cuerpos["codo"].find_child("cobija", true, false) == null:
-			dee.cuerpos["codo"].add_child(Materiales.modelo("cobija_codo"))
+		dee.poner_pose("codo_tapada")       # solo llega a apoyar un codo: nunca se levanta
 		if is_instance_valid(_hebras):      # los hilos se despegan de a uno
 			_hebras.visible = false
 			for k in 5:
@@ -198,7 +196,7 @@ func _la_hora(i: int) -> void:
 	dee.cara("sonrisa")
 	await ui.decir("e9_quebueno")
 	await esperar(0.4)
-	if dee.pose == "codo":
+	if dee.pose == "codo_tapada":
 		await j.parpadear(1.0, 0.2)
 		dee.poner_pose("arropada")
 		if is_instance_valid(_hebras):

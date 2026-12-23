@@ -61,6 +61,7 @@ var _cam_t := 0.0
 var _noc_t := 0.0
 var _noc_puesto := -1.0
 # el ruido que se hace, y el aire
+var pila_linterna := 1.0         ## lo que alumbra la linterna: las escenas la bajan cuando hay alguien cerca
 var ruido := 0.0                 ## 0 nada, 1 a la carrera. Quien arropa oye esto
 var aire := 1.0
 var aguanta := false
@@ -443,7 +444,7 @@ func _process(dt: float) -> void:
 	rebote.light_energy = lerpf(rebote.light_energy, _brazo_t * (0.30 if linterna.visible else 0.10), 1.0 - exp(-dt * 6.0))
 	_atraso = (_atraso + g).limit_length(0.16) * exp(-dt * 7.0)
 	linterna.rotation = Vector3(deg_to_rad(3.0) + _atraso.y * 0.7 + 0.004 * sin(_vaiven * 9.2), deg_to_rad(1.5) + _atraso.x * 0.7 + 0.006 * sin(_vaiven * 4.6), 0)
-	linterna.light_energy = 9.5 * (1.0 + 0.015 * sin(Time.get_ticks_msec() * 0.021))
+	linterna.light_energy = 9.5 * pila_linterna * (1.0 + 0.015 * sin(Time.get_ticks_msec() * 0.021))
 	_buscar_objetivo()
 
 

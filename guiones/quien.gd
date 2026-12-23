@@ -67,6 +67,39 @@ func _fuente(nombre: String, vol: float, alcance: float) -> AudioStreamPlayer3D:
 	return p
 
 
+## Más oscuro, más alto, la tela sucia de otra manera: para cuando son varios y no parezcan copias.
+func otro(k: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 71 + k * 13
+	var g := r.randf_range(0.26, 0.62)
+	oscuro = Color(g, g * r.randf_range(0.90, 1.0), g * r.randf_range(0.82, 1.08))
+	scale = Vector3(r.randf_range(0.90, 1.04), r.randf_range(0.86, 1.10), r.randf_range(0.90, 1.04))
+	_hombro = [1.0, 0.45, 0.8, 0.3, 1.1, 0.6, 0.9][k % 7]
+	_tenir()
+
+
+var oscuro := Color.WHITE
+func _tenir() -> void:
+	if oscuro == Color.WHITE:
+		return
+	for m: MeshInstance3D in cuerpos[pose].find_children("*", "MeshInstance3D", true, false):
+		if String(m.name).begins_with("arriba") or String(m.name).begins_with("brazo"):
+			m.material_override = null
+			for i in m.mesh.get_surface_count():
+				var a: ShaderMaterial = m.get_active_material(i)
+				if a and not a.has_meta("oscuro"):
+					a = a.duplicate()
+					a.set_meta("oscuro", true)
+					var t: Variant = a.get_shader_parameter("tinte")
+					a.set_shader_parameter("tinte", oscuro * (t if t is Color else Color.WHITE))
+					m.set_surface_override_material(i, a)
+
+
+func poner_pose(p: String) -> void:
+	super.poner_pose(p)
+	_tenir()
+
+
 func callar() -> void:
 	tararea = false
 	_voz.stop()

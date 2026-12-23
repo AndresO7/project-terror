@@ -115,11 +115,11 @@ func jugar() -> void:
 	_sube_alguien()
 	# el autopiloto: llama a una, sube, se hace el dormido, cruza, mira al conductor y va con Lyle
 	var plan := [puntos[2], null, null, null, v, null, h]
-	var rutas := {1: [suelo(c.x + 0.8, c.y + 5.6), suelo(-3.0, -13.0), suelo(-3.1, -8.0), suelo(-2.5, -5.4)], 3: [suelo(-1.3, -2.9), suelo(1.6, -1.6), suelo(2.0, 0.6), suelo(1.9, 4.0), suelo(1.7, 8.2), suelo(-1.8, 11.2), suelo(-3.6, 12.4)], 5: [suelo(-2.0, 12.6), suelo(-0.4, 11.8)]}
+	var rutas := {1: [suelo(c.x + 0.8, c.y + 5.6), suelo(-3.0, -13.0), suelo(-3.1, -8.0), suelo(-2.5, -5.4)], 3: [suelo(-1.3, -2.9), suelo(1.6, -1.6), suelo(2.0, 0.6), suelo(1.9, 4.0), suelo(1.7, 8.2), suelo(-1.9, 11.4), suelo(-2.3, 14.5), suelo(-3.6, 16.0), suelo(-5.5, 16.2)], 5: [suelo(-3.6, 16.0), suelo(-2.3, 14.5), suelo(-1.9, 12.4), suelo(-0.4, 11.8)]}
 	_ruta_entera.assign([suelo(-3.1, -8.0)] + rutas[3])
 	if dir.args.has("telefono"):
 		plan = [puntos[2], null, null, null, v, null, tel, null, h]
-		rutas[5] = [suelo(-2.0, 12.6), suelo(-1.0, 17.4), suelo(tel.global_position.x + 0.1, tel.global_position.z - 1.3)]
+		rutas[5] = [suelo(-3.6, 16.6), suelo(-1.0, 17.4), suelo(tel.global_position.x + 0.1, tel.global_position.z - 1.3)]
 		rutas[7] = [suelo(-1.0, 17.4), suelo(-0.6, 12.4)]
 	var paso := 0
 	var fingio := false

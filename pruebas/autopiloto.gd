@@ -100,7 +100,7 @@ func _mirar_reglas(dt: float) -> void:
 		if _escena == 12 and mun and "dia" in mun and mun.dia > 0.95 and mun.raya.is_visible_in_tree():
 			_vistos.get_or_add(12, {})[mun.raya] = true
 		for c: Contorno in get_tree().get_nodes_in_group("contorno"):
-			if not c.hay_de_pie():
+			if not c.hay_de_pie() or (mun and "fila" in mun and c == mun.fila):      # la fila del sendero no es de nadie
 				continue
 			_vistos.get_or_add(_escena, {})[c] = true
 			if _escena in [7, 8]:
@@ -109,7 +109,7 @@ func _mirar_reglas(dt: float) -> void:
 				if a.is_visible_in_tree() and a.pose in ["tabla", "mejor_lugar", "mejor_pijama", "codo", "codo_tapada", "arropada", "tabla_tapada"] and Vector2(a.global_position.x - c.global_position.x, a.global_position.z - c.global_position.z).length() < 1.0:
 					_romper("escena %d: hay hongos y %s sigue acostada" % [_escena, a.name])
 			if dir.j.ojos < 0.55 and Vector2(dir.j.position.x - c.global_position.x, dir.j.position.z - c.global_position.z).length() < 1.0:
-				_romper("escena %d: hay hongos y quien juega sigue acostado" % _escena)
+				_romper("escena %d: hay hongos y quien juega sigue acostado (a los %d s)" % [_escena, int(_t / 10.0) * 10])
 	# los silencios
 	var suena := 0.0
 	var pedido := 0.0
@@ -232,6 +232,11 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_mirar_reglas(dt)
+	if dir.args.has("traza") and fmod(_t, 10.0) < dt:      # dónde va, cada diez segundos
+		var y := dir.escena
+		printerr("TRAZA %d s: en (%.1f, %.1f) ruta=%d meta=%s habla=%s fallos=%d ve=%s a %.2f agachado=%s %s" % [_t, dir.j.position.x, dir.j.position.z, y.piloto_ruta.size(), y.piloto_meta.texto if is_instance_valid(y.piloto_meta) else "-", dir.ui.hablando, y.fallos,
+			dir.j.objetivo.texto if is_instance_valid(dir.j.objetivo) else "-", y.piloto_meta.global_position.distance_to(dir.j.cam.global_position) if is_instance_valid(y.piloto_meta) else 0.0, dir.j.agachado,
+			get_tree().get_nodes_in_group("actor").filter(func(a): return a is Quien).map(func(a): return "quien(%.1f, %.1f) %d %.2f" % [a.position.x, a.position.z, a.estado, a.alerta])])
 	if dir.args.has("fotos"):        # una imagen cada tanto, para mirar lo que vería quien juega
 		_foto_t -= dt
 		if _foto_t <= 0.0 and _t >= float(dir.args.get("desde", "0")):

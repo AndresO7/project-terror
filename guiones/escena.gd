@@ -333,6 +333,7 @@ func te_arropa(q: Quien) -> Vector3:
 	j.subir_camara(false, false)
 	j.encender(false, false)
 	var aqui := j.position
+	_aplastar(aqui)
 	Sonido.efecto("tela", 0.5)
 	j.bajar_ojos(0.20, 1.5)
 	await j.mirar_a(q.global_position + Vector3(0, 2.1, 0), 1.5)
@@ -351,6 +352,13 @@ func te_arropa(q: Quien) -> Vector3:
 	await esperar(1.8)
 	Sonido.escenario(suena, 2.5)
 	return aqui
+
+
+## Si ahí ya habían brotado de otra vez, acostarse encima los deshace: nunca hay hongos con alguien acostado.
+func _aplastar(p: Vector3) -> void:
+	for c: Contorno in get_tree().get_nodes_in_group("contorno"):
+		if c.get_parent() == self and Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() < 1.5:
+			c.queue_free()
 
 
 ## Una cama hecha en el suelo. Con la esquina abierta, como para que alguien entre.
@@ -376,6 +384,7 @@ func acostarse_en(c: Node3D, mira: Vector3) -> void:
 	j.puede_camara = false
 	j.subir_camara(false)
 	j.encender(false)
+	_aplastar(c.position)
 	Sonido.efecto("tela", 0.45)
 	j.deslizar(c.position.x, c.position.z, 0.7)
 	j.bajar_ojos(0.24, 0.8)

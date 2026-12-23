@@ -10,6 +10,8 @@ var carton: Node3D
 var mano: Node3D
 var faros: Array[SpotLight3D] = []
 var _llamados := 0
+var camas: Array[Node3D] = []
+var q: Quien
 
 
 func _init() -> void:
@@ -27,11 +29,12 @@ func preparar() -> void:
 	fila = durmientes(c)
 	luz_del_agua()
 	# los que se durmieron arriba, junto a sus carpas
-	for d in [["enorme", Vector2(3.5, 1.3), 100.0], ["barbudo", Vector2(-4.5, 2.2), -60.0]]:
-		var a := actor(d[0], "mejor_lugar", d[1].x, d[1].y, deg_to_rad(d[2]), "dormida")
-		inclinar(a)
-		a.respirar(0.010)
-		fila[d[0]] = a
+	for d in [["enorme", Vector2(3.5, 1.3), 100.0], ["barbudo", Vector2(-4.5, 2.2), -60.0], ["senora", Vector2(-1.4, 3.6), 140.0]]:
+		fila[d[0]] = tapado(d[0], d[1].x, d[1].y, deg_to_rad(d[2]))
+	# y camas hechas, que esperan
+	for b in [[-2.9, -4.3, 62.0], [2.9, 5.6, -70.0], [-3.2, 5.4, 20.0]]:
+		camas.append(tender_cama(b[0], b[1], deg_to_rad(b[2])))
+	tender_cama(c.x + LUGAR_LIBRE.x, c.y + LUGAR_LIBRE.y, deg_to_rad(5.0))      # al final de la fila
 	for q in [Vector2(2.4, 2.1), Vector2(-3.4, 3.2), Vector2(-0.7, 1.2), Vector2(7.0, -1.6), Vector2(-7.2, -0.6)]:
 		taza_servida(suelo(q.x, q.y, 0.0), q.x)
 	# el conductor
@@ -109,20 +112,32 @@ func jugar() -> void:
 	var h := Interactivo.crear(self, lyle.global_position + Vector3(0, 1.35, 0), Textos.ui("hablar"), 2.3, 24.0)
 	var hablo := [false]
 	h.usado.connect(func(): hablo[0] = true)
-	# el autopiloto: llama a dos, sube, mira al conductor y va con Lyle
-	var plan := [puntos[2], null, puntos[5], null, v, null, h]
-	var rutas := {1: [suelo(c.x + 0.8, c.y + 5.6), suelo(-3.0, -13.0), suelo(-3.1, -8.0), suelo(-1.2, -2.6), suelo(1.6, -1.2), suelo(2.0, 0.6)], 3: [suelo(1.9, 4.0), suelo(1.7, 8.0), suelo(-1.8, 11.2), suelo(-3.6, 12.4)], 5: [suelo(-2.0, 12.6), suelo(-0.4, 11.8)]}
+	_sube_alguien()
+	# el autopiloto: llama a una, sube, se hace el dormido, cruza, mira al conductor y va con Lyle
+	var plan := [puntos[2], null, null, null, v, null, h]
+	var rutas := {1: [suelo(c.x + 0.8, c.y + 5.6), suelo(-3.0, -13.0), suelo(-3.1, -8.0), suelo(-2.5, -5.4)], 3: [suelo(-1.3, -2.9), suelo(1.6, -1.6), suelo(2.0, 0.6), suelo(1.9, 4.0), suelo(1.7, 8.2), suelo(-1.8, 11.2), suelo(-3.6, 12.4)], 5: [suelo(-2.0, 12.6), suelo(-0.4, 11.8)]}
+	_ruta_entera.assign([suelo(-3.1, -8.0)] + rutas[3])
 	if dir.args.has("telefono"):
-		plan = [puntos[2], null, puntos[5], null, v, null, tel, null, h]
+		plan = [puntos[2], null, null, null, v, null, tel, null, h]
 		rutas[5] = [suelo(-2.0, 12.6), suelo(-1.0, 17.4), suelo(tel.global_position.x + 0.1, tel.global_position.z - 1.3)]
 		rutas[7] = [suelo(-1.0, 17.4), suelo(-0.6, 12.4)]
 	var paso := 0
+	var fingio := false
 	var t := 0.0
 	while not hablo[0] or al_telefono:
 		t += await cuadro()
 		if t > 9.0:
 			ui.avisar("")
-		if paso < plan.size():
+		if paso == 2 and dir.piloto:      # la cama libre
+			if not fingio and _finge == null:
+				_finge = _la_cama(0)
+			piloto_meta = _finge if not _fingiendo else null
+			if _fingiendo:
+				fingio = true
+			elif fingio:
+				piloto_meta = null
+				paso = 3
+		elif paso < plan.size():
 			var x: Variant = plan[paso]
 			if x == null:
 				if piloto_ruta.is_empty() and piloto_meta != null:
@@ -144,6 +159,8 @@ func jugar() -> void:
 				piloto_meta = x
 	piloto_meta = null
 	ui.avisar("")
+	if is_instance_valid(q):
+		q.queue_free()
 	for it in puntos:
 		it.quitar()
 	v.quitar()
@@ -152,9 +169,43 @@ func jugar() -> void:
 	await _se_va()
 
 
+var _finge: Interactivo
+func _la_cama(i: int) -> Interactivo:
+	for it: Interactivo in get_tree().get_nodes_in_group("interactivo"):
+		if it.texto == Textos.ui("fingir") and Vector2(it.global_position.x - camas[i].position.x, it.global_position.z - camas[i].position.z).length() < 0.5:
+			return it
+	return null
+
+
+## Alguien anda por el campamento, tapando a los que se durmieron. No ve, pero oye.
+func _sube_alguien() -> void:
+	while j.position.z < -13.5:
+		await cuadro()
+	q = quien_en(3.2, 2.7)
+	q.rondar([suelo(2.9, 2.3), suelo(1.1, 4.4), suelo(-3.5, 3.3), suelo(-2.9, 0.4), suelo(-0.7, -3.4), suelo(2.6, -1.9)] as Array[Vector3], {0: 6.0, 2: 6.0})
+	Sonido.espacio(0.6)
+	q.tararear(0.9)
+	ui.avisar(Textos.ui("bajo"))
+	get_tree().create_timer(7.0, false).timeout.connect(func():
+		if is_inside_tree() and not _fingiendo:
+			ui.avisar(Textos.ui("aire")))
+	get_tree().create_timer(13.0, false).timeout.connect(func():
+		if is_inside_tree() and not _fingiendo:
+			ui.avisar(""))
+	await a_escondidas(q, camas, suelo(-3.0, -11.6), suelo(-1.0, -2.0, 1.2), func(): return j.position.z > 8.0)
+	# baja hacia el claro, con los otros
+	q.oido = 0.0
+	q.rondar([suelo(-1.3, -2.9), suelo(-3.1, -8.0), suelo(-3.0, -13.0), suelo(-3.4, -30.0)] as Array[Vector3])
+	while is_instance_valid(q) and q.position.z > -14.0:
+		await cuadro()
+	if is_instance_valid(q):
+		q.queue_free()
+
+
 ## Nadie contesta. Lo que contesta es el soplo, que es de todos a la vez.
 func _llamar_a(a: Actor, it: Interactivo) -> void:
 	_llamados += 1
+	j.sonar(0.9)
 	j.congelar()
 	await j.mirar_a(a.cabeza.global_position, 0.7)
 	await esperar(1.5)
@@ -221,6 +272,7 @@ func _se_va() -> void:
 		f.light_energy = 26.0
 		f.spot_range = 34.0
 	await esperar(1.5)
+	_a_la_orilla()
 	await _manejar()
 	lyle.reparent(self)
 	await esperar(1.4)
@@ -305,6 +357,32 @@ func _mano_propia() -> void:
 	tree_exiting.connect(mano.queue_free)
 
 
+## Los que las luces altas barren un momento, a la orilla de la carretera. No es uno.
+func _a_la_orilla() -> void:
+	for d in [[-0.9, 19.3], [-3.3, 18.5], [-6.4, 18.8], [-8.0, 19.4], [-10.7, 18.4], [-13.4, 18.9]]:
+		var a := quien_en(d[0], d[1])
+		a.callar()
+		a._aire.stop()
+		a.mirar_hacia(j.position, 10.0)
+		a.visible = false
+		orilla.append(a)
+
+
+var orilla: Array[Quien] = []
+var _barrio := false
+## Están solo mientras les da la luz. Cuando los faros pasan de largo, la orilla está vacía.
+func _barrer() -> void:
+	var c: Node3D = mundo.camioneta
+	var f := -c.global_basis.z
+	for a in orilla:
+		var d := a.global_position - (c.global_position + f * 2.3)
+		var si := d.length() < 24.0 and rad_to_deg(Vector2(f.x, f.z).angle_to(Vector2(d.x, d.z))) < 23.0 and rad_to_deg(Vector2(f.x, f.z).angle_to(Vector2(d.x, d.z))) > -23.0
+		if si and not _barrio:
+			_barrio = true
+			susto("golpe_sordo", 0.45)
+		a.visible = si
+
+
 func _manejar() -> void:
 	var c: Node3D = mundo.camioneta
 	# hacia el oeste, por el otro carril: pasa junto a la que sigue con el motor prendido y la alumbra
@@ -327,23 +405,44 @@ func _manejar() -> void:
 		c.position = Vector3(q.x, mundo.altura(q.x, q.z), q.z)
 		if q.distance_to(w) > 0.05:
 			c.rotation.y = lerp_angle(c.rotation.y, atan2(-(w.x - q.x), -(w.z - q.z)), 1.0 - exp(-dt * 4.0))
+		_barrer()
 		if j.puede_mirar == false:
 			var m := c.global_position + Vector3(0, 1.1, 0)
 			var ang := j._angulos(m)
 			j.yaw = lerp_angle(j.yaw, ang.x, 1.0 - exp(-dt * 3.0))
 			j.pitch = lerpf(j.pitch, ang.y, 1.0 - exp(-dt * 3.0))
 	c.visible = false
+	for a in orilla:
+		a.queue_free()
+	orilla.clear()
 
 
 func plano(n: int) -> void:
 	var c: Vector2 = mundo.CLARO
-	if dir.args.has("mano"):
+	if dir.args.has("orilla"):
+		_a_la_orilla()
+		faros = _faros(mundo.camioneta, 26.0, 34.0)
+		var r := str(dir.args.orilla).split_floats(",")
+		mundo.camioneta.position = suelo(r[0], r[1])
+		mundo.camioneta.rotation.y = deg_to_rad(r[2])
+		j.colocar(mundo.CAMION.x + 0.10, mundo.CAMION.y + 3.25, mundo.camioneta.position + Vector3(0, 1.1, 0))
+		_barrer()
+	elif dir.args.has("ronda"):
+		q = quien_en(-0.7, -1.9)
+		q.callar()
+		q.rotation.y = deg_to_rad(200)
+		j.colocar(-2.6, -5.6, q.position + Vector3(0, 1.0, 0), 0.92)
+		if dir.args.ronda == "1":
+			j.camara_arriba = true
+			j.nocturna = true
+			j._cam_t = 1.0
+	elif dir.args.has("mano"):
 		_despedida()
 		_mano_propia()
 	elif n == 15:
-		j.colocar(c.x + 0.5, c.y + 3.7, suelo(c.x + 0.05, c.y - 3.4, 0.35), 1.62)
-		j.fov = 70.0
-		j.cam.fov = 70.0
+		j.colocar(c.x + 0.6, c.y + 3.0, suelo(c.x + 0.1, c.y - 2.6, 0.25), 1.62)
+		j.fov = 66.0
+		j.cam.fov = 66.0
 	else:
 		var v := otra.to_global(Vector3(-0.36, 1.33, -0.24))
 		var o := otra.to_global(Vector3(-1.50, 0, -0.50))

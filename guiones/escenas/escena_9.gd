@@ -80,13 +80,48 @@ func _armar_claro(i: int) -> void:
 	Reloj.poner(MANANAS[i][0], MANANAS[i][1])
 	mundo.luz(MANANAS[i][2])
 	if dee == null:
-		dee = actor("dee", "mejor_pijama", c.x - 0.10, c.y - 0.45, deg_to_rad(5.0), "dormida")
-		inclinar(dee)
+		dee = tapado("dee", c.x - 0.10, c.y - 0.45, deg_to_rad(5.0))
 		pies(c)
-	dee.poner_pose("mejor_pijama")
+	dee.poner_pose("arropada")
+	_hilos(i)
+	# cada mañana hay una cama hecha, y cada mañana está más cerca
+	if is_instance_valid(_cama):
+		_cama.queue_free()
+	_cama = tender_cama(c.x + [3.1, 2.3, LUGAR_LIBRE.x][i], c.y + [0.9, 0.1, LUGAR_LIBRE.y][i], deg_to_rad([-24.0, -8.0, 5.0][i]))
 	dee.cara("dormida")
 	dee.girar_cabeza(0, 0)
-	dee.respirar(0.008)
+	dee.respirar(0.011)
+
+
+var _cama: Node3D
+var _hebras: MeshInstance3D
+## Hilos blancos entre la mejilla y el musgo. La primera mañana no hay ninguno.
+func _hilos(i: int) -> void:
+	if is_instance_valid(_hebras):
+		_hebras.queue_free()
+	var n: int = [0, 7, 26][i]
+	if n == 0:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cab := dee.cabeza.global_transform
+	var hacia := (cab * Vector3(0, 0, -1) - cab.origin).normalized()
+	for k in n:
+		var a := cab * Vector3(r.randf_range(-0.045, 0.055), r.randf_range(-0.10, 0.03), r.randf_range(-0.105, -0.055))
+		var b := suelo(a.x + hacia.x * r.randf_range(0.05, 0.20) + r.randf_range(-0.10, 0.10), a.z + hacia.z * r.randf_range(0.05, 0.20) + r.randf_range(-0.06, 0.10), -0.01)
+		var m := (a + b) * 0.5 - Vector3(0, r.randf_range(0.004, 0.028), 0)      # cuelgan un poco
+		for t in [[a, m], [m, b]]:
+			for l in [Vector3(0.0016, 0, 0), Vector3(0, 0, 0.0016)]:
+				for q in [t[0] - l, t[0] + l, t[1] + l, t[0] - l, t[1] + l, t[1] - l]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(q)
+	_hebras = MeshInstance3D.new()
+	_hebras.mesh = st.commit()
+	_hebras.material_override = Materiales.crear("almohada", {"tinte": Color(0.86, 0.85, 0.80), "emision": Color(0.8, 0.8, 0.76), "emision_fuerza": 0.18})
+	_hebras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_hebras)
 
 
 func _manana(i: int) -> void:
@@ -133,6 +168,12 @@ func _intentar(que: String, sirve: bool) -> void:
 		await j.parpadear(1.0, 0.18)
 		Sonido.efecto("tela", 0.5, cab)
 		dee.poner_pose("codo")       # solo llega a apoyar un codo: nunca se levanta
+		if dee.cuerpos["codo"].find_child("cobija", true, false) == null:
+			dee.cuerpos["codo"].add_child(Materiales.modelo("cobija_codo"))
+		if is_instance_valid(_hebras):      # los hilos se despegan de a uno
+			_hebras.visible = false
+			for k in 5:
+				Sonido.efecto("cinta_%d" % randi_range(1, 4), 0.5, cab, 0.1)
 		dee.respirar(0.006)
 		await esperar(0.35)
 		await j.parpadear(0.0, 0.25)
@@ -159,7 +200,9 @@ func _la_hora(i: int) -> void:
 	await esperar(0.4)
 	if dee.pose == "codo":
 		await j.parpadear(1.0, 0.2)
-		dee.poner_pose("mejor_pijama")
+		dee.poner_pose("arropada")
+		if is_instance_valid(_hebras):
+			_hebras.visible = true
 		Sonido.efecto("musgo", 0.4)
 		await esperar(0.25)
 		dee.cara("dormida")
@@ -176,6 +219,9 @@ func _la_hora(i: int) -> void:
 func _armar_ladera() -> void:
 	dir.mudar("ladera")
 	Reloj.poner(12, 5)
+	for h in [_hebras, _cama]:
+		if is_instance_valid(h):
+			h.queue_free()
 	for h in get_children():
 		if h is Contorno or h is Actor:
 			h.queue_free()
@@ -406,7 +452,7 @@ func plano(n: int) -> void:
 		_armar_pago()
 		_frente()
 	elif n == 13:
-		_armar_claro(2)
+		_armar_claro(int(dir.args.get("manana", "2")))
 		var cab := dee.cabeza.global_position
 		j.colocar(cab.x + 0.95, cab.z + 0.30, cab + Vector3(-0.06, -0.02, 0.16), 0.74)
 		j.fov = 46.0

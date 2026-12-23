@@ -1,5 +1,5 @@
 """Lo que da miedo: la gente tapada hasta la oreja, quien la tapa, y la cámara con que se lo ve.
-Uso: arropa.py bulto:<quien>[:postura:salida] | piernas:<media|sentada> | doblada | quien:<pose|cabeza> | yo:sentado | cama | camara | pov"""
+Uso: arropa.py bulto:<quien>[:postura:salida] | piernas:<media|sentada|codo> | doblada | quien:<pose|cabeza> | yo:sentado | cama | camara | pov"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from persona import *

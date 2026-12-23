@@ -36,6 +36,7 @@ var _firma := ""
 var _repite := 0
 var _reloj := false
 var _aire := false
+var _corre := false
 # --torpe=SEMILLA: juega como alguien que no sabe adónde ir. Se distrae, camina a cualquier lado y aprieta todo.
 var _azar: RandomNumberGenerator = null
 var _dist_t := 0.0             ## lo que queda de la distracción
@@ -147,6 +148,9 @@ func empieza(n: int) -> void:
 	if _aire:
 		_aire = false
 		_tecla("respirar", false)
+	if _corre:
+		_corre = false
+		_tecla("apurar", false)
 	_t = 0.0
 	dir.ui.piloto_elige = 0
 
@@ -231,7 +235,7 @@ func _process(dt: float) -> void:
 		var x := dir.escena
 		var m: Interactivo = x.piloto_meta if is_instance_valid(x.piloto_meta) else null
 		print("AUTOPILOTO trabado en ", dir.j.position, " ruta=", x.piloto_ruta, " meta=", m.global_position if m else null, " activo=", m.activo if m else null,
-			" objetivo=", dir.j.objetivo == m, " camina=", dir.j.puede_caminar, " usa=", dir.j.puede_usar, " habla=", dir.ui.hablando, " hora=", Reloj.texto())
+			" objetivo=", dir.j.objetivo == m, " camina=", dir.j.puede_caminar, " usa=", dir.j.puede_usar, " habla=", dir.ui.hablando, " hora=", Reloj.texto(), " quieto=", x.piloto_quieto, " vel=", dir.j._vel, " obst=", x.mundo.obstaculos.filter(func(o): return Vector2(o.x - dir.j.position.x, o.y - dir.j.position.z).length() < o.z + 0.6), " actores=", get_tree().get_nodes_in_group("actor").filter(func(a): return a.global_position.distance_to(dir.j.position) < 1.5).map(func(a): return [a.name, a.pose, a.get("estado"), a.get("alerta")]))
 		get_tree().quit(1)
 		return
 	var e := dir.escena
@@ -291,6 +295,11 @@ func _process(dt: float) -> void:
 	if e.piloto_aire != _aire:
 		_aire = e.piloto_aire
 		_tecla("respirar", _aire)
+	if e.piloto_corre != _corre:
+		_corre = e.piloto_corre
+		_tecla("apurar", _corre)
+	if e.piloto_quieto:
+		return
 	if e.piloto_agacha != j.agachado and j.puede_caminar:
 		_tecla("agacharse")
 		_tecla("agacharse", false)
@@ -322,7 +331,7 @@ func _process(dt: float) -> void:
 	var d := Vector2(meta.x - j.position.x, meta.z - j.position.z)
 	if j.puede_mirar:
 		j.encarar(meta if o and e.piloto_ruta.is_empty() else meta + Vector3(0, 1.4, 0))
-	var cerca := (o.radio * 0.8) if o and e.piloto_ruta.is_empty() else 0.3
+	var cerca := (o.radio * 0.8) if o and e.piloto_ruta.is_empty() else 0.12
 	if d.length() > cerca:
 		if j.puede_caminar:
 			j.piloto_mueve = Vector2(0, -1)

@@ -191,8 +191,9 @@ func _process(dt: float) -> void:
 				estado = VIENE
 				_reloj = 0.0
 				Sonido.efecto("oyo", 0.6, global_position)
-			elif _reloj > 3.2 and alerta < 0.45:
+			elif _reloj > 3.2 and alerta < 0.45 or _reloj > 6.5:
 				girar_cabeza(0.0, 0.0)
+				alerta = minf(alerta, 0.2)
 				estado = RONDA
 		VIENE:
 			_reloj += dt

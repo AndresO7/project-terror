@@ -17,6 +17,8 @@ var piloto_reloj := false
 var piloto_camara := false       ## la cámara arriba y con el visor
 var piloto_aire := false         ## aguantar la respiración
 var piloto_agacha := false
+var piloto_corre := false
+var piloto_quieto := false       ## parado donde está, hasta que pase
 
 
 func preparar() -> void:
@@ -102,16 +104,14 @@ func inclinar(a: Node3D) -> void:
 
 
 ## Los que ya no se despiertan: uno al lado del otro, en el claro. Todos en la misma postura.
-const POSTURAS_CLARO := [["flaco", -1.52, 0.10], ["muchacho", -0.78, -0.14], ["dee", 0.0, 0.0], ["hamaca", 0.80, 0.16], ["senora", 1.60, -0.08]]
+const POSTURAS_CLARO := [["flaco", -1.72, 0.10], ["muchacho", -0.88, -0.14], ["dee", 0.0, 0.0], ["hamaca", 0.90, 0.16]]
+const LUGAR_LIBRE := Vector2(1.72, -0.50)      ## al lado, respecto al claro: una cama hecha
+
 
 func durmientes(c: Vector2) -> Dictionary:
 	var r := {}
 	for f in POSTURAS_CLARO:
-		var pose := "mejor_pijama" if f[0] == "dee" else "mejor_lugar"
-		var a := actor(f[0], pose, c.x - 0.10 + f[1], c.y - 0.45 + f[2], deg_to_rad(5.0), "dormida")
-		inclinar(a)
-		a.respirar(0.010)
-		r[f[0]] = a
+		r[f[0]] = tapado(f[0], c.x - 0.10 + f[1], c.y - 0.45 + f[2], deg_to_rad(5.0))
 	return r
 
 
@@ -120,7 +120,7 @@ func luz_del_agua(fuerza := 1.0) -> OmniLight3D:
 	var c: Vector2 = mundo.CLARO
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.86, 0.80, 0.72)
-	l.light_energy = 7.0 * fuerza
+	l.light_energy = 10.0 * fuerza
 	l.omni_range = 19.0
 	l.omni_attenuation = 0.8
 	l.shadow_enabled = true
@@ -311,9 +311,18 @@ func quitar_cobija() -> void:
 func te_arropa(q: Quien) -> Vector3:
 	j.congelar()
 	j.puede_camara = false
+	j.levantar_reloj(false)
+	var suena := {}
+	for n in Sonido._meta:
+		if Sonido._meta[n] > 0.0 and not n in ["tension", "persecucion", "latido"]:
+			suena[n] = Sonido._meta[n]
 	Sonido.callar_ambientes(0.25)
 	susto("te_agarra", 1.0)
+	q.estado = Quien.FIJO
+	q.visible = true
 	q.poner_pose("parado")
+	q.cara("dormida")
+	q.voltear_hacia(null)
 	var frente := (q.global_position - j.global_position)
 	frente.y = 0
 	frente = frente.normalized() if frente.length() > 0.05 else Vector3.FORWARD
@@ -340,6 +349,7 @@ func te_arropa(q: Quien) -> Vector3:
 	j.parpado(0.0)
 	quitar_cobija()
 	await esperar(1.8)
+	Sonido.escenario(suena, 2.5)
 	return aqui
 
 
@@ -386,6 +396,162 @@ func levantarse_de() -> void:
 	acostado = false
 	j.congelar(false)
 	j.puede_camara = true
+
+
+# ------------------------------------------------------------ a escondidas
+var fallos := 0
+var _agarro := false
+var _fingiendo := false
+
+## Cruzar sin que oiga. Termina cuando `llego` dice que sí. En las camas libres uno puede hacerse el dormido.
+## Si lo encuentra, a quien juega lo acuestan y lo tapan, y sigue desde `vuelve`; cada vez oye un poco menos.
+func a_escondidas(q: Quien, camas: Array, vuelve: Vector3, mira: Vector3, llego: Callable) -> void:
+	var its: Array[Interactivo] = []
+	for c in camas:
+		var it := Interactivo.crear(self, c.position + Vector3(0, 0.15, 0), Textos.ui("fingir"), 1.7, 42.0)
+		it.usado.connect(_fingir.bind(c, q))
+		its.append(it)
+	q.encontro.connect(func(): _agarro = true)
+	while not llego.call():
+		var dt := await cuadro()
+		_tensar(q, dt)
+		if dir.piloto:
+			var d := q.distancia()
+			piloto_agacha = true
+			piloto_aire = d < 7.0 and j.aire > (0.10 if piloto_aire else 0.55)
+			piloto_quieto = q.estado == Quien.ESCUCHA and not _fingiendo
+		if _agarro and not _fingiendo:
+			_agarro = false
+			await _otra_vez(q, vuelve, mira)
+	piloto_agacha = false
+	piloto_aire = false
+	piloto_quieto = false
+	Sonido.ambiente("tension", 0.0, 2.5)
+	for it in its:
+		it.quitar()
+
+
+func _tensar(q: Quien, _dt: float) -> void:
+	var v := clampf(1.0 - q.distancia() / 9.0, 0.0, 1.0) * 0.34
+	if q.estado in [Quien.ESCUCHA, Quien.VIENE]:
+		v = maxf(v, 0.42)
+	if absf(v - _tenso) > 0.03:
+		_tenso = v
+		Sonido.ambiente("tension", v, 0.9)
+
+
+var _tenso := 0.0
+func _otra_vez(q: Quien, vuelve: Vector3, mira: Vector3) -> void:
+	fallos += 1
+	var ruta := piloto_ruta.duplicate()
+	var meta := piloto_meta
+	piloto_meta = null
+	piloto_ruta.clear()
+	var yaw_ := j.yaw
+	Sonido.ambiente("tension", 0.0, 0.2)
+	var aqui := await te_arropa(q)
+	Reloj.hora += 1500.0 if Reloj.andando else 0.0
+	j.colocar(vuelve.x, vuelve.z, mira)
+	# donde quedó tapado brotó su forma
+	contorno(aqui.x, aqui.z, yaw_).mostrar(dir.datos.postura, 1.0, fallos)
+	q.oido *= 0.62
+	q.alerta = 0.0
+	if not q.ronda.is_empty():
+		q.global_position = q.ronda[q.ronda.size() / 2]
+		q._k = 0
+		q.estado = Quien.RONDA if fallos < 4 else Quien.FIJO
+		q.visible = fallos < 4            # al cuarto intento ya tapó a todos y se fue
+	j.congelar(false)
+	j.puede_camara = true
+	if dir.piloto:
+		piloto_ruta.assign(_ruta_entera if not _ruta_entera.is_empty() else ruta)
+		piloto_meta = meta
+	await ui.fundir(0.0, 1.6)
+
+
+var _ruta_entera: Array[Vector3] = []      ## por si al autopiloto lo agarran: el camino desde el principio
+
+
+## Acostarse entre los demás. Quien pasa tapando gente ve una cama sin tapar, y viene.
+func _fingir(c: Node3D, q: Quien) -> void:
+	if _fingiendo or _agarro or q.distancia() < 2.0 and q.estado == Quien.VIENE:
+		return
+	_fingiendo = true
+	piloto_agacha = false
+	if j.agachado:
+		j.agachado = false
+	await acostarse_en(c, c.global_transform * Vector3(0.25, 0.55, 2.2))
+	q.escondido = true
+	if q.visible and q.estado != Quien.FIJO:
+		q.donde = c.position
+		q.alerta = 0.0
+		q._reloj = 0.0
+		q._voz.stop()
+		q.estado = Quien.VIENE
+	ui.avisar(Textos.ui("aire"))
+	var t := 0.0
+	var tapo := false
+	var antes := Input.is_action_pressed("interactuar")
+	while true:
+		var dt := await cuadro()
+		t += dt
+		if dir.piloto:
+			piloto_aire = q.distancia() < 4.0 and j.aire > (0.08 if piloto_aire else 0.5)
+		if q.estado == Quien.VIENE and q.distancia() < 1.35:
+			tapo = true
+			if not await _pasa_y_tapa(c, q):
+				break
+			ui.avisar(Textos.ui("pararte"))
+		elif t > 3.0 and not tapo and not q.estado == Quien.VIENE or tapo:
+			ui.avisar(Textos.ui("pararte"))
+		var aprieta := Input.is_action_pressed("interactuar")
+		if (aprieta and not antes and t > 0.8 or dir.piloto and tapo and q.distancia() > 4.5 or dir.piloto and t > 40.0) and not (q.estado == Quien.VIENE and q.distancia() < 3.0):
+			break
+		antes = aprieta
+	ui.avisar("")
+	q.escondido = false
+	if q.estado == Quien.VIENE:
+		q.estado = Quien.RONDA
+	levantarse_de()
+	_fingiendo = false
+
+
+## Se inclina, escucha y sube la cobija. Moverse o soltar el aire, ahí, es que lo oiga. Devuelve si lo creyó dormido.
+func _pasa_y_tapa(c: Node3D, q: Quien) -> bool:
+	q.estado = Quien.FIJO
+	Sonido.ambiente("tension", 0.5, 0.4)
+	var f := (c.global_basis.z).normalized()        # hacia los pies
+	q.global_position = suelo(c.position.x + f.x * 1.30, c.position.z + f.z * 1.30)
+	q.rotation.y = atan2(f.x, f.z)
+	q.poner_pose("tapa")
+	var mal := 0.0
+	var t := 0.0
+	quitar_cobija()
+	subir_cobija(3.4, true)
+	while t < 6.2:
+		var dt := await cuadro()
+		t += dt
+		if t > 0.7 and j.ruido > (0.30 if fallos < 2 else 0.6):
+			mal += dt
+		if mal > 0.45:
+			break
+		if dir.piloto:
+			piloto_aire = j.aire > 0.05
+	if mal > 0.45:
+		q.cara("vacia")
+		q.voltear_hacia(j.cam.global_position)
+		quitar_cobija()
+		_agarro = true
+		return false
+	for k in 2:
+		Sonido.efecto("golpe_sordo", 0.12, null, 0.0)
+		await esperar(0.34)
+	q.poner_pose("parado")
+	q.alerta = 0.0
+	q.tararear(0.7)
+	q.estado = Quien.RONDA
+	Sonido.ambiente("tension", 0.12, 3.0)
+	return true
 
 
 # ------------------------------------------------------------ el teléfono de la hora

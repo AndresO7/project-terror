@@ -14,20 +14,20 @@ project.godot
 escenas/            una por escena del guion, más jugador.tscn e interfaz.tscn
 guiones/            GDScript: jugador, interaccion, contorno, reloj, dialogo, director
 datos/posturas/     contornos en JSON, generados desde Blender
-datos/dialogos.json todos los textos de la demo
+datos/dialogos.json todos los textos del juego
 modelos/            .glb generados (se suben al repo)
 materiales/  sonidos/  fuentes/
 herramientas/blender/   un script por modelo y comun.py
 herramientas/sonido/    síntesis en Python
 pruebas/            autopiloto y verificaciones
-capturas/           los doce planos del storyboard
+capturas/           los veinte planos de los dos storyboards
 docs/               guías y ESTADO.md
 ```
 
 ## Sistemas
 
 ### Jugador
-Primera persona, caminar y agacharse, sin saltar ni correr. Tres acciones: **E** interactuar, **F** linterna, **Q** mirar el reloj. Ratón para mirar y arrastrar. Mando opcional.
+Primera persona, caminar, apurar el paso (**Mayús**) y agacharse, sin saltar. Las pisadas suenan según el suelo: hojarasca, asfalto, musgo, ceniza, roca o tablas. Acciones: **E** interactuar, **F** linterna, **Q** mirar el reloj, **clic derecho o V** cámara, **Espacio** aguantar la respiración. Ratón para mirar y arrastrar. Mando opcional.
 
 ### Contornos (el sistema que define el juego)
 La postura es **un solo dato** que se usa en todo: el modelo acostado, los hongos y, en el juego completo, el cerro.
@@ -56,19 +56,45 @@ Subtítulos con el nombre y hasta tres opciones. Los textos salen de `datos/dial
 ### Dee y los demás
 **Casi sin animación, a propósito.** Dee tiene poses fijas: agachada de espaldas, de pie con brazos cruzados, sentada con taza, acostada como tabla, acostada en `mejor_lugar`, incorporándose. Entre poses hay un corte, un parpadeo o el jugador mirando a otro lado (el chiste de «Voltéate» existe por eso). Solo se mueven la respiración, los ojos y el dedo.
 
+### Quien arropa
+`quien.gd`. No ve: oye. `jugador.ruido` va de 0 a 1 (quieto 0,10; agachado 0,26; caminando 0,56; corriendo 0,90) y llega más débil con la distancia. Cinco estados: `FIJO`, `RONDA`, `ESCUCHA`, `VIENE` y `TAPA`. Al que está acostado en una cama solo le oye la respiración y la cabeza.
+
+- `escena.a_escondidas()` lleva el cruce: camas donde fingir, qué pasa si lo encuentra y desde dónde se sigue. **Ayuda sola:** cada vez que lo encuentra oye menos, a la cuarta ya no está, y a los tres minutos se va.
+- `escena.te_arropa()` es el único «perder» del juego: acuesta, tapa y negro. Donde quedó, brota el contorno.
+- La persecución (`escena_12.gd`) no usa `RONDA`: el grupo se coloca en el sendero a tantos metros de quien juega. Quieto mientras se lo mira; un parpadeo de linterna lo acerca.
+
+### Cámara y visión nocturna
+`jugador.gd` sube la cámara; `pantalla.gdshader` dibuja la cinta y el visor. Lo transparente se dibuja después del filtro, así que se pinta de verde solo, con el uniforme global `visor`. Hay cosas que solo existen por la cámara (escenas 4 y 5).
+
 ### Director
-`director.gd` avanza por las ocho escenas y permite saltar a cualquiera con `--escena=N`.
+`director.gd` avanza por las trece escenas y permite saltar a cualquiera con `--escena=N`. Las ocho primeras son la demo (`--hasta=8`). `partida.gd` guarda al empezar cada escena; el menú ofrece «Seguir» y la lista de noches ya vistas.
+
+### Lugares
+Cada lugar es un `conjunto_*.gd` que se arma una vez y se guarda: `bosque`, `campamento` (carretera, puesto, fogata y claro), `ladera` (el bosque quemado), `sendero` y `cresta`. `reponer()` lo deja como al principio; una escena puede cambiar de lugar a la mitad con `dir.mudar()`.
+
+- **El sendero no termina** porque es un azulejo de 34 m repetido en las dos direcciones. Quien camina de verdad avanza; el lugar es el que se repite. Los árboles usan `periodo` para tener el mismo tono en cada copia.
+- **La cresta** dibuja el valle entero a escala real: la silueta es la de `mejor_lugar.json` multiplicada por 940. Mide casi dos kilómetros. La línea blanca es una cinta aparte (`raya.gdshader`), no hongos sueltos.
+
+### El bosque como un solo cuerpo
+`ambiente.gd` tiene dos números: `respira` mece todos los árboles a la vez, al ritmo del sonido `aliento` (once segundos), y `tumba` los acuesta hasta 75°. Los dos salen por el uniforme global `inclina`, que leen follaje y troncos. `agua_a_otra_hora()` le da al reflejo un cielo distinto del que hay arriba.
+
+## Rendimiento
+
+- El suelo se arma en trozos de 14 m y las plantas en celdas de 12 m o más, cada una con su distancia máxima: la tarjeta recibe solo lo que está a la vista y cerca.
+- Las alturas se calculan en varios hilos y quedan guardadas; las plantas las leen de ahí (`Mundo.sobre`).
+- **Calidad** (Opciones) cambia el alcance de las plantas, las sombras y cada cuánto se dibuja el reflejo.
+- `--captura=NN --medir` dice triángulos, llamadas y lo que tardó en armarse el lugar.
 
 ## Cómo se prueba
 
-- `--autopiloto` juega la demo entera sin manos, a velocidad acelerada, y falla si alguna escena no se completa o si hay un error en consola.
+- `--autopiloto` juega todo sin manos, a velocidad acelerada, y falla si alguna escena no se completa o si hay un error en consola.
 - `--captura=NN` coloca la cámara de ese plano, espera a que todo cargue y guarda `capturas/plano-NN.png`.
 - **Las capturas se miran.** Después de generarlas hay que abrirlas y compararlas con el storyboard. Un plano que no se entiende se rehace.
 
 ## Interfaz
 
-Sin minimapa, marcadores de misión, barra de vida ni inventario con cuadrícula. La canasta se mira en el mundo. Menú: Jugar, Opciones (sensibilidad, volumen, tamaño de subtítulos, brillo) y Salir. Al inicio, una línea: «No uses este juego para reconocer hongos de verdad».
+Sin minimapa, marcadores de misión, barra de vida ni inventario con cuadrícula. La canasta se mira en el mundo. Menú: Seguir, Jugar, Noches, Opciones (sensibilidad, invertir, volumen, subtítulos, brillo, reflejos, imagen, calidad, sustos) y Salir. Los avisos muestran la tecla dibujada. Al inicio, una línea: «No uses este juego para reconocer hongos de verdad».
 
-## Fuera de la demo
+## Fuera del juego
 
-Séptima noche en adelante, guardado de partida, otros idiomas, logros, tienda, enemigos, sustos de volumen.
+Otros idiomas, logros, tienda, combate, sangre. (Los sustos y quien arropa entraron en diciembre de 2026: ver `08-miedo.md`.)
